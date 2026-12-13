@@ -1,0 +1,244 @@
+      <!-- =================================================================
+           PAGE 2: SPENDING DETAILS
+           ================================================================= -->
+      <section id="page-spending" class="space-y-6 hidden">
+
+        <!-- Spending Summary Metrics Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Today's Spend -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Today's Total Spending</span>
+              <span class="material-symbols-outlined text-[20px] text-amber-500">calendar_view_day</span>
+            </div>
+            <div class="mt-4">
+              <div class="text-[28px] font-headline font-extrabold text-slate-900" id="spending-today-val">₹0.00</div>
+              <span class="text-[11px] font-mono text-slate-500 mt-1 block truncate" id="spending-today-desc">No expenses today</span>
+            </div>
+          </div>
+
+          <!-- This Month's Total Spending (Prominent Highlight) -->
+          <div class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between bg-gradient-to-br from-white to-indigo-50/20">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-indigo-700"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-indigo-700 font-bold">This Month's Spending</span>
+              <span class="material-symbols-outlined text-[22px] text-indigo-700">analytics</span>
+            </div>
+            <div class="mt-4">
+              <div class="text-[32px] font-headline font-extrabold text-indigo-700" id="spending-month-val">₹0.00</div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span id="spending-month-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">-0%</span>
+                <span class="text-[11px] font-mono text-slate-500">vs last month</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense Transactions Count -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-purple-600"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Expense Transactions</span>
+              <span class="material-symbols-outlined text-[20px] text-purple-600">receipt</span>
+            </div>
+            <div class="mt-4">
+              <div class="text-[28px] font-headline font-extrabold text-slate-900" id="spending-tx-count">0</div>
+              <span class="text-[11px] font-mono text-emerald-600 font-medium mt-1 block">All receipts audited</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Redesigned Filter Toolbar for Spending -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 relative">
+              <!-- Search bar -->
+              <div class="relative min-w-[220px]">
+                <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
+                <input type="text" id="spending-search" placeholder="Search payee, item, invoice #..." onkeydown="if(event.key==='Enter') applySpendingFilters()" class="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-[12px] font-body text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white transition-colors">
+              </div>
+
+              <!-- Time Period Trigger Popover Toggle with Date Range & Time Sorting -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-spend-time')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
+                  <span id="spending-time-btn-label">Time Period</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-spend-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Time &amp; Date Filter</span>
+                    <button type="button" onclick="clearSpendingTimeInputs()" class="text-[11px] text-slate-400 hover:text-rose-600">Clear</button>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Quick Presets</label>
+                    <div class="grid grid-cols-3 gap-1 text-[11px] font-headline mb-2.5">
+                      <button type="button" onclick="setSpendingDatePreset('today')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Today</button>
+                      <button type="button" onclick="setSpendingDatePreset('week')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">7 Days</button>
+                      <button type="button" onclick="setSpendingDatePreset('month')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Month</button>
+                    </div>
+                    <div class="space-y-1.5">
+                      <label class="text-[10px] text-slate-500 font-medium">Start Date</label>
+                      <input type="date" id="filter-exp-start-date" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      <label class="text-[10px] text-slate-500 font-medium">End Date</label>
+                      <input type="date" id="filter-exp-end-date" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                    </div>
+                  </div>
+
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-spend-time')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Amount Range Popover Toggle with Range & Amount Sorting -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-spend-amt')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">payments</span>
+                  <span id="spending-amt-btn-label">Amount Range</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-spend-amt" class="hidden absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Amount Filter (₹)</span>
+                    <button type="button" onclick="clearSpendingAmountInputs()" class="text-[11px] text-slate-400 hover:text-rose-600">Clear</button>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Quick Ranges</label>
+                    <div class="grid grid-cols-3 gap-1 text-[11px] font-headline mb-2.5">
+                      <button type="button" onclick="setSpendingAmountRange(0, 500)" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">&lt; ₹500</button>
+                      <button type="button" onclick="setSpendingAmountRange(500, 2000)" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">₹500-2k</button>
+                      <button type="button" onclick="setSpendingAmountRange(2000, '')" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">₹2,000+</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-medium block mb-0.5">Min ₹</label>
+                        <input type="number" id="filter-exp-min-amt" placeholder="0" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-medium block mb-0.5">Max ₹</label>
+                        <input type="number" id="filter-exp-max-amt" placeholder="No limit" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-spend-amt')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cash / Payment Method Trigger Popover for Spending -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-spend-pay')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
+                  <span id="spending-pay-btn-label">Payment: All</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-spend-pay" class="absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Modes (Cash)</span>
+                    <button type="button" onclick="selectAllSpendingPaymentModes(true)" class="text-[11px] text-indigo-600 hover:underline">Select All</button>
+                  </div>
+                  <div class="space-y-1.5 text-[12px]">
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-exp-pm-cash" value="Cash" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span> Cash
+                      </span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-exp-pm-upi" value="UPI" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-blue-600">qr_code_2</span> UPI
+                      </span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-exp-pm-card" value="Card" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-purple-600">credit_card</span> Card
+                      </span>
+                    </label>
+                  </div>
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-spend-pay')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Spending Category Popover Trigger -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-spend-cat')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">tune</span>
+                  <span id="spending-cat-btn-label">Spending Verticals</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-spend-cat" class="hidden absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
+                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Spending Verticals</span>
+                  <div class="space-y-1.5 text-[12px]">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Stationery Items" class="rounded text-indigo-600"> Stationery Items</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Paper" class="rounded text-indigo-600"> Paper</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Photo Sheets" class="rounded text-indigo-600"> Photo Sheets</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Spirals" class="rounded text-indigo-600"> Spirals</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Service Charges" class="rounded text-indigo-600"> Service Charges</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Toner / Ink" class="rounded text-indigo-600"> Toner / Ink</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="EB Bill" class="rounded text-indigo-600"> EB Bill</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Shop Rent" class="rounded text-indigo-600"> Shop Rent</label>
+                  </div>
+                  <div class="flex justify-end pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-spend-cat')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Unified Apply and Reset Filter Action Buttons for Spending -->
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="applySpendingFilters()" class="h-9 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow active:scale-[0.98] transition-all">
+                <span class="material-symbols-outlined text-[17px]">filter_alt</span>
+                <span>Apply Filter</span>
+              </button>
+              <button type="button" onclick="resetSpendingFilters()" class="h-9 px-3 text-[12px] font-headline font-medium text-slate-600 hover:text-indigo-700 hover:bg-slate-50 rounded-xl flex items-center gap-1 transition-colors border border-slate-200">
+                <span class="material-symbols-outlined text-[16px]">restart_alt</span>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spending Records Table Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[13px]">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-headline font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">ID</th>
+                  <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleSpendingSort('time')" title="Click to toggle Time sorting (Newest / Oldest)">
+                    <div class="inline-flex items-center gap-1">
+                      <span>Date &amp; Time</span>
+                      <span id="col-sort-spend-time" class="material-symbols-outlined text-[15px] text-indigo-600">arrow_downward</span>
+                    </div>
+                  </th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleSpendingSort('amount')" title="Click to toggle Amount sorting (Highest / Lowest)">
+                    <div class="inline-flex items-center justify-end gap-1 w-full">
+                      <span>Amount (₹)</span>
+                      <span id="col-sort-spend-amt" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
+                    </div>
+                  </th>
+                  <th class="py-3 px-4">Expense Category &amp; Payee</th>
+                  <th class="py-3 px-4">Payment</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="spending-table-body" class="divide-y divide-slate-100 font-body">
+                <!-- Loaded dynamically from SQLite -->
+              </tbody>
+            </table>
+          </div>
+          <!-- Table Footer -->
+          <div id="spending-pagination" class="px-6 py-3.5 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between text-[12px] text-slate-500">
+            <!-- Dynamic pagination -->
+          </div>
+        </div>
+
+      </section>

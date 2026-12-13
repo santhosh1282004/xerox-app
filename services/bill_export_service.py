@@ -6,9 +6,8 @@ import smtplib
 import textwrap
 from email.message import EmailMessage
 from PIL import Image, ImageDraw, ImageFont
-from services.env_service import BASE_DIR, read_env_dict, get_mail_settings
-
-LOGO_PATH = os.path.join(BASE_DIR, 'static', 'img', 'sri_sakthi_logo.png')
+from config import LOGO_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+from services.env_service import read_env_dict, get_mail_settings
 
 _FONT_REG_CANDIDATES = [
     '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
@@ -265,8 +264,8 @@ def send_bill_pdf_email(bill, recipient_email, pdf_bytes):
     env_dict = read_env_dict()
     sender_email = (mail_cfg.get('mail_email') or '').strip()
     sender_password = env_dict.get('MAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD', '')
-    smtp_host = (mail_cfg.get('smtp_host') or 'smtp.gmail.com').strip()
-    smtp_port = int(mail_cfg.get('smtp_port') or 587)
+    smtp_host = (mail_cfg.get('smtp_host') or DEFAULT_SMTP_HOST).strip()
+    smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
 
     if not sender_email or not sender_password:
         raise ValueError("Mail ID and Password are not configured yet. Please save them in Settings.")

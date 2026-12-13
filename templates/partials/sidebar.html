@@ -1,0 +1,83 @@
+  <!-- ==========================================
+       1. PERSISTENT SIDEBAR NAVIGATION
+       ========================================== -->
+  <aside class="fixed top-0 left-0 h-screen w-64 z-30 border-r border-slate-200 bg-white flex flex-col justify-between p-4 select-none">
+    <div>
+      <!-- Brand Logo / Shop Identification -->
+      <div id="sidebar-shop-name" class="flex items-center justify-center px-1 py-3 mb-6">
+        <img src="{{ url_for('static', filename='img/sri_sakthi_logo.png') }}" alt="Sri Sakthi Xerox" class="h-28 w-auto max-w-full object-contain drop-shadow-xs select-none" />
+      </div>
+
+      <!-- PRIMARY NAVIGATION ITEMS -->
+      <nav class="space-y-1.5" id="nav-container">
+        <!-- 1. Income & Billing -->
+        <button id="nav-income" onclick="showPage('income')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs">
+          <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+          <span data-i18n="nav_income">Income &amp; Billing</span>
+        </button>
+
+        <!-- 2. Spending Details -->
+        <button id="nav-spending" onclick="showPage('spending')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+          <span data-i18n="nav_spending">Spending Details</span>
+        </button>
+
+        <!-- 3. Income Analysis -->
+        <button id="nav-analysis" onclick="showPage('analysis')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+          <span data-i18n="nav_analysis">Income Analysis</span>
+        </button>
+
+        <!-- 4. Products Catalog (Dedicated View) -->
+        <button id="nav-products" onclick="showPage('products')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+          <span data-i18n="nav_products">Products Catalog</span>
+        </button>
+
+        <!-- 5. Settings (Dedicated View) -->
+        <button id="nav-settings" onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span data-i18n="nav_settings">Settings</span>
+        </button>
+
+        <!-- 6. Recycle Bin -->
+        <button id="nav-recycle" onclick="showPage('recycle')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]">delete_sweep</span>
+            <span data-i18n="nav_recycle">Recycle Bin</span>
+          </div>
+          <span id="nav-recycle-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Sidebar Controls -->
+    <div class="space-y-4 pt-4 border-t border-slate-100">
+      <div class="space-y-1">
+        <button onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-body text-[12px] font-medium transition-colors">
+          <span class="material-symbols-outlined text-slate-400 text-[18px]">settings</span>
+          <span>Shop Settings</span>
+        </button>
+        <div class="flex items-center justify-between px-3 py-2 text-slate-600 font-body text-[12px]">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-slate-400 text-[18px]">dns</span>
+            <span>System Status</span>
+          </div>
+          <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Local SQLite
+          </span>
+        </div>
+      </div>
+
+      <!-- Shop Terminal Badge / Version -->
+      <div class="p-3 bg-slate-50 rounded-xl flex items-center gap-3 border border-slate-100">
+        <div class="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center font-bold text-indigo-700 font-headline text-[12px]">
+          T1
+        </div>
+        <div class="overflow-hidden flex-1">
+          <p class="text-[12px] font-headline font-semibold text-slate-900 truncate">Admin Terminal #04</p>
+          <p class="text-[10px] font-mono text-slate-500 truncate">v2.4.0 • PrimeLink C9070</p>
+        </div>
+      </div>
+    </div>
+  </aside>

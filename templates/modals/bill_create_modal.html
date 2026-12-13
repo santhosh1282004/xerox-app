@@ -1,0 +1,202 @@
+  <!-- MODAL 2: CREATE CUSTOMER BILL / INVOICE GENERATOR -->
+  <div id="modal-create-bill" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-700 text-[22px]">receipt_long</span>
+          <div>
+            <h3 class="text-[17px] font-headline font-bold text-slate-900 leading-tight">Create Customer Invoice</h3>
+            <span class="text-[11px] font-mono text-indigo-700 font-semibold" id="bill-auto-num">Bill #BL-2024-1083 (Auto-Generated)</span>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-create-bill')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        <!-- Left: Bill Form (7 cols) -->
+        <div class="md:col-span-7 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Name</label>
+              <input type="text" id="bill-cust-name" placeholder="e.g. Walk-in Customer" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Phone</label>
+              <input type="tel" id="bill-cust-phone" placeholder="e.g. +91 98765 43210" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Email</label>
+              <input type="email" id="bill-cust-email" placeholder="customer@example.com" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
+            </div>
+          </div>
+
+          <!-- Add Service / Item Section -->
+          <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-headline font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[18px] text-indigo-700">post_add</span>
+                Add Service / Item
+              </span>
+              <span id="item-sync-status" class="text-[11px] font-mono text-slate-400">
+                Select from dropdown or enter Product ID
+              </span>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5 items-end">
+              <!-- 1. Product Name (Selectable Dropdown) -->
+              <div class="col-span-12 sm:col-span-5">
+                <label class="text-[10px] font-headline font-bold text-slate-600 uppercase tracking-wider block mb-1">
+                  Product Name (Dropdown)
+                </label>
+                <select id="item-product-select" onchange="onProductNameSelect(this.value)" class="w-full h-8 px-2 text-[11px] border border-slate-200 rounded-lg bg-white font-body focus:border-indigo-600 focus:outline-none truncate">
+                  <option value="">-- Select Product / Service --</option>
+                  <!-- Populated from catalog -->
+                </select>
+              </div>
+
+              <!-- 2. Product ID (Manual Input / Auto-Sync) -->
+              <div class="col-span-6 sm:col-span-3">
+                <label class="text-[10px] font-headline font-bold text-slate-600 uppercase tracking-wider block mb-1">
+                  Product ID (Manual)
+                </label>
+                <input type="text" id="item-product-id" placeholder="e.g. PRD-101" oninput="onProductIdInput(this.value)" class="w-full h-8 px-2 text-[11px] font-mono border border-slate-200 rounded-lg bg-white focus:border-indigo-600 focus:outline-none uppercase">
+              </div>
+
+              <!-- 3. Quantity -->
+              <div class="col-span-6 sm:col-span-2">
+                <label class="text-[10px] font-headline font-bold text-slate-600 uppercase tracking-wider block mb-1">
+                  Quantity
+                </label>
+                <input type="number" id="item-qty" value="1" min="1" oninput="calculateItemAmount()" class="w-full h-8 px-2 text-[11px] border border-slate-200 rounded-lg bg-white focus:border-indigo-600 focus:outline-none text-center font-bold">
+              </div>
+
+              <!-- 4. Rate (₹) -->
+              <div class="col-span-6 sm:col-span-2">
+                <label class="text-[10px] font-headline font-bold text-slate-600 uppercase tracking-wider block mb-1">
+                  Rate (₹)
+                </label>
+                <input type="number" id="item-rate" step="0.25" min="0" value="0.00" oninput="calculateItemAmount()" class="w-full h-8 px-2 text-[11px] font-mono border border-slate-200 rounded-lg bg-white focus:border-indigo-600 focus:outline-none">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1 border-t border-slate-200/60">
+              <!-- 5. Automatically Calculated Amount -->
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-headline font-semibold text-slate-600">Calculated Amount:</span>
+                <span id="item-amount-display" class="text-[14px] font-headline font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-lg">₹0.00</span>
+              </div>
+
+              <!-- Add / Update Item Button -->
+              <div class="flex items-center gap-2">
+                <button type="button" id="item-cancel-edit-btn" onclick="cancelEditBillItem()" class="hidden h-8 px-3 text-slate-500 hover:text-slate-800 text-[11px] font-headline font-semibold rounded-lg border border-slate-200 bg-white">
+                  Cancel Edit
+                </button>
+                <button type="button" id="item-add-btn" onclick="addBillItem()" class="h-8 px-4 bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-headline font-semibold rounded-lg flex items-center gap-1.5 transition-all shadow-sm active:scale-[0.98]">
+                  <span id="item-add-btn-icon" class="material-symbols-outlined text-[15px]">add</span>
+                  <span id="item-add-btn-text">Add to Bill</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Item Table -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+            <table class="w-full text-left text-[12px]">
+              <thead class="bg-slate-50 text-[10px] uppercase font-headline font-bold text-slate-500 sticky top-0">
+                <tr>
+                  <th class="p-2">Product ID</th>
+                  <th class="p-2">Product Name</th>
+                  <th class="p-2 text-center">Qty</th>
+                  <th class="p-2 text-right">Rate</th>
+                  <th class="p-2 text-right">Amount</th>
+                  <th class="p-2 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bill-items-list" class="divide-y divide-slate-100 font-body">
+                <!-- Line items rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Calculations & Payment Method -->
+          <div class="grid grid-cols-3 gap-3 pt-2 text-[12px]">
+            <div>
+              <label class="text-[10px] text-slate-500 font-medium block">Discount (₹)</label>
+              <input type="number" id="bill-discount" value="0" min="0" oninput="calculateBillTotals()" class="w-full h-8 px-2 text-[11px] border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 font-medium block">Extra Charges / GST (₹)</label>
+              <input type="number" id="bill-extra" value="0" min="0" oninput="calculateBillTotals()" class="w-full h-8 px-2 text-[11px] border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 font-medium block">Payment Method</label>
+              <select id="bill-payment-method" onchange="updateBillPreview()" class="w-full h-8 px-2 text-[11px] border border-slate-200 rounded-lg bg-white">
+                <option value="UPI">UPI / GPay</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Other">Credit / Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Bill Receipt Preview (5 cols) -->
+        <div class="md:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between font-mono text-[11px] text-slate-800">
+          <div class="space-y-2">
+            <div class="text-center border-b border-dashed border-slate-300 pb-2">
+              <div class="flex justify-center items-center py-1.5">
+                <img id="preview-shop-logo" src="{{ url_for('static', filename='img/sri_sakthi_logo.png') }}" alt="Sri Sakthi Xerox" class="h-20 max-w-[90%] object-contain mb-1.5 drop-shadow-2xs" />
+              </div>
+              <p class="font-bold text-[13px] font-headline text-slate-900 hidden" id="preview-shop-name">Sri Sakthi Xerox</p>
+              <p class="text-[10px] text-slate-500 leading-tight mt-1" id="preview-shop-address">Sri Mariamman Building, Thuraiyur Main Road, Namakkal</p>
+              <p class="text-[10px] text-slate-500" id="preview-shop-phone">Ph: +91 7010146966</p>
+              <p class="mt-1 font-bold text-indigo-700" id="preview-bill-id">INVOICE: BL-2026-1092</p>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span id="preview-bill-date">Date: Today</span>
+              <span id="preview-cust-phone">—</span>
+            </div>
+            <div class="text-[10px] font-medium border-b border-slate-200 pb-1 flex justify-between items-center">
+              <div>Customer: <span id="preview-cust-name" class="font-bold text-slate-900">Walk-in Customer</span></div>
+              <span id="preview-items-count-badge" class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-100 text-[9px]">0 items</span>
+            </div>
+
+            <!-- Items list preview -->
+            <div id="preview-items-box" class="space-y-1 py-1 max-h-32 overflow-y-auto">
+              <!-- Live items preview -->
+            </div>
+
+            <!-- Total Quantity / Units Count Bar -->
+            <div class="flex justify-between items-center text-[10px] text-slate-600 bg-slate-100/80 px-2 py-1 rounded border border-slate-200/60">
+              <span class="font-medium">Total Quantity:</span>
+              <span class="font-bold text-slate-900" id="preview-total-units">0 items (0 units)</span>
+            </div>
+
+            <div class="border-t border-dashed border-slate-300 pt-2 space-y-1">
+              <div class="flex justify-between text-slate-500"><span>Subtotal:</span><span id="preview-subtotal">₹0.00</span></div>
+              <div class="flex justify-between text-slate-500"><span>Discount:</span><span id="preview-disc">-₹0.00</span></div>
+              <div class="flex justify-between text-slate-500"><span>Extra / GST:</span><span id="preview-extra">+₹0.00</span></div>
+              <div class="flex justify-between text-[13px] font-bold text-slate-900 border-t border-slate-300 pt-1">
+                <span>Grand Total:</span><span id="preview-grand" class="text-emerald-600">₹0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 space-y-2 font-body">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-700">Payment Status</span>
+              <span id="preview-pay-badge" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">PAID (UPI)</span>
+            </div>
+            
+            <!-- Single Action Button: Generate Bill (Directly generates bill and opens print screen) -->
+            <div>
+              <button type="button" id="btn-generate-bill-action" onclick="generateAndSaveBill(true)" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl font-headline text-[13px] font-semibold flex items-center justify-center gap-2 shadow-sm hover:shadow active:scale-[0.99] transition-all" title="Generate bill and directly open print preview">
+                <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                <span>Generate Bill</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

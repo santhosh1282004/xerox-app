@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html class="h-full bg-slate-50" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Sri Sakthi Xerox - Shop Management &amp; Billing System</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+  
+  <!-- Offline Material Symbols & Custom App Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/material-symbols.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+  <!-- Anti-FOUC Theme, Font, Spacing, Accent & Contrast Initialization (Runs synchronously before DOM renders) -->
+  <script>
+    (function() {
+      try {
+        var root = document.documentElement;
+
+        // 1. UI Mode: light | dark | auto
+        var savedTheme = localStorage.getItem('theme') || 'light';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var hour = new Date().getHours();
+        var autoIsDark = prefersDark || (hour >= 19 || hour < 6);
+        if (savedTheme === 'dark' || (savedTheme === 'auto' && autoIsDark)) {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+
+        // 2. Font Family
+        var savedFont = localStorage.getItem('font_family') || 'default';
+        root.classList.remove('font-family-default', 'font-family-lato', 'font-family-roboto');
+        root.classList.add('font-family-' + savedFont);
+
+        // 3. Text Size (5 steps: xs, sm, md, lg, xl; also maps legacy small/medium/large)
+        var savedTextSize = localStorage.getItem('text_size');
+        var savedFontScale = localStorage.getItem('font_scale') || 'medium';
+        if (!savedTextSize) {
+          savedTextSize = savedFontScale === 'small' ? 'xs' : (savedFontScale === 'large' ? 'xl' : 'md');
+        }
+        var legacyScale = (savedTextSize === 'xs' || savedTextSize === 'sm') ? 'small' : ((savedTextSize === 'lg' || savedTextSize === 'xl') ? 'large' : 'medium');
+        root.classList.remove('font-scale-xs', 'font-scale-sm', 'font-scale-md', 'font-scale-lg', 'font-scale-xl', 'font-scale-small', 'font-scale-medium', 'font-scale-large');
+        root.classList.add('font-scale-' + savedTextSize, 'font-scale-' + legacyScale);
+        var factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
+        var factor = factorMap[savedTextSize] || '1.0';
+        root.style.setProperty('--app-font-scale', factor);
+        root.style.setProperty('--font-scale', factor);
+
+        // 4. Text Spacing (1..7)
+        var savedSpacing = localStorage.getItem('text_spacing') || '2';
+        for (var i = 1; i <= 7; i++) root.classList.remove('text-spacing-' + i);
+        root.classList.add('text-spacing-' + savedSpacing);
+
+        // 5. Accent Color
+        var savedAccent = localStorage.getItem('accent_color') || 'blue';
+        root.setAttribute('data-accent', savedAccent);
+
+        // 6. Contrast Level
+        if (localStorage.getItem('high_contrast') === 'true') {
+          root.classList.add('high-contrast');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Local Tailwind Script (Zero External Network Required) -->
+  <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: "#eef2ff",
+              100: "#e0e7ff",
+              600: "#4f46e5",
+              700: "#4338ca",
+              800: "#3730a3"
+            }
+          },
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            body: ["Inter", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-body flex min-h-screen selection:bg-indigo-600 selection:text-white">

@@ -10,7 +10,7 @@ if exist venv\Scripts\python.exe (
 )
 
 :: Launch browser after 2 seconds in background
-start "" timeout /t 2 /nobreak >nul & start http://127.0.0.1:5000
+start "" timeout /t 2 /nobreak >nul & start http://127.0.0.1:5007
 
 :: Start Flask server
 %PYTHON_EXEC% app.py

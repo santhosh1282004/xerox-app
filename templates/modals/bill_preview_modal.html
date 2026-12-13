@@ -1,0 +1,55 @@
+  <!-- MODAL 5: PRINTABLE RECEIPT / INVOICE PREVIEW -->
+  <div id="modal-print-bill" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 no-print">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-700 text-[22px]">receipt_long</span>
+          <div>
+            <h3 class="text-[16px] font-headline font-bold text-slate-900 leading-tight">Bill Preview &amp; Export</h3>
+            <span id="bill-image-pipeline-status" class="text-[10px] font-mono text-emerald-600 font-semibold">Bill → Image → PDF Ready</span>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-print-bill')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <!-- Printable area -->
+      <div id="printable-receipt-modal" class="p-6 bg-slate-50 font-mono text-[12px] overflow-y-auto flex-1">
+        <div id="printable-receipt-content">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Send via Mail & Export Bar -->
+      <div class="px-4 py-3 bg-slate-50/80 border-t border-slate-200 space-y-2.5 no-print">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-2.5 top-2 text-slate-400 text-[16px]">mail</span>
+            <input type="email" id="bill-preview-send-email" placeholder="Customer email to send PDF (e.g. client@gmail.com)" class="w-full h-8 pl-8 pr-3 text-[12px] border border-slate-200 rounded-lg bg-white focus:border-indigo-600 focus:outline-none">
+          </div>
+          <button type="button" id="btn-send-bill-email" onclick="sendBillPdfViaEmail()" class="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-headline text-[12px] font-semibold rounded-lg flex items-center gap-1.5 shadow-xs transition-all shrink-0 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[16px]">send</span>
+            <span>Send PDF Mail</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button onclick="closeModal('modal-print-bill')" class="px-4 py-2 text-[12px] font-headline font-semibold text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">Close</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-download-bill-image" onclick="downloadBillImage()" title="Download Bill PNG Image" class="px-3 py-2 text-[12px] font-headline font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 flex items-center gap-1 transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[16px]">image</span>
+              <span>Image</span>
+            </button>
+            <button type="button" id="btn-download-bill-pdf" onclick="downloadBillPdf()" title="Convert Bill Image to PDF & Download" class="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1.5 transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+              <span>Download PDF</span>
+            </button>
+            <button onclick="executePrintReceipt()" class="px-4 py-2 bg-indigo-700 text-white font-headline text-[12px] font-semibold rounded-xl hover:bg-indigo-800 flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
+              <span class="material-symbols-outlined text-[17px]">print</span>
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+

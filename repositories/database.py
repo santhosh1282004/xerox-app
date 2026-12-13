@@ -1,23 +1,26 @@
 import sqlite3
 import os
 from contextlib import contextmanager
+from config import DATA_DIR, DB_PATH
 
-DB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-DB_PATH = os.path.join(DB_DIR, 'xerox_shop.db')
+DB_DIR = DATA_DIR
+
 
 def get_db_connection():
-    """Create a new SQLite connection with foreign keys and WAL mode."""
+    """Create a lightweight SQLite connection with foreign keys and optimized pragmas."""
     os.makedirs(DB_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
-    conn.execute("PRAGMA journal_mode = WAL;")
     conn.execute("PRAGMA synchronous = NORMAL;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
+    conn.execute("PRAGMA temp_store = MEMORY;")
     return conn
+
 
 @contextmanager
 def get_db():
-    """Context manager for safe database transactions."""
+    """Context manager for safe transactional database operations."""
     conn = get_db_connection()
     try:
         yield conn
@@ -28,11 +31,14 @@ def get_db():
     finally:
         conn.close()
 
+
 def init_db():
-    """Initialize database tables, indexes, and initial settings."""
+    """Initialize database tables, WAL journal mode, migrations, indexes, and initial data."""
     os.makedirs(DB_DIR, exist_ok=True)
     with get_db() as conn:
         cursor = conn.cursor()
+        # Persistent WAL mode stored in SQLite header (no need to re-acquire WAL lock per request)
+        cursor.execute("PRAGMA journal_mode = WAL;")
 
         # 1. Settings Table
         cursor.execute("""
@@ -58,6 +64,7 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 phone TEXT,
+                email TEXT,
                 address TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
@@ -71,6 +78,7 @@ def init_db():
                 customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
                 customer_name TEXT NOT NULL,
                 customer_phone TEXT,
+                customer_email TEXT,
                 created_at TEXT NOT NULL,
                 subtotal_paise INTEGER NOT NULL,
                 discount_paise INTEGER NOT NULL DEFAULT 0,
@@ -87,6 +95,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS bill_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
+                product_code TEXT,
                 item_name TEXT NOT NULL,
                 quantity INTEGER NOT NULL DEFAULT 1,
                 rate_paise INTEGER NOT NULL,
@@ -143,28 +152,11 @@ def init_db():
             );
         """)
 
-        # Migration: Ensure product_code exists on bill_items
-        cursor.execute("PRAGMA table_info(bill_items);")
-        columns = [row['name'] for row in cursor.fetchall()]
-        if 'product_code' not in columns:
-            cursor.execute("ALTER TABLE bill_items ADD COLUMN product_code TEXT;")
-
-        # Migration: Ensure payment_status exists on income_transactions
-        cursor.execute("PRAGMA table_info(income_transactions);")
-        inc_columns = [row['name'] for row in cursor.fetchall()]
-        if 'payment_status' not in inc_columns:
-            cursor.execute("ALTER TABLE income_transactions ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'Paid';")
-
-        # Migration: Ensure email exists on customers and customer_email exists on bills
-        cursor.execute("PRAGMA table_info(customers);")
-        cust_columns = [row['name'] for row in cursor.fetchall()]
-        if 'email' not in cust_columns:
-            cursor.execute("ALTER TABLE customers ADD COLUMN email TEXT;")
-
-        cursor.execute("PRAGMA table_info(bills);")
-        bill_columns = [row['name'] for row in cursor.fetchall()]
-        if 'customer_email' not in bill_columns:
-            cursor.execute("ALTER TABLE bills ADD COLUMN customer_email TEXT;")
+        # Backward-compatible schema migrations for older SQLite DBs
+        _ensure_column(cursor, 'bill_items', 'product_code', 'TEXT')
+        _ensure_column(cursor, 'income_transactions', 'payment_status', "TEXT NOT NULL DEFAULT 'Paid'")
+        _ensure_column(cursor, 'customers', 'email', 'TEXT')
+        _ensure_column(cursor, 'bills', 'customer_email', 'TEXT')
 
         # 8. Recycle Bin Table (Preserves full original data, deletion timestamp, and fixed deletion ID)
         cursor.execute("""
@@ -185,21 +177,30 @@ def init_db():
             );
         """)
 
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_income_created_at ON income_transactions(created_at);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_income_category ON income_transactions(category);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_income_bill_id ON income_transactions(bill_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_bills_number ON bills(bill_number);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_bills_created_at ON bills(created_at);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_bills_customer ON bills(customer_name);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_bill_items_bill_id ON bill_items(bill_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_code ON products(product_code);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_products_name ON products(name);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_recycle_type ON recycle_bin(record_type);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_recycle_del_id ON recycle_bin(deletion_id);")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_recycle_deleted_at ON recycle_bin(deleted_at);")
+        # Performance indexes (covering date range scans, status checks, FK joins, and lookups)
+        indexes = [
+            "CREATE INDEX IF NOT EXISTS idx_income_created_at ON income_transactions(created_at);",
+            "CREATE INDEX IF NOT EXISTS idx_income_category ON income_transactions(category);",
+            "CREATE INDEX IF NOT EXISTS idx_income_cat_created ON income_transactions(category, created_at);",
+            "CREATE INDEX IF NOT EXISTS idx_income_pay_status ON income_transactions(payment_status);",
+            "CREATE INDEX IF NOT EXISTS idx_income_bill_id ON income_transactions(bill_id);",
+            "CREATE INDEX IF NOT EXISTS idx_bills_number ON bills(bill_number);",
+            "CREATE INDEX IF NOT EXISTS idx_bills_created_at ON bills(created_at);",
+            "CREATE INDEX IF NOT EXISTS idx_bills_customer ON bills(customer_name);",
+            "CREATE INDEX IF NOT EXISTS idx_bills_customer_id ON bills(customer_id);",
+            "CREATE INDEX IF NOT EXISTS idx_bill_items_bill_id ON bill_items(bill_id);",
+            "CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);",
+            "CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);",
+            "CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);",
+            "CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);",
+            "CREATE INDEX IF NOT EXISTS idx_products_code ON products(product_code);",
+            "CREATE INDEX IF NOT EXISTS idx_products_name ON products(name);",
+            "CREATE INDEX IF NOT EXISTS idx_recycle_type ON recycle_bin(record_type);",
+            "CREATE INDEX IF NOT EXISTS idx_recycle_del_id ON recycle_bin(deletion_id);",
+            "CREATE INDEX IF NOT EXISTS idx_recycle_deleted_at ON recycle_bin(deleted_at);",
+        ]
+        for idx_sql in indexes:
+            cursor.execute(idx_sql)
 
         # Ensure default settings row exists
         cursor.execute("SELECT COUNT(*) as count FROM settings;")
@@ -218,6 +219,14 @@ def init_db():
         cursor.execute("SELECT COUNT(*) as count FROM income_transactions;")
         if cursor.fetchone()['count'] == 0:
             seed_initial_data(conn)
+
+
+def _ensure_column(cursor, table_name, col_name, col_def):
+    """Idempotently add a column to an existing SQLite table."""
+    cursor.execute(f"PRAGMA table_info({table_name});")
+    existing = {row['name'] for row in cursor.fetchall()}
+    if col_name not in existing:
+        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def};")
 
 def seed_products(conn):
     """Seed initial Xerox and printing shop product/service catalog items."""

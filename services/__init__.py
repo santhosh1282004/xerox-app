@@ -1,5 +1,17 @@
 # services package
-from .income_service import list_income, create_income, delete_income, get_today_summary
-from .billing_service import create_bill, get_bill, generate_bill_number
-from .expense_service import list_expenses, create_expense, delete_expense, get_spending_summary
-from .analysis_service import get_analysis_data, export_fiscal_csv
+from .income_service import list_income, create_income, update_income, get_income, delete_income, get_today_summary
+from .billing_service import create_bill, get_bill, generate_bill_number, get_next_bill_number
+from .expense_service import list_expenses, create_expense, update_expense, get_expense, delete_expense, get_spending_summary
+from .analysis_service import get_analysis_data, get_spool_activity_data, export_fiscal_csv
+from .product_service import list_products, create_product, update_product, delete_product, get_product, get_product_by_code
+from .recycle_bin_service import (
+    list_recycle_records,
+    get_recycle_record,
+    restore_recycle_record,
+    delete_recycle_record_permanent,
+    empty_recycle_bin,
+    get_recycle_summary,
+)
+from .settings_service import get_shop_settings, update_shop_settings
+from .env_service import load_env_file, get_mail_settings, save_mail_settings
+from .bill_export_service import render_bill_to_image_bytes, convert_image_to_pdf_bytes, send_bill_pdf_email

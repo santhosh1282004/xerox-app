@@ -1,0 +1,305 @@
+      <!-- =================================================================
+           PAGE 1: INCOME & BILLING
+           ================================================================= -->
+      <section id="page-income" class="space-y-6">
+        
+        <!-- Today's Income Summary Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-emerald-500"></div>
+            <div>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Today's Total Income</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-income-val">₹0.00</div>
+              <span id="today-income-pct" class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-0.5 mt-0.5">
+                <span class="material-symbols-outlined text-[14px]">arrow_upward</span> +0% vs yesterday
+              </span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[26px]">payments</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-indigo-600"></div>
+            <div>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Transactions Today</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-tx-count">0</div>
+              <span class="text-[11px] font-mono text-slate-500 mt-0.5" id="today-pm-summary">0 Cash</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[26px]">point_of_sale</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-blue-600"></div>
+            <div>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Bills Generated Today</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-bills-count">0</div>
+              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5">100% Invoiced</span>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[26px]">receipt_long</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
+            <div>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Total Unpaid Bills</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="unpaid-bills-val">₹0.00</div>
+              <div id="unpaid-bills-count" class="text-[11px] font-headline text-slate-500 font-medium mt-0.5 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>0 unpaid bills</span>
+              </div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[26px]">pending_actions</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Redesigned Filter Toolbar for Income -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 relative">
+              <!-- Search Input -->
+              <div class="relative min-w-[220px]">
+                <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
+                <input type="text" id="income-search" placeholder="Search customer, bill #, item..." onkeydown="if(event.key==='Enter') applyIncomeFilters()" class="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-[12px] font-body text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white transition-colors">
+              </div>
+
+              <!-- Time Trigger Popover Toggle with Date Range & Time Sorting -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-income-time')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
+                  <span id="income-time-btn-label">Time Period</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-income-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Time &amp; Date Filter</span>
+                    <button type="button" onclick="clearIncomeTimeInputs()" class="text-[11px] text-slate-400 hover:text-rose-600">Clear</button>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Quick Presets</label>
+                    <div class="grid grid-cols-3 gap-1 text-[11px] font-headline mb-2.5">
+                      <button type="button" onclick="setIncomeDatePreset('today')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Today</button>
+                      <button type="button" onclick="setIncomeDatePreset('week')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">7 Days</button>
+                      <button type="button" onclick="setIncomeDatePreset('month')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Month</button>
+                    </div>
+                    <div class="space-y-1.5">
+                      <label class="text-[10px] text-slate-500 font-medium">Start Date</label>
+                      <input type="date" id="filter-inc-start-date" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      <label class="text-[10px] text-slate-500 font-medium">End Date</label>
+                      <input type="date" id="filter-inc-end-date" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                    </div>
+                  </div>
+
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-income-time')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Amount Trigger Popover Toggle with Range -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-income-amount')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">currency_rupee</span>
+                  <span id="income-amt-btn-label">Amount Range</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-income-amount" class="absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Amount Filter (₹)</span>
+                    <button type="button" onclick="clearIncomeAmountInputs()" class="text-[11px] text-slate-400 hover:text-rose-600">Clear</button>
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Quick Ranges</label>
+                    <div class="grid grid-cols-3 gap-1 text-[11px] font-headline mb-2.5">
+                      <button type="button" onclick="setIncomeAmountRange(0, 100)" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">&lt; ₹100</button>
+                      <button type="button" onclick="setIncomeAmountRange(100, 500)" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">₹100-500</button>
+                      <button type="button" onclick="setIncomeAmountRange(500, '')" class="px-1.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 truncate">₹500+</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-medium block mb-0.5">Min ₹</label>
+                        <input type="number" id="filter-inc-min-amt" placeholder="0" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      </div>
+                      <div>
+                        <label class="text-[10px] text-slate-500 font-medium block mb-0.5">Max ₹</label>
+                        <input type="number" id="filter-inc-max-amt" placeholder="No limit" class="w-full h-8 px-2 text-[11px] rounded-lg border border-slate-200">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-income-amount')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cash / Payment Method Trigger Popover -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-income-pay')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
+                  <span id="income-pay-btn-label">Payment: All</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-income-pay" class="absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Method</span>
+                    <button type="button" onclick="selectAllIncomePaymentModes(true)" class="text-[11px] text-indigo-600 hover:underline">Select All</button>
+                  </div>
+                  <div class="space-y-1.5 text-[12px]">
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-inc-pm-cash" value="Cash" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span> Cash
+                      </span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-inc-pm-upi" value="UPI" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-blue-600">qr_code_2</span> UPI
+                      </span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-inc-pm-card" value="Card" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-purple-600">credit_card</span> Card
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-income-pay')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dedicated Payment Status Trigger Popover -->
+              <div class="relative">
+                <button type="button" id="income-status-btn" onclick="toggleDropdown('popover-income-status')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span id="income-status-icon" class="material-symbols-outlined text-[16px] text-slate-400">check_circle</span>
+                  <span id="income-status-btn-label">Status: All</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-income-status" class="absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Status</span>
+                    <button type="button" onclick="setIncomeStatusFilter('')" class="text-[11px] text-slate-400 hover:text-indigo-600">All</button>
+                  </div>
+                  <div class="space-y-1 text-[12px]">
+                    <label onclick="setIncomeStatusFilter('')" class="flex items-center justify-between p-2 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="filter-inc-status" value="" checked class="text-indigo-600 focus:ring-0">
+                        <span class="font-medium text-slate-700">All Records</span>
+                      </div>
+                    </label>
+                    <label onclick="setIncomeStatusFilter('Paid')" class="flex items-center justify-between p-2 rounded-xl cursor-pointer hover:bg-emerald-50/60 transition-colors">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="filter-inc-status" value="Paid" class="text-emerald-600 focus:ring-0">
+                        <span class="font-semibold text-emerald-700 flex items-center gap-1.5">
+                          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Paid
+                        </span>
+                      </div>
+                      <span class="text-[10px] text-slate-400">Paid records</span>
+                    </label>
+                    <label onclick="setIncomeStatusFilter('Not Paid')" class="flex items-center justify-between p-2 rounded-xl cursor-pointer hover:bg-amber-50/60 transition-colors">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="filter-inc-status" value="Not Paid" class="text-amber-600 focus:ring-0">
+                        <span class="font-semibold text-amber-700 flex items-center gap-1.5">
+                          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Unpaid
+                        </span>
+                      </div>
+                      <span class="text-[10px] text-slate-400">Unpaid records</span>
+                    </label>
+                  </div>
+                  <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-income-status')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Income Type Trigger Dropdown (Exactly 3 types) -->
+              <div class="relative">
+                <button type="button" onclick="toggleDropdown('popover-income-type')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">category</span>
+                  <span id="income-cat-btn-label">Categories</span>
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
+                </button>
+                <div id="popover-income-type" class="absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
+                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Income Classification</span>
+                  <div class="space-y-1.5 text-[12px]">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" id="filter-inc-cat-xerox" checked value="Xerox Services" class="rounded text-indigo-600 focus:ring-0">
+                      <span>Xerox Services</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" id="filter-inc-cat-prod" checked value="Product Sales" class="rounded text-emerald-600 focus:ring-0">
+                      <span>Product Sales</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" id="filter-inc-cat-combo" checked value="Combo Services" class="rounded text-amber-600 focus:ring-0">
+                      <span>Combo Services</span>
+                    </label>
+                  </div>
+                  <div class="flex justify-end pt-2.5 border-t border-slate-100">
+                    <button type="button" onclick="toggleDropdown('popover-income-type')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Unified Apply and Reset Filter Action Buttons -->
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="applyIncomeFilters()" class="h-9 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow active:scale-[0.98] transition-all">
+                <span class="material-symbols-outlined text-[17px]">filter_alt</span>
+                <span>Apply Filter</span>
+              </button>
+              <button type="button" onclick="resetIncomeFilters()" class="h-9 px-3 text-[12px] font-headline font-medium text-slate-600 hover:text-indigo-700 hover:bg-slate-50 rounded-xl flex items-center gap-1 transition-colors border border-slate-200">
+                <span class="material-symbols-outlined text-[16px]">restart_alt</span>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Income Records Table Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[13px]">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-headline font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">ID</th>
+                  <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleIncomeSort('time')" title="Click to toggle Time sorting (Newest / Oldest)">
+                    <div class="inline-flex items-center gap-1">
+                      <span>Date &amp; Time</span>
+                      <span id="col-sort-inc-time" class="material-symbols-outlined text-[15px] text-indigo-600">arrow_downward</span>
+                    </div>
+                  </th>
+                  <th class="py-3 px-4">Bill #</th>
+                  <th class="py-3 px-4">Income Type &amp; Item</th>
+                  <th class="py-3 px-4 text-right cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleIncomeSort('amount')" title="Click to toggle Amount sorting (Highest / Lowest)">
+                    <div class="inline-flex items-center justify-end gap-1">
+                      <span>Amount</span>
+                      <span id="col-sort-inc-amt" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
+                    </div>
+                  </th>
+                  <th class="py-3 px-4">Payment Method</th>
+                  <th class="py-3 px-4">Payment Status</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="income-table-body" class="divide-y divide-slate-100 font-body">
+                <!-- Loaded dynamically from SQLite -->
+              </tbody>
+            </table>
+          </div>
+          <!-- Pagination Footer -->
+          <div id="income-pagination" class="px-6 py-3.5 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between text-[12px] text-slate-500">
+            <!-- Dynamic pagination -->
+          </div>
+        </div>
+
+      </section>

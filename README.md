@@ -18,33 +18,63 @@ A lightweight, high-performance local web application built specifically for sin
 ## 📂 Project Directory Structure
 
 ```text
-xerox-shop/
-├── app.py                      # Flask application entry point & REST APIs
-├── requirements.txt            # Python dependencies (Flask only)
+xerox-app/
+├── app.py                      # Flask application factory, error handlers & server entrypoint
+├── config.py                   # Centralized paths (DB, .env, logo), server & SMTP defaults
+├── init_db.py                  # Database CLI helper (--info / --reset)
+├── requirements.txt            # Python dependencies (Flask, Pillow)
 ├── start_app.bat               # Windows 1-click startup script (launches browser)
 ├── start_app.sh                # Linux/Mac startup script
 ├── data/
-│   └── xerox_shop.db           # SQLite database file
+│   └── xerox_shop.db           # SQLite database file (WAL mode + composite indexes)
+├── utils/
+│   ├── __init__.py
+│   └── formatters.py           # Currency conversions, datetimes, payment status & query parsing
 ├── repositories/
 │   ├── __init__.py
-│   └── database.py             # SQLite connection pool, schema, pragmas & seed data
+│   ├── common.py               # Shared customer upsert, sequence generator & pagination SQL
+│   └── database.py             # SQLite connection pool, schema, indexes & seed data
 ├── services/
 │   ├── __init__.py
 │   ├── billing_service.py      # Bill number generator, atomic invoices & line items
+│   ├── bill_export_service.py  # Bill PNG rendering, image-to-PDF conversion & SMTP mailer
+│   ├── env_service.py          # .env reader/writer for persistent SMTP credentials
 │   ├── income_service.py       # Income entries, counter metrics & SQL search/filter
 │   ├── expense_service.py      # Shop expenses, spending summaries & categories
-│   └── analysis_service.py     # Pure SQL analytics, KPIs, trajectory & CSV export
+│   ├── analysis_service.py     # Consolidated single-scan analytics, KPIs & CSV export
+│   ├── product_service.py      # Product catalog CRUD & manual Product ID lookup
+│   ├── recycle_bin_service.py  # Soft-delete archive, restore & permanent purge
+│   └── settings_service.py     # Shop branding & billing default persistence
+├── routes/
+│   ├── __init__.py             # Blueprint registration helper
+│   ├── common.py               # Shared ledger query-string parser
+│   ├── main_routes.py          # Root SPA route
+│   ├── income_routes.py        # Income CRUD & today summary endpoints
+│   ├── billing_routes.py       # Invoice, PNG image, PDF & SMTP email endpoints
+│   ├── expense_routes.py       # Expense CRUD & spending summary endpoints
+│   ├── analysis_routes.py      # Analytics, spool heatmap & CSV export endpoints
+│   ├── product_routes.py       # Product catalog & code lookup endpoints
+│   ├── settings_routes.py      # Shop settings & .env mail credential endpoints
+│   └── recycle_bin_routes.py   # Recycle bin restore & purge endpoints
 ├── static/
 │   ├── css/
-│   │   ├── app.css             # Main styling, toasts, thermal/laser print CSS
+│   │   ├── app.css             # Theme modes (light/neutral dark/high contrast), print CSS
 │   │   └── material-symbols.css# Local Material Symbols font-face
 │   ├── fonts/
 │   │   └── material-symbols-outlined.ttf # Offline icon font
 │   └── js/
-│       ├── app.js              # Vanilla JS frontend client (state, modals, tables, SVG charts)
-│       └── tailwind.js         # Offline Tailwind CSS runtime engine
-└── templates/
-    └── index.html              # 3-Page responsive management UI
+│       ├── app.js              # Global state, page router & DOMContentLoaded bootstrap
+│       ├── tailwind.js         # Offline Tailwind CSS runtime engine
+│       └── modules/            # Modular Vanilla JS domains (ui, preferences, charts, ...)
+├── templates/
+│   ├── index.html              # Master page shell stitching partials, pages & modals
+│   ├── partials/               # Head, persistent sidebar & top header
+│   ├── pages/                  # Dedicated views (income, spending, analysis, products, settings, recycle)
+│   └── modals/                 # Reusable modals for billing, editing, print/export & inspection
+├── scripts/
+│   └── seed_multi_year_spool.py# Multi-year telemetry seed helper
+└── tests/
+    └── test_app_suite.py       # Automated backend, SQLite index, PDF/SMTP & headless browser tests
 ```
 
 ---
@@ -53,7 +83,7 @@ xerox-shop/
 
 ### On Windows
 1. Double-click `start_app.bat`.
-2. It will automatically start the lightweight server and open your browser to `http://127.0.0.1:5000`.
+2. It will automatically start the lightweight server and open your browser to `http://127.0.0.1:5007`.
 
 *Alternatively via Command Prompt / PowerShell:*
 ```cmd
@@ -63,6 +93,11 @@ python app.py
 ### On Linux
 ```bash
 ./start_app.sh
+```
+
+### Running the Verification Suite
+```bash
+./venv/bin/python tests/test_app_suite.py
 ```
 
 ---

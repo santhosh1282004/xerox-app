@@ -1,0 +1,111 @@
+  <!-- MODAL 9: RECYCLE RECORD FULL DATA SNAPSHOT -->
+  <div id="modal-recycle-details" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-amber-600 text-[24px]">restore_from_trash</span>
+          <div>
+            <h3 class="text-[17px] font-headline font-bold text-slate-900 leading-tight">Deleted Record Snapshot</h3>
+            <span class="text-[11px] font-mono text-slate-500" id="recycle-modal-subtitle">Deletion ID &amp; Timestamp Details</span>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-recycle-details')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 flex-1 font-body text-[12px]">
+        <!-- Deletion Meta Bar -->
+        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Deletion ID</span>
+            <span id="recycle-detail-del-id" class="text-[15px] font-mono font-bold text-amber-900">DEL-INC-2026-0001</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Deleted At</span>
+            <span id="recycle-detail-deleted-at" class="font-mono font-semibold text-slate-800">2026-10-17 09:35:12</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Category Tab</span>
+            <span id="recycle-detail-type" class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-200/80 text-amber-900 uppercase">Income Billing</span>
+          </div>
+        </div>
+
+        <!-- Original Core Info Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200/80">
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Original Identifier</span>
+            <span id="recycle-detail-ident" class="font-mono font-bold text-slate-900 text-[13px]">TX-2026-1082</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Original Date</span>
+            <span id="recycle-detail-date" class="font-medium text-slate-800">2026-10-17 10:14</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Amount</span>
+            <span id="recycle-detail-amount" class="font-headline font-extrabold text-indigo-700 text-[15px]">₹240.00</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer / Payee</span>
+            <span id="recycle-detail-party" class="font-medium text-slate-800">Ramesh Chandra</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Category</span>
+            <span id="recycle-detail-category" class="font-medium text-slate-800">Xerox Services</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Payment Method</span>
+            <span id="recycle-detail-paymethod" class="font-medium text-slate-800">Cash</span>
+          </div>
+        </div>
+
+        <!-- Description & Notes -->
+        <div class="space-y-1">
+          <span class="text-[11px] font-headline font-bold text-slate-700 block">Description</span>
+          <div id="recycle-detail-desc" class="p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-slate-700 font-mono text-[11px]">
+            Counter Xerox Print Service
+          </div>
+        </div>
+
+        <!-- Bill Line Items Section (if bill details available) -->
+        <div id="recycle-bill-items-container" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-headline font-bold text-slate-700">Preserved Bill Line Items</span>
+            <span id="recycle-bill-number-badge" class="font-mono text-[11px] text-indigo-700 font-bold">BL-2024-1082</span>
+          </div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-[11px]">
+              <thead class="bg-slate-100/70 font-headline font-bold text-slate-500 uppercase text-[10px]">
+                <tr>
+                  <th class="p-2">Item Name</th>
+                  <th class="p-2 text-center">Qty</th>
+                  <th class="p-2 text-right">Rate</th>
+                  <th class="p-2 text-right">Line Total</th>
+                </tr>
+              </thead>
+              <tbody id="recycle-bill-items-list" class="divide-y divide-slate-100 font-mono">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="recycle-notes-container" class="hidden space-y-1">
+          <span class="text-[11px] font-headline font-bold text-slate-700 block">Notes</span>
+          <div id="recycle-detail-notes" class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/60 text-slate-600 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-white border-t border-slate-200 flex items-center justify-between">
+        <button onclick="closeModal('modal-recycle-details')" class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all">Close</button>
+        <div class="flex items-center gap-2">
+          <button id="recycle-modal-delete-btn" class="px-4 py-2 text-rose-600 hover:bg-rose-50 border border-rose-200 text-[12px] font-headline font-semibold rounded-xl flex items-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-[16px]">delete_forever</span>
+            <span>Permanent Delete</span>
+          </button>
+          <button id="recycle-modal-restore-btn" class="px-5 py-2 bg-indigo-700 text-white text-[12px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[16px]">restore</span>
+            <span>Restore Record</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>

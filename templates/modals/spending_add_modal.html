@@ -1,0 +1,65 @@
+  <!-- MODAL 3: ADD SPENDING ENTRY -->
+  <div id="modal-add-spending" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-rose-600 text-[22px]">payments</span>
+          <h3 class="text-[17px] font-headline font-bold text-slate-900">Record Shop Expense</h3>
+        </div>
+        <button onclick="closeModal('modal-add-spending')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <form onsubmit="handleSpendingSubmit(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Expense Date &amp; Time</label>
+            <input type="datetime-local" id="exp-date" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl" required>
+          </div>
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Expense Category</label>
+            <select id="exp-cat" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white" required>
+              <option value="Stationery Items">Stationery Items</option>
+              <option value="Paper">Paper</option>
+              <option value="Photo Sheets">Photo Sheets</option>
+              <option value="Spirals">Spirals</option>
+              <option value="Service Charges">Service Charges</option>
+              <option value="Toner / Ink">Toner / Ink</option>
+              <option value="EB Bill">EB Bill</option>
+              <option value="Shop Rent">Shop Rent</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Description (Optional)</label>
+          <input type="text" id="exp-desc" placeholder="e.g. JK Copier Paper A4 (5 boxes)" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Amount (₹)</label>
+            <input type="number" id="exp-amount" min="1" step="0.5" placeholder="₹ Amount" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl font-bold" required>
+          </div>
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Payment Method</label>
+            <select id="exp-pay-method" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white">
+              <option value="UPI">UPI / GPay</option>
+              <option value="Cash">Cash</option>
+              <option value="NetBanking">NetBanking</option>
+              <option value="Bank IMPS">Bank IMPS</option>
+              <option value="Card">Debit / Credit Card</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Vendor / Payee Name (Optional)</label>
+          <input type="text" id="exp-payee" placeholder="e.g. Sri Balaji Paper Mart" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-add-spending')" class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-rose-600 text-white text-[12px] font-headline font-semibold rounded-xl hover:bg-rose-700 shadow-sm">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>

@@ -1,0 +1,98 @@
+  <!-- SHARED REUSABLE INCOME FORM MODAL (ADD & EDIT) -->
+  <div id="modal-income-form" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <span id="income-modal-icon" class="material-symbols-outlined text-indigo-700 text-[24px]">add_circle</span>
+          <div>
+            <h3 id="income-modal-title" class="text-[17px] font-headline font-bold text-slate-900">New Income Entry</h3>
+            <span id="income-modal-tx-badge" class="hidden text-[11px] font-mono text-indigo-600 font-semibold"></span>
+          </div>
+        </div>
+        <button type="button" onclick="closeIncomeModal()" class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg hover:bg-slate-200/50">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <form id="income-shared-form" onsubmit="handleIncomeFormSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="inc-form-id">
+
+        <!-- Row 1: Date & Income Type -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Date &amp; Time</label>
+            <input type="datetime-local" id="inc-form-date" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" required>
+          </div>
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Income Type</label>
+            <select id="inc-form-type" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" required>
+              <option value="Xerox Services">Xerox Services</option>
+              <option value="Product Sales">Product Sales</option>
+              <option value="Combo Services">Combo Services</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: Description -->
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Description (Optional)</label>
+          <input type="text" id="inc-form-desc" placeholder="Service / Item description (e.g. 50 A4 Xerox B&W)" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+        </div>
+
+        <!-- Row 3: Amount & Discount -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Amount / Rate (₹)</label>
+            <input type="number" id="inc-form-rate" value="10" min="0" step="0.5" oninput="calcIncomeFormTotal()" class="w-full h-9 px-3 text-[12px] font-headline font-bold text-slate-900 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" required>
+          </div>
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Discount (₹)</label>
+            <input type="number" id="inc-form-disc" value="0" min="0" step="0.5" oninput="calcIncomeFormTotal()" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+          </div>
+        </div>
+
+        <!-- Row 4: Payment Method & Payment Status -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Payment Method</label>
+            <select id="inc-form-pay" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI / GPay / PhonePe</option>
+              <option value="Card">Debit / Credit Card</option>
+              <option value="Other">Credit / Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Payment Status</label>
+            <select id="inc-form-status" class="w-full h-9 px-3 text-[12px] font-headline font-semibold border border-slate-200 rounded-xl bg-white text-slate-800 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+              <option value="Paid" selected class="text-emerald-700 font-semibold">Paid</option>
+              <option value="Not Paid" class="text-amber-700 font-semibold">Not Paid</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 5: Notes -->
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Notes (Optional)</label>
+          <textarea id="inc-form-notes" rows="2" placeholder="Additional notes or remarks..." class="w-full p-2.5 text-[12px] border border-slate-200 rounded-xl resize-none focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"></textarea>
+        </div>
+
+        <!-- Row 6: Calculated Total Display -->
+        <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between border border-slate-200">
+          <div>
+            <span class="text-[10px] font-headline uppercase text-slate-500 font-bold tracking-wider">Total Net Amount</span>
+            <div class="text-[20px] font-headline font-extrabold text-indigo-700" id="inc-form-total-display">₹10.00</div>
+          </div>
+        </div>
+
+        <!-- Row 7: Actions -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeIncomeModal()" class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors">Cancel</button>
+          <button type="submit" id="inc-form-submit-btn" class="px-5 py-2 bg-indigo-700 text-white text-[12px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            <span id="inc-form-submit-label">Save Income</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>

@@ -1,7 +1,5 @@
 import os
-
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV_PATH = os.path.join(BASE_DIR, '.env')
+from config import BASE_DIR, ENV_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
 
 MAIL_ENV_KEYS = (
     'MAIL_EMAIL',
@@ -91,19 +89,25 @@ def get_mail_settings(env_path=ENV_PATH):
     env_data = read_env_dict(env_path)
     mail_email = env_data.get('MAIL_EMAIL') or os.environ.get('MAIL_EMAIL', '')
     mail_password = env_data.get('MAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD', '')
-    smtp_host = env_data.get('MAIL_SMTP_HOST') or os.environ.get('MAIL_SMTP_HOST', 'smtp.gmail.com')
-    smtp_port = env_data.get('MAIL_SMTP_PORT') or os.environ.get('MAIL_SMTP_PORT', '587')
+    smtp_host = env_data.get('MAIL_SMTP_HOST') or os.environ.get('MAIL_SMTP_HOST', DEFAULT_SMTP_HOST)
+    smtp_port = env_data.get('MAIL_SMTP_PORT') or os.environ.get('MAIL_SMTP_PORT', str(DEFAULT_SMTP_PORT))
 
     return {
         "mail_email": mail_email,
         "has_password": bool(mail_password),
-        "smtp_host": smtp_host or 'smtp.gmail.com',
-        "smtp_port": int(smtp_port) if str(smtp_port).isdigit() else 587,
+        "smtp_host": smtp_host or DEFAULT_SMTP_HOST,
+        "smtp_port": int(smtp_port) if str(smtp_port).isdigit() else DEFAULT_SMTP_PORT,
         "env_exists": os.path.exists(env_path),
     }
 
 
-def save_mail_settings(mail_email, mail_password=None, smtp_host='smtp.gmail.com', smtp_port=587, env_path=ENV_PATH):
+def save_mail_settings(
+    mail_email,
+    mail_password=None,
+    smtp_host=DEFAULT_SMTP_HOST,
+    smtp_port=DEFAULT_SMTP_PORT,
+    env_path=ENV_PATH,
+):
     """Persist mail credentials and SMTP config into the .env file."""
     existing = read_env_dict(env_path)
     password_to_save = mail_password if (mail_password is not None and mail_password != '') else existing.get('MAIL_PASSWORD', '')
@@ -111,8 +115,8 @@ def save_mail_settings(mail_email, mail_password=None, smtp_host='smtp.gmail.com
     updates = {
         'MAIL_EMAIL': (mail_email or '').strip(),
         'MAIL_PASSWORD': password_to_save,
-        'MAIL_SMTP_HOST': (smtp_host or 'smtp.gmail.com').strip() or 'smtp.gmail.com',
-        'MAIL_SMTP_PORT': str(int(smtp_port)) if str(smtp_port).strip().isdigit() else '587',
+        'MAIL_SMTP_HOST': (smtp_host or DEFAULT_SMTP_HOST).strip() or DEFAULT_SMTP_HOST,
+        'MAIL_SMTP_PORT': str(int(smtp_port)) if str(smtp_port).strip().isdigit() else str(DEFAULT_SMTP_PORT),
     }
     write_env_updates(updates, env_path=env_path)
     return get_mail_settings(env_path=env_path)

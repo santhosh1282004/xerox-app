@@ -1,24 +1,41 @@
 import datetime
-from repositories.database import get_db
-from services.income_service import paise_to_rupees, rupees_to_paise
+from repositories import get_db, next_prefixed_sequence, paginated_fetch
+from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetime_str
+
 
 def generate_exp_number(conn):
     """Generate next expense number like EXP-089."""
     cursor = conn.cursor()
-    cursor.execute("SELECT exp_number FROM expenses WHERE exp_number LIKE 'EXP-%';")
-    rows = cursor.fetchall()
-    max_num = 88
-    for r in rows:
-        val = r['exp_number']
-        try:
-            num = int(val.split('-')[1])
-            if num > max_num:
-                max_num = num
-        except (ValueError, IndexError):
-            pass
-    return f"EXP-{max_num + 1:03d}"
+    return next_prefixed_sequence(cursor, 'expenses', 'exp_number', 'EXP-', min_seq=88, pad=3)
 
-def list_expenses(search='', categories=None, payment_methods=None, min_amt=None, max_amt=None, start_date=None, end_date=None, page=1, per_page=20, sort_by='time', sort_order='desc'):
+
+def _serialize_expense(r):
+    return {
+        "id": r['id'],
+        "exp_number": r['exp_number'],
+        "expense_date": r['expense_date'],
+        "category": r['category'],
+        "description": r['description'],
+        "amount": paise_to_rupees(r['amount_paise']),
+        "payment_method": r['payment_method'],
+        "payee": r['payee'] or '',
+        "notes": r['notes'] or '',
+    }
+
+
+def list_expenses(
+    search='',
+    categories=None,
+    payment_methods=None,
+    min_amt=None,
+    max_amt=None,
+    start_date=None,
+    end_date=None,
+    page=1,
+    per_page=20,
+    sort_by='time',
+    sort_order='desc',
+):
     """Paginated list of expenses with SQL filters and sorting."""
     with get_db() as conn:
         cursor = conn.cursor()
@@ -28,14 +45,14 @@ def list_expenses(search='', categories=None, payment_methods=None, min_amt=None
         if search:
             search_pat = f"%{search.strip()}%"
             conditions.append("(exp_number LIKE ? OR description LIKE ? OR payee LIKE ? OR category LIKE ?)")
-            params.extend([search_pat, search_pat, search_pat, search_pat])
+            params.extend([search_pat] * 4)
 
-        if categories and len(categories) > 0:
+        if categories:
             placeholders = ",".join(["?"] * len(categories))
             conditions.append(f"category IN ({placeholders})")
             params.extend(categories)
 
-        if payment_methods and len(payment_methods) > 0:
+        if payment_methods:
             placeholders = ",".join(["?"] * len(payment_methods))
             conditions.append(f"payment_method IN ({placeholders})")
             params.extend(payment_methods)
@@ -56,80 +73,56 @@ def list_expenses(search='', categories=None, payment_methods=None, min_amt=None
             conditions.append("amount_paise <= ?")
             params.append(rupees_to_paise(max_amt))
 
-        where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
-
-        # Count total
-        count_query = f"SELECT COUNT(*) as total FROM expenses{where_clause};"
-        cursor.execute(count_query, params)
-        total_records = cursor.fetchone()['total']
-
-        # Determine sorting clause
+        where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
-        if sort_by == 'amount':
-            order_clause = f"ORDER BY amount_paise {direction}, id {direction}"
-        else:
-            order_clause = f"ORDER BY expense_date {direction}, id {direction}"
+        order_clause = f"ORDER BY amount_paise {direction}, id {direction}" if sort_by == 'amount' else f"ORDER BY expense_date {direction}, id {direction}"
 
-        # Get items
-        offset = (max(1, page) - 1) * per_page
-        query = f"""
-            SELECT * FROM expenses
-            {where_clause}
-            {order_clause}
-            LIMIT ? OFFSET ?;
-        """
-        cursor.execute(query, params + [per_page, offset])
-        rows = cursor.fetchall()
-
-        items = []
-        for r in rows:
-            items.append({
-                "id": r['id'],
-                "exp_number": r['exp_number'],
-                "expense_date": r['expense_date'],
-                "category": r['category'],
-                "description": r['description'],
-                "amount": paise_to_rupees(r['amount_paise']),
-                "payment_method": r['payment_method'],
-                "payee": r['payee'] or '',
-                "notes": r['notes'] or ''
-            })
-
-        total_pages = (total_records + per_page - 1) // per_page if total_records > 0 else 1
+        rows, total_records, safe_page, _, total_pages = paginated_fetch(
+            cursor=cursor,
+            count_sql="SELECT COUNT(*) as total FROM expenses",
+            select_sql="SELECT * FROM expenses",
+            where_clause=where_clause,
+            params=params,
+            order_clause=order_clause,
+            page=page,
+            per_page=per_page,
+        )
 
         return {
-            "items": items,
+            "items": [_serialize_expense(r) for r in rows],
             "total_records": total_records,
-            "page": page,
+            "page": safe_page,
             "per_page": per_page,
-            "total_pages": total_pages
+            "total_pages": total_pages,
         }
+
 
 def create_expense(data):
     """Record a new shop expense."""
     with get_db() as conn:
         cursor = conn.cursor()
         exp_number = generate_exp_number(conn)
-        exp_date = data.get('expense_date') or datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
-        if 'T' in exp_date:
-            exp_date = exp_date.replace('T', ' ')
-
+        exp_date = normalize_datetime_str(data.get('expense_date')) or datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
         category = data.get('category') or 'Paper'
         description = (data.get('description') or '').strip()
         amount_paise = rupees_to_paise(data.get('amount', 0))
         payment_method = data.get('payment_method') or 'Cash'
         payee = (data.get('payee') or '').strip()
 
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO expenses (exp_number, expense_date, category, description, amount_paise, payment_method, payee, notes)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-        """, (exp_number, exp_date, category, description, amount_paise, payment_method, payee, data.get('notes')))
+            """,
+            (exp_number, exp_date, category, description, amount_paise, payment_method, payee, data.get('notes')),
+        )
 
         return {
             "id": cursor.lastrowid,
             "exp_number": exp_number,
-            "amount": paise_to_rupees(amount_paise)
+            "amount": paise_to_rupees(amount_paise),
         }
+
 
 def delete_expense(expense_id):
     """Move an expense record to the Recycle Bin preserving complete original data."""
@@ -139,25 +132,15 @@ def delete_expense(expense_id):
         return True, f"Expense moved to Recycle Bin (Deletion ID: {res})"
     return False, res
 
+
 def get_expense(expense_id):
     """Retrieve a single expense by ID."""
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM expenses WHERE id = ?;", (expense_id,))
         r = cursor.fetchone()
-        if not r:
-            return None
-        return {
-            "id": r['id'],
-            "exp_number": r['exp_number'],
-            "expense_date": r['expense_date'],
-            "category": r['category'],
-            "description": r['description'],
-            "amount": paise_to_rupees(r['amount_paise']),
-            "payment_method": r['payment_method'],
-            "payee": r['payee'] or '',
-            "notes": r['notes'] or ''
-        }
+        return _serialize_expense(r) if r else None
+
 
 def update_expense(expense_id, data):
     """Update an existing expense record."""
@@ -168,70 +151,83 @@ def update_expense(expense_id, data):
         if not existing:
             return False, "Expense not found."
 
-        expense_date = data.get('expense_date') or existing['expense_date']
-        if 'T' in expense_date:
-            expense_date = expense_date.replace('T', ' ')
-
+        expense_date = normalize_datetime_str(data.get('expense_date')) or existing['expense_date']
         category = data.get('category') or existing['category']
         description = (data.get('description') if data.get('description') is not None else existing['description']).strip()
         payee = (data.get('payee') if data.get('payee') is not None else existing['payee'] or '').strip()
         payment_method = data.get('payment_method') or existing['payment_method']
         notes = data.get('notes') if data.get('notes') is not None else existing['notes']
+        amount_paise = (
+            rupees_to_paise(data.get('amount'))
+            if ('amount' in data and data.get('amount') is not None)
+            else existing['amount_paise']
+        )
 
-        if 'amount' in data and data.get('amount') is not None:
-            amount_paise = rupees_to_paise(data.get('amount'))
-        else:
-            amount_paise = existing['amount_paise']
-
-        cursor.execute("""
+        cursor.execute(
+            """
             UPDATE expenses
             SET expense_date = ?, category = ?, description = ?,
                 amount_paise = ?, payment_method = ?, payee = ?, notes = ?
             WHERE id = ?;
-        """, (expense_date, category, description, amount_paise, payment_method, payee, notes, expense_id))
+            """,
+            (expense_date, category, description, amount_paise, payment_method, payee, notes, expense_id),
+        )
 
         return True, {
             "id": expense_id,
             "exp_number": existing['exp_number'],
-            "amount": paise_to_rupees(amount_paise)
+            "amount": paise_to_rupees(amount_paise),
         }
 
+
 def get_spending_summary():
-    """SQL aggregation for spending summary metrics."""
+    """Sargable SQL aggregation for spending summary metrics."""
     now = datetime.datetime.now()
     today_str = now.strftime('%Y-%m-%d')
-    this_month = now.strftime('%Y-%m')
-    
-    # Calculate last month string
+    this_month_start = now.strftime('%Y-%m-01')
+    this_month_end = f"{today_str} 23:59:59"
+
     first_of_this_month = now.replace(day=1)
-    last_month_date = first_of_this_month - datetime.timedelta(days=1)
-    last_month = last_month_date.strftime('%Y-%m')
+    last_month_end_dt = first_of_this_month - datetime.timedelta(days=1)
+    last_month_start = last_month_end_dt.strftime('%Y-%m-01')
+    last_month_end = f"{last_month_end_dt.strftime('%Y-%m-%d')} 23:59:59"
 
     with get_db() as conn:
         cursor = conn.cursor()
 
-        # Today's total spending
-        cursor.execute("SELECT COALESCE(SUM(amount_paise), 0) as total, description FROM expenses WHERE expense_date LIKE ? GROUP BY id ORDER BY id DESC LIMIT 1;", (f"{today_str}%",))
+        cursor.execute(
+            "SELECT description FROM expenses WHERE expense_date >= ? AND expense_date <= ? ORDER BY id DESC LIMIT 1;",
+            (today_str, this_month_end),
+        )
         row = cursor.fetchone()
-        today_desc = row['description'] if row else "No expenses today"
-        
-        cursor.execute("SELECT COALESCE(SUM(amount_paise), 0) as total FROM expenses WHERE expense_date LIKE ?;", (f"{today_str}%",))
-        today_spend = cursor.fetchone()['total']
+        today_desc = (row['description'] or "Today's expense") if row else "No expenses today"
 
-        # This month's total spending
-        cursor.execute("SELECT COALESCE(SUM(amount_paise), 0) as total, COUNT(*) as count FROM expenses WHERE expense_date LIKE ?;", (f"{this_month}%",))
-        this_month_row = cursor.fetchone()
-        this_month_spend = this_month_row['total']
-        month_count = this_month_row['count']
+        range_start = min(last_month_start, this_month_start)
+        cursor.execute(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN amount_paise ELSE 0 END), 0) as today_spend,
+                COALESCE(SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN amount_paise ELSE 0 END), 0) as this_month_spend,
+                SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN 1 ELSE 0 END) as month_count,
+                COALESCE(SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN amount_paise ELSE 0 END), 0) as last_month_spend
+            FROM expenses
+            WHERE expense_date >= ?;
+            """,
+            (
+                today_str, this_month_end,
+                this_month_start, f"{now.strftime('%Y-%m')}-31 23:59:59",
+                this_month_start, f"{now.strftime('%Y-%m')}-31 23:59:59",
+                last_month_start, last_month_end,
+                range_start,
+            ),
+        )
+        agg = cursor.fetchone()
+        today_spend = agg['today_spend'] or 0
+        this_month_spend = agg['this_month_spend'] or 0
+        month_count = agg['month_count'] or 0
+        last_month_spend = agg['last_month_spend'] or 0
 
-        # Last month's total spending
-        cursor.execute("SELECT COALESCE(SUM(amount_paise), 0) as total FROM expenses WHERE expense_date LIKE ?;", (f"{last_month}%",))
-        last_month_spend = cursor.fetchone()['total']
-
-        # % change vs last month
-        pct_change = 0.0
-        if last_month_spend > 0:
-            pct_change = round(((this_month_spend - last_month_spend) / last_month_spend) * 100, 1)
+        pct_change = round(((this_month_spend - last_month_spend) / last_month_spend) * 100, 1) if last_month_spend > 0 else 0.0
 
         return {
             "today_spend": paise_to_rupees(today_spend),
@@ -239,5 +235,5 @@ def get_spending_summary():
             "this_month_spend": paise_to_rupees(this_month_spend),
             "pct_vs_last_month": pct_change,
             "is_spend_reduction": pct_change <= 0,
-            "month_transactions_count": month_count
+            "month_transactions_count": month_count,
         }

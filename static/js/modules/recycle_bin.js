@@ -1,0 +1,433 @@
+/** Recycle Bin Recovery, Inspection, and Permanent Purge Controllers. */
+
+// =========================================================================
+// 9. RECYCLE BIN CLIENT LOGIC
+// =========================================================================
+
+
+
+async function updateRecycleBadge() {
+  try {
+    const res = await fetch('/api/recycle-bin/summary');
+    if (!res.ok) return;
+    const data = await res.json();
+    updateRecycleBadgeCounts(data.total_count || 0);
+
+    const incEl = document.getElementById('recycle-count-income');
+    if (incEl) incEl.textContent = data.income_count || 0;
+
+    const expEl = document.getElementById('recycle-count-spending');
+    if (expEl) expEl.textContent = data.spending_count || 0;
+  } catch (err) {
+    console.error("Error updating recycle bin badge:", err);
+  }
+}
+
+function updateRecycleBadgeCounts(total) {
+  const badge = document.getElementById('nav-recycle-badge');
+  if (!badge) return;
+  if (total > 0) {
+    badge.textContent = total;
+    badge.classList.remove('hidden');
+  } else {
+    badge.textContent = '0';
+    badge.classList.add('hidden');
+  }
+}
+
+function switchRecycleCategory(cat) {
+  if (cat !== 'income' && cat !== 'expense') cat = 'income';
+  state.recycle.category = cat;
+  state.recycle.page = 1;
+
+  const incomeTab = document.getElementById('recycle-tab-income');
+  const spendingTab = document.getElementById('recycle-tab-spending');
+  const incomeDot = document.getElementById('recycle-income-active-dot');
+  const spendingDot = document.getElementById('recycle-spending-active-dot');
+  const catBadge = document.getElementById('recycle-category-badge');
+  const emptyLabel = document.getElementById('recycle-empty-label');
+
+  if (cat === 'income') {
+    if (incomeTab) {
+      incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-indigo-600 shadow-sm transition-all hover:shadow-md flex items-center justify-between ring-2 ring-indigo-50";
+    }
+    if (spendingTab) {
+      spendingTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex items-center justify-between";
+    }
+    if (incomeDot) incomeDot.classList.remove('hidden');
+    if (spendingDot) spendingDot.classList.add('hidden');
+    if (catBadge) {
+      catBadge.textContent = "Income Billing Trash";
+      catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-800";
+    }
+    if (emptyLabel) emptyLabel.textContent = "Income Billing";
+  } else {
+    if (incomeTab) {
+      incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex items-center justify-between";
+    }
+    if (spendingTab) {
+      spendingTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-rose-600 shadow-sm transition-all hover:shadow-md flex items-center justify-between ring-2 ring-rose-50";
+    }
+    if (incomeDot) incomeDot.classList.add('hidden');
+    if (spendingDot) spendingDot.classList.remove('hidden');
+    if (catBadge) {
+      catBadge.textContent = "Spending Details Trash";
+      catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
+    }
+    if (emptyLabel) emptyLabel.textContent = "Spending Details";
+  }
+
+  loadRecycleBinRecords();
+}
+
+async function loadRecycleBinRecords() {
+  const tableBody = document.getElementById('recycle-table-body');
+  const emptyState = document.getElementById('recycle-empty-state');
+  const paginationEl = document.getElementById('recycle-pagination');
+  const countLabel = document.getElementById('recycle-table-count-label');
+  const headRow = document.getElementById('recycle-table-head-row');
+
+  // Configure appropriate table headers for the active tab
+  if (headRow) {
+    if (state.recycle.category === 'income') {
+      headRow.innerHTML = `
+        <th class="py-3 px-4">Deletion ID</th>
+        <th class="py-3 px-4">Deleted At</th>
+        <th class="py-3 px-4">Tx Code</th>
+        <th class="py-3 px-4">Original Date</th>
+        <th class="py-3 px-4">Customer</th>
+        <th class="py-3 px-4">Category</th>
+        <th class="py-3 px-4 text-right">Amount (₹)</th>
+        <th class="py-3 px-4">Payment</th>
+        <th class="py-3 px-4 text-right">Actions</th>
+      `;
+    } else {
+      headRow.innerHTML = `
+        <th class="py-3 px-4">Deletion ID</th>
+        <th class="py-3 px-4">Deleted At</th>
+        <th class="py-3 px-4">Expense Code</th>
+        <th class="py-3 px-4">Original Date</th>
+        <th class="py-3 px-4">Payee</th>
+        <th class="py-3 px-4">Category</th>
+        <th class="py-3 px-4 text-right">Amount (₹)</th>
+        <th class="py-3 px-4">Payment</th>
+        <th class="py-3 px-4 text-right">Actions</th>
+      `;
+    }
+  }
+
+  try {
+    const params = new URLSearchParams({
+      type: state.recycle.category,
+      search: state.recycle.search || '',
+      page: state.recycle.page,
+      per_page: state.recycle.perPage
+    });
+
+    const res = await fetch(`/api/recycle-bin?${params.toString()}`);
+    if (!res.ok) throw new Error("Failed to load recycle records");
+    const data = await res.json();
+
+    // Sync tab counters
+    if (data.counts) {
+      const incEl = document.getElementById('recycle-count-income');
+      if (incEl) incEl.textContent = data.counts.income || 0;
+      const expEl = document.getElementById('recycle-count-spending');
+      if (expEl) expEl.textContent = data.counts.spending || 0;
+      updateRecycleBadgeCounts(data.counts.total || 0);
+    }
+
+    if (countLabel) {
+      countLabel.textContent = `Showing ${data.total_records} deleted record${data.total_records === 1 ? '' : 's'} (Page ${data.page} of ${data.total_pages})`;
+    }
+
+    if (!data.items || data.items.length === 0) {
+      if (tableBody) tableBody.innerHTML = '';
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (paginationEl) paginationEl.innerHTML = '';
+      return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+
+    if (tableBody) {
+      tableBody.innerHTML = data.items.map(item => {
+        const pmClass = item.payment_method === 'Cash'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : (item.payment_method === 'UPI' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200');
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 font-mono font-bold text-amber-800 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded text-[11px]">
+                <span class="material-symbols-outlined text-[13px]">delete</span>
+                <span>${escapeHtml(item.deletion_id)}</span>
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-mono text-slate-600 text-[11px]">${escapeHtml(item.deleted_at)}</span>
+            </td>
+            <td class="py-3 px-4 font-mono font-semibold text-slate-800">
+              ${escapeHtml(item.record_identifier)}
+            </td>
+            <td class="py-3 px-4 text-slate-500 font-mono text-[11px]">
+              ${escapeHtml(item.original_date || '-')}
+            </td>
+            <td class="py-3 px-4 text-slate-700 font-medium">
+              ${escapeHtml(item.customer_or_payee || '-')}
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+                ${escapeHtml(item.category || '-')}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right font-headline font-bold text-slate-900">
+              ₹${Number(item.amount).toFixed(2)}
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${pmClass}">
+                ${escapeHtml(item.payment_method || 'Cash')}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openRecycleDetails(${item.id})" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="View Preserved Original Data">
+                  <span class="material-symbols-outlined text-[17px]">visibility</span>
+                </button>
+                <button onclick="restoreDeletedRecord(${item.id}, '${escapeHtml(item.record_identifier)}', '${escapeHtml(item.deletion_id)}')" class="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Restore to Active Records">
+                  <span class="material-symbols-outlined text-[17px]">restore</span>
+                </button>
+                <button onclick="permanentDeleteRecycleRecord(${item.id}, '${escapeHtml(item.record_identifier)}', '${escapeHtml(item.deletion_id)}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete Permanently">
+                  <span class="material-symbols-outlined text-[17px]">delete_forever</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderRecyclePagination(data.total_records, data.page, data.total_pages);
+  } catch (err) {
+    console.error("Error loading recycle bin records:", err);
+    if (tableBody) tableBody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-rose-500">Error loading deleted records.</td></tr>`;
+  }
+}
+
+function renderRecyclePagination(total, page, totalPages) {
+  const container = document.getElementById('recycle-pagination');
+  if (!container) return;
+
+  if (total === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const startEntry = (page - 1) * state.recycle.perPage + 1;
+  const endEntry = Math.min(page * state.recycle.perPage, total);
+
+  let pageButtons = '';
+  for (let i = 1; i <= Math.min(5, totalPages); i++) {
+    if (i === page) {
+      pageButtons += `<button class="px-3 py-1 rounded-lg bg-indigo-700 text-white font-semibold text-[12px]">${i}</button>`;
+    } else {
+      pageButtons += `<button onclick="changeRecyclePage(${i})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px]">${i}</button>`;
+    }
+  }
+
+  container.innerHTML = `
+    <span class="text-[12px] text-slate-500">Showing <strong class="text-slate-700">${startEntry} - ${endEntry}</strong> of <strong class="text-slate-700">${total}</strong> deleted entries</span>
+    <div class="flex items-center gap-1">
+      <button onclick="changeRecyclePage(${page - 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page <= 1 ? 'disabled' : ''}>Previous</button>
+      ${pageButtons}
+      <button onclick="changeRecyclePage(${page + 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page >= totalPages ? 'disabled' : ''}>Next</button>
+    </div>
+  `;
+}
+
+function changeRecyclePage(newPage) {
+  if (newPage < 1) return;
+  state.recycle.page = newPage;
+  loadRecycleBinRecords();
+}
+
+function handleRecycleSearchKeyup(e) {
+  if (e.key === 'Enter') {
+    applyRecycleSearch();
+  }
+}
+
+function applyRecycleSearch() {
+  const input = document.getElementById('recycle-search-input');
+  state.recycle.search = input ? input.value.trim() : '';
+  state.recycle.page = 1;
+  loadRecycleBinRecords();
+}
+
+function resetRecycleSearch() {
+  const input = document.getElementById('recycle-search-input');
+  if (input) input.value = '';
+  state.recycle.search = '';
+  state.recycle.page = 1;
+  loadRecycleBinRecords();
+}
+
+async function openRecycleDetails(id) {
+  try {
+    const res = await fetch(`/api/recycle-bin/${id}`);
+    if (!res.ok) throw new Error("Could not fetch deleted record details");
+    const item = await res.json();
+
+    const subtitleEl = document.getElementById('recycle-modal-subtitle');
+    if (subtitleEl) subtitleEl.textContent = `${item.record_identifier} • Preserved Snapshot`;
+
+    const delIdEl = document.getElementById('recycle-detail-del-id');
+    if (delIdEl) delIdEl.textContent = item.deletion_id;
+
+    const delAtEl = document.getElementById('recycle-detail-deleted-at');
+    if (delAtEl) delAtEl.textContent = item.deleted_at;
+
+    const typeEl = document.getElementById('recycle-detail-type');
+    if (typeEl) {
+      typeEl.textContent = item.record_type === 'income' ? 'Income Billing' : 'Spending Details';
+      typeEl.className = item.record_type === 'income'
+        ? 'px-2 py-0.5 rounded font-bold text-[10px] bg-indigo-100 text-indigo-900 uppercase'
+        : 'px-2 py-0.5 rounded font-bold text-[10px] bg-rose-100 text-rose-900 uppercase';
+    }
+
+    const identEl = document.getElementById('recycle-detail-ident');
+    if (identEl) identEl.textContent = item.record_identifier;
+
+    const dateEl = document.getElementById('recycle-detail-date');
+    if (dateEl) dateEl.textContent = item.original_date || '-';
+
+    const amtEl = document.getElementById('recycle-detail-amount');
+    if (amtEl) amtEl.textContent = `₹${Number(item.amount).toFixed(2)}`;
+
+    const partyEl = document.getElementById('recycle-detail-party');
+    if (partyEl) partyEl.textContent = item.customer_or_payee || (item.record_type === 'income' ? 'Walk-in Customer' : 'Counter Expense');
+
+    const catEl = document.getElementById('recycle-detail-category');
+    if (catEl) catEl.textContent = item.category || '-';
+
+    const pmEl = document.getElementById('recycle-detail-paymethod');
+    if (pmEl) pmEl.textContent = item.payment_method || 'Cash';
+
+    const descEl = document.getElementById('recycle-detail-desc');
+    if (descEl) descEl.textContent = item.description || 'No description recorded';
+
+    // Handle bill line items if available
+    const billItemsContainer = document.getElementById('recycle-bill-items-container');
+    const billNumberBadge = document.getElementById('recycle-bill-number-badge');
+    const billItemsList = document.getElementById('recycle-bill-items-list');
+
+    const billDetails = item.record_data ? item.record_data.bill_details : null;
+    if (billDetails && billDetails.items && billDetails.items.length > 0) {
+      if (billNumberBadge) billNumberBadge.textContent = billDetails.bill_number || item.record_data.bill_number || '';
+      if (billItemsList) {
+        billItemsList.innerHTML = billDetails.items.map(bit => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-body text-slate-800">${escapeHtml(bit.item_name || bit.product_code || 'Service')}</td>
+            <td class="p-2 text-center">${bit.quantity}</td>
+            <td class="p-2 text-right">₹${Number(bit.rate).toFixed(2)}</td>
+            <td class="p-2 text-right font-bold text-slate-900">₹${Number(bit.line_total).toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+      if (billItemsContainer) billItemsContainer.classList.remove('hidden');
+    } else {
+      if (billItemsContainer) billItemsContainer.classList.add('hidden');
+    }
+
+    // Handle notes
+    const notesContainer = document.getElementById('recycle-notes-container');
+    const notesEl = document.getElementById('recycle-detail-notes');
+    const notes = item.record_data ? item.record_data.notes : null;
+    if (notes && notes.trim()) {
+      if (notesEl) notesEl.textContent = notes;
+      if (notesContainer) notesContainer.classList.remove('hidden');
+    } else {
+      if (notesContainer) notesContainer.classList.add('hidden');
+    }
+
+    // Attach button actions
+    const restoreBtn = document.getElementById('recycle-modal-restore-btn');
+    if (restoreBtn) {
+      restoreBtn.onclick = () => restoreDeletedRecord(item.id, item.record_identifier, item.deletion_id, true);
+    }
+
+    const deleteBtn = document.getElementById('recycle-modal-delete-btn');
+    if (deleteBtn) {
+      deleteBtn.onclick = () => permanentDeleteRecycleRecord(item.id, item.record_identifier, item.deletion_id, true);
+    }
+
+    openModal('modal-recycle-details');
+  } catch (err) {
+    showToast("Error opening deleted record details", "error");
+  }
+}
+
+async function restoreDeletedRecord(id, code, delId, fromModal = false) {
+  if (!confirm(`Restore record ${code} (Deletion ID: ${delId}) back to active records?`)) return;
+
+  try {
+    const res = await fetch(`/api/recycle-bin/${id}/restore`, { method: 'POST' });
+    if (!res.ok) throw new Error("Failed to restore record");
+    const data = await res.json();
+    showToast(data.message || `Record ${code} successfully restored.`);
+
+    if (fromModal) closeModal('modal-recycle-details');
+
+    loadRecycleBinRecords();
+    updateRecycleBadge();
+
+    // Refresh active data screens
+    loadTodaySummary();
+    loadIncomeRecords();
+    loadSpendingSummary();
+    loadSpendingRecords();
+  } catch (err) {
+    showToast("Error restoring record", "error");
+  }
+}
+
+async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) {
+  if (!confirm(`Permanently delete ${code} (${delId}) from the Recycle Bin?\n\nWARNING: This action cannot be undone.`)) return;
+
+  try {
+    const res = await fetch(`/api/recycle-bin/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error("Failed to permanently delete record");
+    const data = await res.json();
+    showToast(data.message || `Record ${code} permanently deleted.`);
+
+    if (fromModal) closeModal('modal-recycle-details');
+
+    loadRecycleBinRecords();
+    updateRecycleBadge();
+  } catch (err) {
+    showToast("Error permanently deleting record", "error");
+  }
+}
+
+async function confirmEmptyRecycleBin() {
+  const catLabel = state.recycle.category === 'income' ? 'Income Billing' : 'Spending Details';
+  if (!confirm(`Are you sure you want to permanently delete all records in ${catLabel} from the Recycle Bin?\n\nWARNING: This action cannot be undone.`)) return;
+
+  try {
+    const res = await fetch(`/api/recycle-bin/empty?type=${state.recycle.category}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error("Failed to empty Recycle Bin");
+    const data = await res.json();
+    showToast(data.message || `Recycle Bin emptied for ${catLabel}.`);
+
+    loadRecycleBinRecords();
+    updateRecycleBadge();
+  } catch (err) {
+    showToast("Error emptying Recycle Bin", "error");
+  }
+}
+
+function refreshRecycleBin() {
+  loadRecycleBinRecords();
+  updateRecycleBadge();
+  showToast("Recycle Bin refreshed.");
+}
