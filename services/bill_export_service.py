@@ -1,0 +1,315 @@
+import base64
+import io
+import os
+import re
+import smtplib
+import textwrap
+from email.message import EmailMessage
+from PIL import Image, ImageDraw, ImageFont
+from services.env_service import BASE_DIR, read_env_dict, get_mail_settings
+
+LOGO_PATH = os.path.join(BASE_DIR, 'static', 'img', 'sri_sakthi_logo.png')
+
+_FONT_REG_CANDIDATES = [
+    '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+]
+_FONT_BOLD_CANDIDATES = [
+    '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+]
+_FONT_MONO_CANDIDATES = [
+    '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+]
+
+
+def _load_font(candidates, size):
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+
+def _draw_dashed_line(draw, x1, x2, y, color='#334155', dash=8, gap=6, width=2):
+    x = x1
+    while x < x2:
+        draw.line([(x, y), (min(x + dash, x2), y)], fill=color, width=width)
+        x += dash + gap
+
+
+def _decode_client_image_b64(client_image_b64):
+    if not client_image_b64 or not isinstance(client_image_b64, str):
+        return None
+    raw = client_image_b64.strip()
+    if ',' in raw and raw.lower().startswith('data:image'):
+        raw = raw.split(',', 1)[1]
+    img_bytes = base64.b64decode(raw)
+    with Image.open(io.BytesIO(img_bytes)) as im:
+        out = io.BytesIO()
+        im.save(out, format='PNG')
+        return out.getvalue()
+
+
+def render_bill_to_image_bytes(bill, client_image_b64=None):
+    """
+    Step 1 of Bill Export: Convert bill into a crisp high-resolution PNG image.
+    Uses client-rendered canvas PNG if provided, or renders deterministically via Pillow.
+    """
+    if client_image_b64:
+        decoded = _decode_client_image_b64(client_image_b64)
+        if decoded:
+            return decoded
+
+    width = 760
+    pad_x = 44
+    inner_w = width - 2 * pad_x
+
+    f_title = _load_font(_FONT_BOLD_CANDIDATES, 22)
+    f_sub = _load_font(_FONT_REG_CANDIDATES, 15)
+    f_bold = _load_font(_FONT_BOLD_CANDIDATES, 16)
+    f_reg = _load_font(_FONT_REG_CANDIDATES, 16)
+    f_small = _load_font(_FONT_REG_CANDIDATES, 14)
+    f_total = _load_font(_FONT_BOLD_CANDIDATES, 22)
+
+    shop = bill.get('shop') or {}
+    addr_lines = textwrap.wrap(shop.get('address') or '', width=58) or ['']
+    items = bill.get('items') or []
+
+    # Prepare wrapped item rows to compute exact dynamic height
+    rendered_items = []
+    for it in items:
+        prefix = f"[{it['product_code']}] " if it.get('product_code') else ''
+        label = f"{prefix}{it.get('item_name') or 'Item'}"
+        wrapped = textwrap.wrap(label, width=28) or ['Item']
+        rendered_items.append((wrapped, it))
+
+    logo_h = 0
+    logo_img = None
+    if os.path.exists(LOGO_PATH):
+        try:
+            with Image.open(LOGO_PATH) as raw_logo:
+                ratio = 120.0 / raw_logo.height
+                new_w = min(int(raw_logo.width * ratio), 340)
+                new_h = int(raw_logo.height * (new_w / raw_logo.width))
+                logo_img = raw_logo.convert('RGBA').resize((new_w, new_h), Image.Resampling.LANCZOS)
+                logo_h = new_h + 14
+        except Exception:
+            logo_img = None
+
+    est_height = 220 + logo_h + len(addr_lines) * 22
+    for wrapped, _ in rendered_items:
+        est_height += max(1, len(wrapped)) * 24 + 10
+    est_height += 240
+
+    img = Image.new('RGB', (width, est_height), '#FFFFFF')
+    draw = ImageDraw.Draw(img)
+
+    # Subtle outer receipt border
+    draw.rectangle([(16, 16), (width - 17, est_height - 17)], outline='#CBD5E1', width=2)
+
+    y = 38
+    if logo_img:
+        lx = (width - logo_img.width) // 2
+        img.paste(logo_img, (lx, y), logo_img)
+        y += logo_img.height + 10
+    else:
+        shop_name = shop.get('name') or 'Sri Sakthi Xerox'
+        draw.text((width // 2, y), shop_name, fill='#0F172A', font=f_title, anchor='mt')
+        y += 30
+
+    for line in addr_lines:
+        draw.text((width // 2, y), line, fill='#475569', font=f_small, anchor='mt')
+        y += 20
+
+    contact_parts = []
+    if shop.get('phone'):
+        contact_parts.append(f"Ph: {shop['phone']}")
+    if shop.get('gst_number'):
+        contact_parts.append(f"GST: {shop['gst_number']}")
+    if contact_parts:
+        draw.text((width // 2, y), '  |  '.join(contact_parts), fill='#475569', font=f_small, anchor='mt')
+        y += 24
+
+    y += 4
+    draw.text((width // 2, y), f"TAX INVOICE: {bill.get('bill_number', '')}", fill='#312E81', font=f_title, anchor='mt')
+    y += 34
+
+    _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
+    y += 16
+
+    # Metadata row
+    draw.text((pad_x, y), f"Date: {bill.get('created_at', '')}", fill='#334155', font=f_small)
+    draw.text((width - pad_x, y), f"Ph: {bill.get('customer_phone') or '—'}", fill='#334155', font=f_small, anchor='rt')
+    y += 24
+
+    cust_line = f"Customer: {bill.get('customer_name') or 'Walk-in Customer'}"
+    if bill.get('customer_email'):
+        cust_line += f"  ({bill['customer_email']})"
+    draw.text((pad_x, y), cust_line, fill='#0F172A', font=f_bold)
+    y += 28
+
+    draw.line([(pad_x, y), (width - pad_x, y)], fill='#CBD5E1', width=2)
+    y += 14
+
+    # Table Header
+    col_item = pad_x
+    col_qty = pad_x + int(inner_w * 0.56)
+    col_rate = pad_x + int(inner_w * 0.76)
+    col_total = width - pad_x
+
+    draw.text((col_item, y), "ITEM", fill='#475569', font=f_bold)
+    draw.text((col_qty, y), "QTY", fill='#475569', font=f_bold, anchor='mt')
+    draw.text((col_rate, y), "RATE", fill='#475569', font=f_bold, anchor='rt')
+    draw.text((col_total, y), "TOTAL", fill='#475569', font=f_bold, anchor='rt')
+    y += 26
+    _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
+    y += 14
+
+    # Table Rows
+    for wrapped, it in rendered_items:
+        for idx, line in enumerate(wrapped):
+            draw.text((col_item, y), line, fill='#0F172A', font=f_reg)
+            if idx == 0:
+                draw.text((col_qty, y), str(it.get('quantity', 1)), fill='#0F172A', font=f_reg, anchor='mt')
+                draw.text((col_rate, y), f"₹{float(it.get('rate', 0)):.2f}", fill='#334155', font=f_reg, anchor='rt')
+                draw.text((col_total, y), f"₹{float(it.get('line_total', 0)):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+            y += 24
+        y += 8
+
+    y += 6
+    _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
+    y += 16
+
+    # Totals
+    draw.text((pad_x, y), "Subtotal:", fill='#475569', font=f_sub)
+    draw.text((col_total, y), f"₹{float(bill.get('subtotal', 0)):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+    y += 24
+
+    if float(bill.get('discount', 0)) > 0:
+        draw.text((pad_x, y), "Discount:", fill='#475569', font=f_sub)
+        draw.text((col_total, y), f"-₹{float(bill['discount']):.2f}", fill='#DC2626', font=f_bold, anchor='rt')
+        y += 24
+
+    if float(bill.get('extra_charges', 0)) > 0:
+        draw.text((pad_x, y), "Extra / GST:", fill='#475569', font=f_sub)
+        draw.text((col_total, y), f"+₹{float(bill['extra_charges']):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+        y += 24
+
+    y += 4
+    draw.line([(pad_x, y), (width - pad_x, y)], fill='#0F172A', width=2)
+    y += 14
+
+    draw.text((pad_x, y), "Grand Total:", fill='#0F172A', font=f_total)
+    draw.text((col_total, y), f"₹{float(bill.get('total', 0)):.2f}", fill='#059669', font=f_total, anchor='rt')
+    y += 42
+
+    _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#CBD5E1')
+    y += 18
+
+    pay_status = f"Status: {bill.get('payment_status', 'PAID')} ({str(bill.get('payment_method', 'Cash')).upper()})"
+    draw.text((width // 2, y), pay_status, fill='#334155', font=f_bold, anchor='mt')
+    y += 24
+    shop_display = shop.get('name') or 'Sri Sakthi Xerox'
+    draw.text((width // 2, y), f"Thank you for choosing {shop_display}! Please visit again.", fill='#64748B', font=f_small, anchor='mt')
+    y += 38
+
+    # Crop accurately to content height
+    final_h = min(est_height, max(y + 12, 320))
+    cropped = img.crop((0, 0, width, final_h))
+    # Re-draw bottom border neatly after crop
+    c_draw = ImageDraw.Draw(cropped)
+    c_draw.rectangle([(16, 16), (width - 17, final_h - 17)], outline='#CBD5E1', width=2)
+
+    out = io.BytesIO()
+    cropped.save(out, format='PNG')
+    return out.getvalue()
+
+
+def convert_image_to_pdf_bytes(image_bytes):
+    """
+    Step 2 of Bill Export: Convert a rendered bill PNG/JPEG image into a PDF document.
+    Composites alpha onto white background before saving as a crisp PDF via Pillow.
+    """
+    with Image.open(io.BytesIO(image_bytes)) as im:
+        if im.mode in ('RGBA', 'LA') or (im.mode == 'P' and 'transparency' in im.info):
+            rgba = im.convert('RGBA')
+            bg = Image.new('RGB', rgba.size, (255, 255, 255))
+            bg.paste(rgba, mask=rgba.split()[3])
+            rgb_img = bg
+        else:
+            rgb_img = im.convert('RGB')
+
+        pdf_out = io.BytesIO()
+        rgb_img.save(pdf_out, format='PDF', resolution=150.0)
+        return pdf_out.getvalue()
+
+
+def _is_valid_email(email):
+    return bool(email and re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email.strip()))
+
+
+def send_bill_pdf_email(bill, recipient_email, pdf_bytes):
+    """
+    Step 3 of Bill Export: Send the image-converted PDF invoice via SMTP
+    using MAIL_EMAIL and MAIL_PASSWORD persisted in .env.
+    """
+    recipient = (recipient_email or '').strip()
+    if not _is_valid_email(recipient):
+        raise ValueError("Please enter a valid recipient email address.")
+
+    mail_cfg = get_mail_settings()
+    env_dict = read_env_dict()
+    sender_email = (mail_cfg.get('mail_email') or '').strip()
+    sender_password = env_dict.get('MAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD', '')
+    smtp_host = (mail_cfg.get('smtp_host') or 'smtp.gmail.com').strip()
+    smtp_port = int(mail_cfg.get('smtp_port') or 587)
+
+    if not sender_email or not sender_password:
+        raise ValueError("Mail ID and Password are not configured yet. Please save them in Settings.")
+
+    shop_name = (bill.get('shop') or {}).get('name') or 'Sri Sakthi Xerox'
+    bill_number = bill.get('bill_number') or f"BILL-{bill.get('id', '')}"
+    cust_name = bill.get('customer_name') or 'Customer'
+    total_amt = float(bill.get('total') or 0)
+
+    msg = EmailMessage()
+    msg['Subject'] = f"Invoice {bill_number} from {shop_name}"
+    msg['From'] = f"{shop_name} <{sender_email}>"
+    msg['To'] = recipient
+
+    text_body = (
+        f"Hello {cust_name},\n\n"
+        f"Thank you for visiting {shop_name}.\n"
+        f"Please find attached your invoice {bill_number} dated {bill.get('created_at', '')} "
+        f"for ₹{total_amt:.2f} ({bill.get('payment_status', 'PAID')}).\n\n"
+        f"Best regards,\n{shop_name}\n"
+        f"{(bill.get('shop') or {}).get('phone', '')}"
+    )
+    msg.set_content(text_body)
+
+    filename = f"{bill_number}.pdf".replace('/', '_')
+    msg.add_attachment(pdf_bytes, maintype='application', subtype='pdf', filename=filename)
+
+    if smtp_port == 465:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=20) as server:
+            server.login(sender_email, sender_password)
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+            server.ehlo()
+            if server.has_extn('starttls'):
+                server.starttls()
+                server.ehlo()
+            server.login(sender_email, sender_password)
+            server.send_message(msg)
+
+    return {
+        "sent_to": recipient,
+        "from": sender_email,
+        "filename": filename,
+    }
+

@@ -59,6 +59,8 @@ const state = {
   products: [],
   editingBillItemIndex: null,
   billItems: [],
+  currentPreviewBill: null,
+  currentPreviewImageB64: null,
   recycle: {
     category: 'income',
     page: 1,
@@ -1455,6 +1457,7 @@ async function generateAndSaveBill(openPrint = true) {
 
   const custName = document.getElementById('bill-cust-name')?.value.trim() || 'Walk-in Customer';
   const custPhone = document.getElementById('bill-cust-phone')?.value.trim() || '';
+  const custEmail = document.getElementById('bill-cust-email')?.value.trim() || '';
   const disc = parseFloat(document.getElementById('bill-discount')?.value) || 0;
   const extra = parseFloat(document.getElementById('bill-extra')?.value) || 0;
   const payMethod = document.getElementById('bill-payment-method')?.value || 'Cash';
@@ -1462,6 +1465,7 @@ async function generateAndSaveBill(openPrint = true) {
   const billPayload = {
     customer_name: custName,
     customer_phone: custPhone,
+    customer_email: custEmail,
     items: state.billItems,
     discount: disc,
     extra_charges: extra,
@@ -1484,10 +1488,12 @@ async function generateAndSaveBill(openPrint = true) {
     state.billItems = [];
     const custNameEl = document.getElementById('bill-cust-name');
     const custPhoneEl = document.getElementById('bill-cust-phone');
+    const custEmailEl = document.getElementById('bill-cust-email');
     const discEl = document.getElementById('bill-discount');
     const extraEl = document.getElementById('bill-extra');
     if (custNameEl) custNameEl.value = '';
     if (custPhoneEl) custPhoneEl.value = '';
+    if (custEmailEl) custEmailEl.value = '';
     if (discEl) discEl.value = '0';
     if (extraEl) extraEl.value = '0';
     renderBillItemsTable();
@@ -1578,6 +1584,36 @@ async function viewPrintBill(billId, autoPrint = false) {
 
     openModal('modal-print-bill');
 
+    state.currentPreviewBill = bill;
+    state.currentPreviewImageB64 = null;
+
+    const emailInput = document.getElementById('bill-preview-send-email');
+    if (emailInput) {
+      emailInput.value = bill.customer_email || '';
+    }
+
+    const pipeStatus = document.getElementById('bill-image-pipeline-status');
+    if (pipeStatus) {
+      pipeStatus.textContent = 'Converting bill to image...';
+      pipeStatus.className = 'text-[10px] font-mono text-indigo-600 font-semibold';
+    }
+
+    // Step 1: Convert bill into crisp PNG image in browser canvas
+    renderBillToCanvasPng(bill).then((pngDataUrl) => {
+      if (state.currentPreviewBill && state.currentPreviewBill.id === bill.id) {
+        state.currentPreviewImageB64 = pngDataUrl;
+        if (pipeStatus) {
+          pipeStatus.textContent = 'Bill → Image (PNG) → PDF Ready';
+          pipeStatus.className = 'text-[10px] font-mono text-emerald-600 font-semibold';
+        }
+      }
+    }).catch(() => {
+      if (pipeStatus) {
+        pipeStatus.textContent = 'Server Image → PDF Ready';
+        pipeStatus.className = 'text-[10px] font-mono text-emerald-600 font-semibold';
+      }
+    });
+
     if (autoPrint) {
       setTimeout(() => {
         window.print();
@@ -1590,6 +1626,376 @@ async function viewPrintBill(billId, autoPrint = false) {
 
 function executePrintReceipt() {
   window.print();
+}
+
+function _wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function renderBillToCanvasPng(bill) {
+  return new Promise((resolve) => {
+    const W = 760;
+    const padX = 44;
+    const innerW = W - 2 * padX;
+
+    const drawReceipt = (logoImg) => {
+      const tmpCanvas = document.createElement('canvas');
+      const mCtx = tmpCanvas.getContext('2d');
+      mCtx.font = '15px "Inter", system-ui, sans-serif';
+
+      const shop = bill.shop || {};
+      const addrLines = _wrapCanvasText(mCtx, shop.address || '', innerW - 40);
+
+      mCtx.font = '16px "Inter", system-ui, sans-serif';
+      const itemMaxW = Math.floor(innerW * 0.50);
+      const wrappedItems = (bill.items || []).map(it => {
+        const prefix = it.product_code ? `[${it.product_code}] ` : '';
+        return {
+          lines: _wrapCanvasText(mCtx, `${prefix}${it.item_name || 'Item'}`, itemMaxW),
+          item: it
+        };
+      });
+
+      let logoH = 0;
+      let logoW = 0;
+      if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+        logoH = 110;
+        logoW = Math.min(340, Math.round(logoImg.naturalWidth * (logoH / logoImg.naturalHeight)));
+        logoH = Math.round(logoImg.naturalHeight * (logoW / logoImg.naturalWidth));
+      }
+
+      let totalH = 44 + (logoImg ? logoH + 14 : 34) + addrLines.length * 20 + 26 + 38 + 20 + 24 + 30 + 18 + 30 + 16;
+      wrappedItems.forEach(wi => { totalH += Math.max(1, wi.lines.length) * 24 + 8; });
+      totalH += 22 + 24;
+      if ((bill.discount || 0) > 0) totalH += 24;
+      if ((bill.extra_charges || 0) > 0) totalH += 24;
+      totalH += 56 + 22 + 24 + 44;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+
+      // White crisp receipt background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, totalH);
+
+      // Subtle card border
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(16, 16, W - 32, totalH - 32);
+
+      let y = 40;
+      if (logoImg) {
+        ctx.drawImage(logoImg, Math.round((W - logoW) / 2), y, logoW, logoH);
+        y += logoH + 14;
+      } else {
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(shop.name || 'Sri Sakthi Xerox', W / 2, y + 20);
+        y += 34;
+      }
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '14px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      addrLines.forEach(line => {
+        ctx.fillText(line, W / 2, y + 12);
+        y += 20;
+      });
+
+      const contactParts = [];
+      if (shop.phone) contactParts.push(`Ph: ${shop.phone}`);
+      if (shop.gst_number) contactParts.push(`GST: ${shop.gst_number}`);
+      if (contactParts.length) {
+        ctx.fillText(contactParts.join('  |  '), W / 2, y + 12);
+        y += 26;
+      }
+
+      ctx.fillStyle = '#312E81';
+      ctx.font = 'bold 20px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(`TAX INVOICE: ${bill.bill_number || ''}`, W / 2, y + 18);
+      y += 34;
+
+      // Dashed divider
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      ctx.restore();
+      y += 20;
+
+      ctx.font = '14px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Date: ${bill.created_at || ''}`, padX, y + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText(`Ph: ${bill.customer_phone || '—'}`, W - padX, y + 10);
+      y += 26;
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const custLine = `Customer: ${bill.customer_name || 'Walk-in Customer'}${bill.customer_email ? ` (${bill.customer_email})` : ''}`;
+      ctx.fillText(custLine, padX, y + 10);
+      y += 26;
+
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      y += 20;
+
+      // Table Header
+      const colItem = padX;
+      const colQty = padX + Math.round(innerW * 0.57);
+      const colRate = padX + Math.round(innerW * 0.77);
+      const colTotal = W - padX;
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('ITEM', colItem, y + 10);
+      ctx.textAlign = 'center';
+      ctx.fillText('QTY', colQty, y + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText('RATE', colRate, y + 10);
+      ctx.fillText('TOTAL', colTotal, y + 10);
+      y += 22;
+
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#64748B';
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      ctx.restore();
+      y += 18;
+
+      // Table Items
+      wrappedItems.forEach(({ lines, item }) => {
+        lines.forEach((line, idx) => {
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '15px "Inter", system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(line, colItem, y + 10);
+          if (idx === 0) {
+            ctx.textAlign = 'center';
+            ctx.fillText(String(item.quantity || 1), colQty, y + 10);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#334155';
+            ctx.fillText(`₹${Number(item.rate || 0).toFixed(2)}`, colRate, y + 10);
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
+            ctx.fillText(`₹${Number(item.line_total || 0).toFixed(2)}`, colTotal, y + 10);
+          }
+          y += 24;
+        });
+        y += 8;
+      });
+
+      y += 6;
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#64748B';
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      ctx.restore();
+      y += 20;
+
+      // Totals
+      const drawTotalRow = (label, valStr, color = '#0F172A') => {
+        ctx.font = '15px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, padX, y + 10);
+        ctx.fillStyle = color;
+        ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(valStr, colTotal, y + 10);
+        y += 24;
+      };
+
+      drawTotalRow('Subtotal:', `₹${Number(bill.subtotal || 0).toFixed(2)}`);
+      if ((bill.discount || 0) > 0) drawTotalRow('Discount:', `-₹${Number(bill.discount).toFixed(2)}`, '#DC2626');
+      if ((bill.extra_charges || 0) > 0) drawTotalRow('Extra / GST:', `+₹${Number(bill.extra_charges).toFixed(2)}`);
+
+      y += 6;
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      y += 24;
+
+      ctx.font = 'bold 21px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'left';
+      ctx.fillText('Grand Total:', padX, y + 10);
+      ctx.fillStyle = '#059669';
+      ctx.textAlign = 'right';
+      ctx.fillText(`₹${Number(bill.total || 0).toFixed(2)}`, colTotal, y + 10);
+      y += 32;
+
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      ctx.restore();
+      y += 20;
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 14px "Inter", system-ui, sans-serif';
+      ctx.fillText(`Status: ${bill.payment_status || 'PAID'} (${String(bill.payment_method || 'Cash').toUpperCase()})`, W / 2, y + 10);
+      y += 22;
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = '13px "Inter", system-ui, sans-serif';
+      ctx.fillText(`Thank you for choosing ${shop.name || 'Sri Sakthi Xerox'}! Please visit again.`, W / 2, y + 10);
+
+      resolve(canvas.toDataURL('image/png'));
+    };
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => drawReceipt(img);
+    img.onerror = () => drawReceipt(null);
+    img.src = '/static/img/sri_sakthi_logo.png';
+  });
+}
+
+async function _getPreparedBillImageB64(bill) {
+  if (state.currentPreviewImageB64) return state.currentPreviewImageB64;
+  if (!bill) return null;
+  const pngUrl = await renderBillToCanvasPng(bill);
+  state.currentPreviewImageB64 = pngUrl;
+  return pngUrl;
+}
+
+async function downloadBillImage() {
+  const bill = state.currentPreviewBill;
+  if (!bill) return showToast("No bill loaded to export", "error");
+  try {
+    const imgB64 = await _getPreparedBillImageB64(bill);
+    const link = document.createElement('a');
+    link.href = imgB64;
+    link.download = `${bill.bill_number || 'invoice'}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast(`Downloaded ${bill.bill_number}.png`);
+  } catch (err) {
+    showToast("Failed to download bill image", "error");
+  }
+}
+
+async function downloadBillPdf() {
+  const bill = state.currentPreviewBill;
+  if (!bill) return showToast("No bill loaded to export", "error");
+  const btn = document.getElementById('btn-download-bill-pdf');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[17px] animate-spin">progress_activity</span><span>Converting...</span>`;
+  }
+  try {
+    const imgB64 = await _getPreparedBillImageB64(bill);
+    const res = await fetch(`/api/bills/${bill.id}/pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: imgB64 })
+    });
+    if (!res.ok) throw new Error("PDF conversion failed");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${bill.bill_number || 'invoice'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Bill image converted & downloaded as ${bill.bill_number}.pdf`);
+  } catch (err) {
+    showToast("Error generating bill PDF", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+async function sendBillPdfViaEmail() {
+  const bill = state.currentPreviewBill;
+  if (!bill) return showToast("No bill loaded to email", "error");
+  const emailInput = document.getElementById('bill-preview-send-email');
+  const recipient = (emailInput?.value || '').trim();
+  if (!recipient || !recipient.includes('@')) {
+    showToast("Please enter a valid customer email address", "error");
+    emailInput?.focus();
+    return;
+  }
+
+  const btn = document.getElementById('btn-send-bill-email');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>Sending...</span>`;
+  }
+
+  try {
+    const imgB64 = await _getPreparedBillImageB64(bill);
+    const res = await fetch(`/api/bills/${bill.id}/send-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        recipient_email: recipient,
+        image_base64: imgB64
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to send email");
+    }
+    showToast(`Invoice PDF emailed to ${recipient}!`);
+  } catch (err) {
+    showToast(err.message || "Error sending email. Check Settings (.env)", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
 }
 
 // =========================================================================
@@ -3669,7 +4075,103 @@ async function loadSettingsPage() {
     console.error("Could not load settings:", err);
   }
   updateThemeUI();
+  updateFontFamilyUI();
   updateFontScaleUI();
+  updateTextSpacingUI();
+  updateAccentColorUI();
+  updateContrastLevelUI();
+  updateLanguageUI();
+  loadMailSettings();
+}
+
+async function loadMailSettings() {
+  try {
+    const res = await fetch('/api/settings/mail');
+    if (!res.ok) return;
+    const s = await res.json();
+    const emailEl = document.getElementById('page-set-mail-email');
+    const pwdEl = document.getElementById('page-set-mail-password');
+    const hostEl = document.getElementById('page-set-smtp-host');
+    const portEl = document.getElementById('page-set-smtp-port');
+    const badgeEl = document.getElementById('mail-env-status-badge');
+    const hintEl = document.getElementById('page-set-mail-pwd-hint');
+
+    if (emailEl) emailEl.value = s.mail_email || '';
+    if (hostEl) hostEl.value = s.smtp_host || 'smtp.gmail.com';
+    if (portEl) portEl.value = s.smtp_port || 587;
+    if (pwdEl) {
+      pwdEl.value = '';
+      pwdEl.placeholder = s.has_password ? '•••••••• (Saved in .env — leave blank to keep)' : 'Enter mail password or App Password';
+    }
+    if (hintEl) {
+      hintEl.textContent = s.has_password
+        ? 'Password is saved in .env (MAIL_PASSWORD). Enter a new value only if changing it.'
+        : 'Saved securely in .env as MAIL_PASSWORD';
+    }
+    if (badgeEl) {
+      if (s.mail_email && s.has_password) {
+        badgeEl.textContent = 'Configured in .env';
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        badgeEl.textContent = 'Not Configured';
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+    }
+  } catch (err) {
+    console.error("Could not load mail settings:", err);
+  }
+}
+
+function toggleMailPasswordVisibility() {
+  const pwdEl = document.getElementById('page-set-mail-password');
+  const iconEl = document.getElementById('mail-pwd-eye-icon');
+  if (!pwdEl) return;
+  if (pwdEl.type === 'password') {
+    pwdEl.type = 'text';
+    if (iconEl) iconEl.textContent = 'visibility_off';
+  } else {
+    pwdEl.type = 'password';
+    if (iconEl) iconEl.textContent = 'visibility';
+  }
+}
+
+async function handleMailSettingsSubmit(e) {
+  e.preventDefault();
+  const mailEmail = document.getElementById('page-set-mail-email')?.value.trim() || '';
+  const mailPassword = document.getElementById('page-set-mail-password')?.value || '';
+  const smtpHost = document.getElementById('page-set-smtp-host')?.value.trim() || 'smtp.gmail.com';
+  const smtpPort = parseInt(document.getElementById('page-set-smtp-port')?.value) || 587;
+
+  const btn = document.getElementById('btn-save-mail-settings');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Saving to .env...</span>`;
+  }
+
+  try {
+    const res = await fetch('/api/settings/mail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mail_email: mailEmail,
+        mail_password: mailPassword,
+        smtp_host: smtpHost,
+        smtp_port: smtpPort
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to save mail credentials");
+    showToast("Mail ID & password saved to .env!");
+    await loadMailSettings();
+  } catch (err) {
+    showToast(err.message || "Error saving mail settings", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
 }
 
 async function handleSettingsPageSubmit(e) {
@@ -3703,20 +4205,33 @@ async function handleSettingsPageSubmit(e) {
 }
 
 // =========================================================================
-// 7B. THEME & FONT SCALING CONTROLLERS
+// 7B. THEME, TEXT CONTROLS, APPEARANCE & LOCALIZATION CONTROLLERS
 // =========================================================================
-function setTheme(theme) {
-  if (theme === 'dark') {
+function _resolveAutoIsDark() {
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const hour = new Date().getHours();
+  return prefersDark || (hour >= 19 || hour < 6);
+}
+
+function _applyThemeClass(mode) {
+  const isDark = mode === 'dark' || (mode === 'auto' && _resolveAutoIsDark());
+  if (isDark) {
     document.documentElement.classList.add('dark');
     if (document.body) document.body.classList.add('dark');
-    localStorage.setItem('theme', 'dark');
   } else {
     document.documentElement.classList.remove('dark');
     if (document.body) document.body.classList.remove('dark');
-    localStorage.setItem('theme', 'light');
   }
+}
+
+function setTheme(theme) {
+  const mode = ['light', 'dark', 'auto'].includes(theme) ? theme : 'light';
+  localStorage.setItem('theme', mode);
+  _applyThemeClass(mode);
   updateThemeUI();
+  updateFontFamilyUI();
   updateFontScaleUI();
+  updateTextSpacingUI();
 }
 
 function toggleTheme() {
@@ -3724,39 +4239,99 @@ function toggleTheme() {
   setTheme(isDark ? 'light' : 'dark');
 }
 
-function updateThemeUI() {
+function _setOptionActiveState(btn, isActive) {
+  if (!btn) return;
   const isDark = document.documentElement.classList.contains('dark');
-  const lightBtn = document.getElementById('theme-btn-light');
-  const darkBtn = document.getElementById('theme-btn-dark');
-  const headerThemeIcon = document.getElementById('header-theme-icon');
-
-  if (lightBtn && darkBtn) {
+  const badge = btn.querySelector('.setting-check-badge');
+  btn.classList.remove(
+    'accent-option-active', 'border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'font-bold',
+    'border-slate-200', 'bg-white', 'text-slate-700', 'border-slate-700', 'bg-slate-800', 'text-slate-300',
+    'border-neutral-700', 'bg-neutral-800', 'text-neutral-300'
+  );
+  if (isActive) {
+    btn.classList.add('accent-option-active', 'border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'font-bold');
+    if (badge) badge.classList.remove('hidden');
+  } else {
     if (isDark) {
-      darkBtn.className = 'flex-1 py-2.5 px-3 rounded-xl border-2 border-indigo-500 bg-indigo-950/60 text-indigo-300 font-headline text-[12px] font-bold flex items-center justify-center gap-2 shadow-xs transition-all';
-      lightBtn.className = 'flex-1 py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-headline text-[12px] font-medium flex items-center justify-center gap-2 hover:bg-slate-700 transition-all';
+      btn.classList.add('border-neutral-700', 'bg-neutral-800', 'text-neutral-300');
     } else {
-      lightBtn.className = 'flex-1 py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-headline text-[12px] font-bold flex items-center justify-center gap-2 shadow-xs transition-all';
-      darkBtn.className = 'flex-1 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-headline text-[12px] font-medium flex items-center justify-center gap-2 hover:bg-slate-50 transition-all';
+      btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
     }
+    if (badge) badge.classList.add('hidden');
   }
+}
 
+function updateThemeUI() {
+  const savedMode = localStorage.getItem('theme') || 'light';
+  const isDark = document.documentElement.classList.contains('dark');
+
+  ['light', 'dark', 'auto'].forEach(mode => {
+    const thumb = document.getElementById(`theme-btn-${mode}`);
+    const label = document.getElementById(`theme-label-${mode}`);
+    const isActive = savedMode === mode;
+    if (thumb) {
+      const badge = thumb.querySelector('.setting-check-badge');
+      thumb.classList.remove('border-indigo-600', 'border-slate-200', 'border-slate-700', 'border-neutral-700', 'ring-1', 'ring-indigo-600');
+      if (isActive) {
+        thumb.classList.add('border-indigo-600');
+        if (badge) badge.classList.remove('hidden');
+      } else {
+        thumb.classList.add(isDark ? 'border-neutral-700' : 'border-slate-200');
+        if (badge) badge.classList.add('hidden');
+      }
+    }
+    if (label) {
+      label.classList.remove('text-indigo-700', 'font-semibold', 'text-slate-700', 'text-slate-300', 'text-neutral-300');
+      if (isActive) {
+        label.classList.add('text-indigo-700', 'font-semibold');
+      } else {
+        label.classList.add(isDark ? 'text-neutral-300' : 'text-slate-700');
+      }
+    }
+  });
+
+  const headerThemeIcon = document.getElementById('header-theme-icon');
   if (headerThemeIcon) {
     headerThemeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
   }
 }
 
-function setFontScale(scale) {
-  const validScales = ['small', 'medium', 'large'];
-  if (!validScales.includes(scale)) scale = 'medium';
+function setFontFamily(fontKey) {
+  const valid = ['default', 'lato', 'roboto'];
+  const key = valid.includes(fontKey) ? fontKey : 'default';
+  valid.forEach(k => document.documentElement.classList.remove(`font-family-${k}`));
+  document.documentElement.classList.add(`font-family-${key}`);
+  localStorage.setItem('font_family', key);
+  updateFontFamilyUI();
+}
 
-  document.documentElement.classList.remove('font-scale-small', 'font-scale-medium', 'font-scale-large');
-  document.documentElement.classList.add('font-scale-' + scale);
+function updateFontFamilyUI() {
+  const current = localStorage.getItem('font_family') || 'default';
+  ['default', 'lato', 'roboto'].forEach(k => {
+    _setOptionActiveState(document.getElementById(`font-family-btn-${k}`), k === current);
+  });
+}
+
+function setTextSize(sizeKey) {
+  const factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
+  const key = factorMap[sizeKey] ? sizeKey : 'md';
+  const legacyScale = (key === 'xs' || key === 'sm') ? 'small' : ((key === 'lg' || key === 'xl') ? 'large' : 'medium');
+
+  const allClasses = [
+    'font-scale-xs', 'font-scale-sm', 'font-scale-md', 'font-scale-lg', 'font-scale-xl',
+    'font-scale-small', 'font-scale-medium', 'font-scale-large'
+  ];
+  allClasses.forEach(c => {
+    document.documentElement.classList.remove(c);
+    if (document.body) document.body.classList.remove(c);
+  });
+
+  document.documentElement.classList.add(`font-scale-${key}`, `font-scale-${legacyScale}`);
   if (document.body) {
-    document.body.classList.remove('font-scale-small', 'font-scale-medium', 'font-scale-large');
-    document.body.classList.add('font-scale-' + scale);
+    document.body.classList.add(`font-scale-${key}`, `font-scale-${legacyScale}`);
   }
 
-  const factor = scale === 'small' ? '0.9' : (scale === 'large' ? '1.12' : '1.0');
+  const factor = factorMap[key];
   document.documentElement.style.setProperty('--app-font-scale', factor);
   document.documentElement.style.setProperty('--font-scale', factor);
   if (document.body) {
@@ -3764,33 +4339,216 @@ function setFontScale(scale) {
     document.body.style.setProperty('--font-scale', factor);
   }
 
-  localStorage.setItem('font_scale', scale);
+  localStorage.setItem('text_size', key);
+  localStorage.setItem('font_scale', legacyScale);
   updateFontScaleUI();
 }
 
-function updateFontScaleUI() {
-  const currentScale = localStorage.getItem('font_scale') || 'medium';
-  const isDark = document.documentElement.classList.contains('dark');
+function setFontScale(scale) {
+  const map = { small: 'xs', medium: 'md', large: 'xl' };
+  setTextSize(map[scale] || scale || 'md');
+}
 
-  ['small', 'medium', 'large'].forEach(s => {
-    const btn = document.getElementById(`font-scale-btn-${s}`);
-    if (btn) {
-      if (s === currentScale) {
-        btn.className = isDark
-          ? 'flex-1 py-2 px-3 rounded-xl border-2 border-indigo-500 bg-indigo-950/60 text-indigo-300 font-headline text-[12px] font-bold shadow-xs transition-all'
-          : 'flex-1 py-2 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-headline text-[12px] font-bold shadow-xs transition-all';
-      } else {
-        btn.className = isDark
-          ? 'flex-1 py-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-headline text-[12px] font-medium hover:bg-slate-700 transition-all'
-          : 'flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-headline text-[12px] font-medium hover:bg-slate-50 transition-all';
-      }
-    }
+function updateFontScaleUI() {
+  const legacyScale = localStorage.getItem('font_scale') || 'medium';
+  let currentSize = localStorage.getItem('text_size');
+  if (!currentSize) {
+    currentSize = legacyScale === 'small' ? 'xs' : (legacyScale === 'large' ? 'xl' : 'md');
+  }
+
+  ['xs', 'sm', 'md', 'lg', 'xl'].forEach(k => {
+    _setOptionActiveState(document.getElementById(`font-scale-btn-${k}`), k === currentSize);
   });
 
+  const labelMap = { xs: '90%', sm: '95%', md: '100%', lg: '106%', xl: '112%' };
   const scaleLabel = document.getElementById('header-font-scale-label');
   if (scaleLabel) {
-    scaleLabel.textContent = currentScale === 'small' ? '90%' : (currentScale === 'large' ? '110%' : '100%');
+    scaleLabel.textContent = labelMap[currentSize] || '100%';
   }
+}
+
+function setTextSpacing(level) {
+  const lvl = Math.min(7, Math.max(1, parseInt(level) || 2));
+  for (let i = 1; i <= 7; i++) {
+    document.documentElement.classList.remove(`text-spacing-${i}`);
+  }
+  document.documentElement.classList.add(`text-spacing-${lvl}`);
+  localStorage.setItem('text_spacing', String(lvl));
+  updateTextSpacingUI();
+}
+
+function updateTextSpacingUI() {
+  const current = parseInt(localStorage.getItem('text_spacing') || '2');
+  for (let i = 1; i <= 7; i++) {
+    _setOptionActiveState(document.getElementById(`text-spacing-btn-${i}`), i === current);
+  }
+}
+
+function setAccentColor(colorKey) {
+  const valid = ['blue', 'crimson', 'emerald', 'amber', 'purple', 'orange'];
+  const key = valid.includes(colorKey) ? colorKey : 'blue';
+  document.documentElement.setAttribute('data-accent', key);
+  localStorage.setItem('accent_color', key);
+  updateAccentColorUI();
+}
+
+function updateAccentColorUI() {
+  const current = localStorage.getItem('accent_color') || 'blue';
+  ['blue', 'crimson', 'emerald', 'amber', 'purple', 'orange'].forEach(key => {
+    const swatch = document.getElementById(`accent-swatch-${key}`);
+    if (!swatch) return;
+    const icon = swatch.querySelector('.accent-swatch-check');
+    if (key === current) {
+      swatch.classList.add('ring-2', 'ring-offset-2', 'ring-slate-400');
+      if (icon) icon.classList.remove('hidden');
+    } else {
+      swatch.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-400');
+      if (icon) icon.classList.add('hidden');
+    }
+  });
+}
+
+function setContrastLevel(enabled) {
+  const on = Boolean(enabled);
+  if (on) {
+    document.documentElement.classList.add('high-contrast');
+  } else {
+    document.documentElement.classList.remove('high-contrast');
+  }
+  localStorage.setItem('high_contrast', on ? 'true' : 'false');
+  updateContrastLevelUI();
+}
+
+function updateContrastLevelUI() {
+  const toggle = document.getElementById('setting-contrast-toggle');
+  if (toggle) {
+    toggle.checked = localStorage.getItem('high_contrast') === 'true';
+  }
+}
+
+const I18N_DICT = {
+  en: {
+    nav_income: 'Income & Billing',
+    nav_spending: 'Spending Details',
+    nav_analysis: 'Income Analysis',
+    nav_products: 'Products Catalog',
+    nav_settings: 'Settings',
+    nav_recycle: 'Recycle Bin',
+    settings_text_controls: 'Text Controls',
+    settings_font: 'Font',
+    settings_font_desc: 'Select your preferred font for Sri Sakthi Xerox.',
+    settings_text_size: 'Text Size',
+    settings_text_size_desc: 'Adjust text size for better readability and comfortable viewing.',
+    settings_text_spacing: 'Text Spacing',
+    settings_text_spacing_desc: 'Customize the text spacing for improved readability and visual clarity.',
+    settings_ui_appearance: 'UI Appearance Controls',
+    settings_ui_mode: 'User Interface Mode',
+    settings_ui_mode_desc: 'Choose from a preferred light or dark mode, or let the system decide based on time.',
+    settings_accent_color: 'Accent Color',
+    settings_accent_color_desc: 'Select a desired accent color to use in Sri Sakthi Xerox.',
+    settings_contrast: 'Contrast Level',
+    settings_contrast_desc: 'Boost border definition and text contrast for maximum clarity.',
+    settings_localization: 'Localization Controls',
+    settings_language: 'Language Selection',
+    settings_language_desc: 'Use Sri Sakthi Xerox in your preferred language for a personalized experience.'
+  },
+  ta: {
+    nav_income: 'வருமானம் & பில்லிங்',
+    nav_spending: 'செலவு விவரங்கள்',
+    nav_analysis: 'வருமான பகுப்பாய்வு',
+    nav_products: 'பொருட்கள் பட்டியல்',
+    nav_settings: 'அமைப்புகள்',
+    nav_recycle: 'மறுசுழற்சி தொட்டி',
+    settings_text_controls: 'எழுத்து கட்டுப்பாடுகள்',
+    settings_font: 'எழுத்துரு (Font)',
+    settings_font_desc: 'ஸ்ரீ சக்தி ஜெராக்ஸ் செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.',
+    settings_text_size: 'எழுத்து அளவு',
+    settings_text_size_desc: 'எளிதாக வாசிக்க எழுத்து அளவை சரிசெய்யவும்.',
+    settings_text_spacing: 'எழுத்து இடைவெளி',
+    settings_text_spacing_desc: 'தெளிவான காட்சிக்கு எழுத்து இடைவெளியை மாற்றவும்.',
+    settings_ui_appearance: 'தோற்ற கட்டுப்பாடுகள்',
+    settings_ui_mode: 'பயனர் இடைமுக பயன்முறை',
+    settings_ui_mode_desc: 'லைட், டார்க் அல்லது நேரத்திற்கு ஏற்ப ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.',
+    settings_accent_color: 'முதன்மை நிறம் (Accent Color)',
+    settings_accent_color_desc: 'செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.',
+    settings_contrast: 'மாறுபாடு நிலை (Contrast)',
+    settings_contrast_desc: 'எழுத்து மற்றும் எல்லைகளின் தெளிவை அதிகரிக்கவும்.',
+    settings_localization: 'மொழி கட்டுப்பாடுகள்',
+    settings_language: 'மொழி தேர்வு',
+    settings_language_desc: 'நீங்கள் விரும்பும் மொழியில் ஸ்ரீ சக்தி ஜெராக்ஸைப் பயன்படுத்தவும்.'
+  },
+  hi: {
+    nav_income: 'आय और बिलिंग',
+    nav_spending: 'खर्च विवरण',
+    nav_analysis: 'आय विश्लेषण',
+    nav_products: 'उत्पाद सूची',
+    nav_settings: 'सेटिंग्स',
+    nav_recycle: 'रीसायकल बिन',
+    settings_text_controls: 'टेक्स्ट नियंत्रण',
+    settings_font: 'फ़ॉन्ट',
+    settings_font_desc: 'श्री शक्ति ज़ेरॉक्स के लिए अपना पसंदीदा फ़ॉन्ट चुनें।',
+    settings_text_size: 'टेक्स्ट आकार',
+    settings_text_size_desc: 'बेहतर पठनीयता के लिए टेक्स्ट का आकार समायोजित करें।',
+    settings_text_spacing: 'टेक्स्ट अंतराल',
+    settings_text_spacing_desc: 'स्पष्ट दृश्यता के लिए अक्षरों के बीच अंतराल चुनें।',
+    settings_ui_appearance: 'UI दिखावट नियंत्रण',
+    settings_ui_mode: 'यूज़र इंटरफ़ेस मोड',
+    settings_ui_mode_desc: 'लाइट, डार्क या समय के अनुसार ऑटो मोड चुनें।',
+    settings_accent_color: 'एक्सेंट रंग',
+    settings_accent_color_desc: 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।',
+    settings_contrast: 'कंट्रास्ट स्तर',
+    settings_contrast_desc: 'स्पष्टता के लिए बॉर्डर और टेक्स्ट कंट्रास्ट बढ़ाएं।',
+    settings_localization: 'स्थानीयकरण नियंत्रण',
+    settings_language: 'भाषा चयन',
+    settings_language_desc: 'व्यक्तिगत अनुभव के लिए अपनी पसंदीदा भाषा में उपयोग करें।'
+  }
+};
+
+function setLanguage(lang) {
+  const valid = ['en', 'ta', 'hi'];
+  const key = valid.includes(lang) ? lang : 'en';
+  localStorage.setItem('app_language', key);
+  document.documentElement.lang = key;
+  applyLanguage(key);
+  updateLanguageUI();
+}
+
+function applyLanguage(lang) {
+  const dict = I18N_DICT[lang] || I18N_DICT.en;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+
+function updateLanguageUI() {
+  const lang = localStorage.getItem('app_language') || 'en';
+  const select = document.getElementById('setting-language-select');
+  if (select) select.value = lang;
+  applyLanguage(lang);
+}
+
+function syncAllAppearancePreferences() {
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  _applyThemeClass(savedTheme);
+  updateThemeUI();
+  updateFontFamilyUI();
+  updateFontScaleUI();
+  updateTextSpacingUI();
+  updateAccentColorUI();
+  updateContrastLevelUI();
+  updateLanguageUI();
+}
+
+if (window.matchMedia) {
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if ((localStorage.getItem('theme') || 'light') === 'auto') {
+        _applyThemeClass('auto');
+        updateThemeUI();
+      }
+    });
+  } catch (e) {}
 }
 
 async function loadSettingsIntoModal() {
@@ -3856,8 +4614,7 @@ async function handleSettingsSubmit(e) {
 // 8. INITIALIZATION ON DOM READY
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
-  updateThemeUI();
-  updateFontScaleUI();
+  syncAllAppearancePreferences();
   setupIncomeFilters();
   setupSpendingFilters();
   syncIncomeSortUI();

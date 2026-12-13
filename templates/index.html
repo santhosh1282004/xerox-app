@@ -10,24 +10,55 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/material-symbols.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 
-  <!-- Anti-FOUC Theme & Font Scale Initialization (Runs synchronously before DOM renders) -->
+  <!-- Anti-FOUC Theme, Font, Spacing, Accent & Contrast Initialization (Runs synchronously before DOM renders) -->
   <script>
     (function() {
       try {
-        var savedTheme = localStorage.getItem('theme');
+        var root = document.documentElement;
+
+        // 1. UI Mode: light | dark | auto
+        var savedTheme = localStorage.getItem('theme') || 'light';
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-          document.documentElement.classList.add('dark');
+        var hour = new Date().getHours();
+        var autoIsDark = prefersDark || (hour >= 19 || hour < 6);
+        if (savedTheme === 'dark' || (savedTheme === 'auto' && autoIsDark)) {
+          root.classList.add('dark');
         } else {
-          document.documentElement.classList.remove('dark');
+          root.classList.remove('dark');
         }
 
+        // 2. Font Family
+        var savedFont = localStorage.getItem('font_family') || 'default';
+        root.classList.remove('font-family-default', 'font-family-lato', 'font-family-roboto');
+        root.classList.add('font-family-' + savedFont);
+
+        // 3. Text Size (5 steps: xs, sm, md, lg, xl; also maps legacy small/medium/large)
+        var savedTextSize = localStorage.getItem('text_size');
         var savedFontScale = localStorage.getItem('font_scale') || 'medium';
-        document.documentElement.classList.remove('font-scale-small', 'font-scale-medium', 'font-scale-large');
-        document.documentElement.classList.add('font-scale-' + savedFontScale);
-        var factor = savedFontScale === 'small' ? '0.9' : (savedFontScale === 'large' ? '1.12' : '1.0');
-        document.documentElement.style.setProperty('--app-font-scale', factor);
-        document.documentElement.style.setProperty('--font-scale', factor);
+        if (!savedTextSize) {
+          savedTextSize = savedFontScale === 'small' ? 'xs' : (savedFontScale === 'large' ? 'xl' : 'md');
+        }
+        var legacyScale = (savedTextSize === 'xs' || savedTextSize === 'sm') ? 'small' : ((savedTextSize === 'lg' || savedTextSize === 'xl') ? 'large' : 'medium');
+        root.classList.remove('font-scale-xs', 'font-scale-sm', 'font-scale-md', 'font-scale-lg', 'font-scale-xl', 'font-scale-small', 'font-scale-medium', 'font-scale-large');
+        root.classList.add('font-scale-' + savedTextSize, 'font-scale-' + legacyScale);
+        var factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
+        var factor = factorMap[savedTextSize] || '1.0';
+        root.style.setProperty('--app-font-scale', factor);
+        root.style.setProperty('--font-scale', factor);
+
+        // 4. Text Spacing (1..7)
+        var savedSpacing = localStorage.getItem('text_spacing') || '2';
+        for (var i = 1; i <= 7; i++) root.classList.remove('text-spacing-' + i);
+        root.classList.add('text-spacing-' + savedSpacing);
+
+        // 5. Accent Color
+        var savedAccent = localStorage.getItem('accent_color') || 'blue';
+        root.setAttribute('data-accent', savedAccent);
+
+        // 6. Contrast Level
+        if (localStorage.getItem('high_contrast') === 'true') {
+          root.classList.add('high-contrast');
+        }
       } catch (e) {}
     })();
   </script>
@@ -74,38 +105,38 @@
         <!-- 1. Income & Billing -->
         <button id="nav-income" onclick="showPage('income')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs">
           <span class="material-symbols-outlined text-[20px]">receipt_long</span>
-          <span>Income &amp; Billing</span>
+          <span data-i18n="nav_income">Income &amp; Billing</span>
         </button>
 
         <!-- 2. Spending Details -->
         <button id="nav-spending" onclick="showPage('spending')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
-          <span>Spending Details</span>
+          <span data-i18n="nav_spending">Spending Details</span>
         </button>
 
         <!-- 3. Income Analysis -->
         <button id="nav-analysis" onclick="showPage('analysis')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">bar_chart</span>
-          <span>Income Analysis</span>
+          <span data-i18n="nav_analysis">Income Analysis</span>
         </button>
 
         <!-- 4. Products Catalog (Dedicated View) -->
         <button id="nav-products" onclick="showPage('products')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">inventory_2</span>
-          <span>Products Catalog</span>
+          <span data-i18n="nav_products">Products Catalog</span>
         </button>
 
         <!-- 5. Settings (Dedicated View) -->
         <button id="nav-settings" onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">settings</span>
-          <span>Settings</span>
+          <span data-i18n="nav_settings">Settings</span>
         </button>
 
         <!-- 6. Recycle Bin -->
         <button id="nav-recycle" onclick="showPage('recycle')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <div class="flex items-center gap-3">
             <span class="material-symbols-outlined text-[20px]">delete_sweep</span>
-            <span>Recycle Bin</span>
+            <span data-i18n="nav_recycle">Recycle Bin</span>
           </div>
           <span id="nav-recycle-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">0</span>
         </button>
@@ -1340,64 +1371,273 @@
           </div>
         </div>
 
-        <!-- Section 1: Appearance & Display Preferences (Theme & Font Scaling) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-indigo-700 text-[20px]">palette</span>
-              <h3 class="text-[15px] font-headline font-bold text-slate-900">Appearance &amp; Display Preferences</h3>
-            </div>
-            <span class="text-[11px] text-slate-500 font-body">Changes take effect immediately and persist across sessions via localStorage.</span>
-          </div>
+        <!-- Section 1: Text Controls -->
+        <div class="space-y-2.5">
+          <h3 data-i18n="settings_text_controls" class="text-[16px] font-headline font-bold text-slate-900 px-1">Text Controls</h3>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
 
-          <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Theme Mode Selection -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h4 class="text-[13px] font-headline font-bold text-slate-900 flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[18px] text-indigo-600">contrast</span>
-                    <span>Interface Theme</span>
-                  </h4>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Choose between clean light mode or high-contrast dark mode.</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-3 pt-1">
-                <button type="button" id="theme-btn-light" onclick="setTheme('light')" class="flex-1 py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-headline text-[12px] font-semibold flex items-center justify-center gap-2 shadow-xs transition-all">
-                  <span class="material-symbols-outlined text-[18px]">light_mode</span>
-                  <span>Light Mode</span>
-                </button>
-                <button type="button" id="theme-btn-dark" onclick="setTheme('dark')" class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-headline text-[12px] font-medium flex items-center justify-center gap-2 hover:bg-slate-50 transition-all">
-                  <span class="material-symbols-outlined text-[18px]">dark_mode</span>
-                  <span>Dark Mode</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Font Scaling Selection -->
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+            <!-- 1.1 Font -->
+            <div class="p-6 space-y-3">
               <div>
-                <h4 class="text-[13px] font-headline font-bold text-slate-900 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[18px] text-indigo-600">format_size</span>
-                  <span>Typography Font Scaling</span>
-                </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">Scale typography proportionally across ledger headers, metrics, and cards.</p>
+                <h4 data-i18n="settings_font" class="text-[14px] font-headline font-bold text-slate-900">Font</h4>
+                <p data-i18n="settings_font_desc" class="text-[12px] text-slate-500 mt-0.5">Select your preferred font for Sri Sakthi Xerox.</p>
               </div>
-              <div class="flex items-center gap-2 pt-1">
-                <button type="button" id="font-scale-btn-small" onclick="setFontScale('small')" class="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-headline text-[12px] font-medium hover:bg-slate-50 transition-all">
-                  Small (90%)
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button type="button" id="font-family-btn-default" onclick="setFontFamily('default')" style="font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;" class="relative px-5 py-2.5 rounded-lg border text-[13px] font-medium transition-all">
+                  <span>Inter Sans</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
                 </button>
-                <button type="button" id="font-scale-btn-medium" onclick="setFontScale('medium')" class="flex-1 py-2 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-headline text-[12px] font-bold shadow-xs transition-all">
-                  Medium (100%)
+                <button type="button" id="font-family-btn-lato" onclick="setFontFamily('lato')" style="font-family: 'Lato', 'Noto Sans', 'Liberation Sans', sans-serif;" class="relative px-5 py-2.5 rounded-lg border text-[13px] font-medium transition-all">
+                  <span>Lato</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
                 </button>
-                <button type="button" id="font-scale-btn-large" onclick="setFontScale('large')" class="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-headline text-[12px] font-medium hover:bg-slate-50 transition-all">
-                  Large (110%)
+                <button type="button" id="font-family-btn-roboto" onclick="setFontFamily('roboto')" style="font-family: 'Roboto', 'DejaVu Sans', Arial, sans-serif;" class="relative px-5 py-2.5 rounded-lg border text-[13px] font-medium transition-all">
+                  <span>Roboto</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
                 </button>
               </div>
-              <div class="pt-1 text-[11px] text-slate-500 flex items-center gap-2">
-                <span class="font-semibold text-slate-700">Preview:</span>
-                <span class="font-mono bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-800">Ledger ₹1,450.00 • Xerox A4 Print</span>
+            </div>
+
+            <!-- 1.2 Text Size -->
+            <div class="p-6 space-y-3">
+              <div>
+                <h4 data-i18n="settings_text_size" class="text-[14px] font-headline font-bold text-slate-900">Text Size</h4>
+                <p data-i18n="settings_text_size_desc" class="text-[12px] text-slate-500 mt-0.5">Adjust text size for better readability and comfortable viewing.</p>
               </div>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button type="button" id="font-scale-btn-xs" onclick="setTextSize('xs')" title="Extra Small (90%)" class="relative min-w-[48px] h-10 px-3 rounded-lg border flex items-center justify-center font-medium transition-all">
+                  <span class="text-[11px] leading-none">Aa</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="font-scale-btn-sm" onclick="setTextSize('sm')" title="Small (95%)" class="relative min-w-[52px] h-10 px-3.5 rounded-lg border flex items-center justify-center font-medium transition-all">
+                  <span class="text-[13px] leading-none">Aa</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="font-scale-btn-md" onclick="setTextSize('md')" title="Medium / Default (100%)" class="relative min-w-[56px] h-10 px-4 rounded-lg border flex items-center justify-center font-medium transition-all">
+                  <span class="text-[15px] leading-none">Aa</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="font-scale-btn-lg" onclick="setTextSize('lg')" title="Large (106%)" class="relative min-w-[60px] h-10 px-4 rounded-lg border flex items-center justify-center font-medium transition-all">
+                  <span class="text-[17.5px] leading-none">Aa</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="font-scale-btn-xl" onclick="setTextSize('xl')" title="Extra Large (112%)" class="relative min-w-[66px] h-10 px-4 rounded-lg border flex items-center justify-center font-medium transition-all">
+                  <span class="text-[20px] leading-none">Aa</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 1.3 Text Spacing -->
+            <div class="p-6 space-y-3">
+              <div>
+                <h4 data-i18n="settings_text_spacing" class="text-[14px] font-headline font-bold text-slate-900">Text Spacing</h4>
+                <p data-i18n="settings_text_spacing_desc" class="text-[12px] text-slate-500 mt-0.5">Customize the text spacing for improved readability and visual clarity.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button type="button" id="text-spacing-btn-1" onclick="setTextSpacing(1)" title="Compact" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: -0.04em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-2" onclick="setTextSpacing(2)" title="Default" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-3" onclick="setTextSpacing(3)" title="Relaxed S" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0.06em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-4" onclick="setTextSpacing(4)" title="Relaxed M" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0.14em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-5" onclick="setTextSpacing(5)" title="Wide" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0.24em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-6" onclick="setTextSpacing(6)" title="Extra Wide" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0.34em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+                <button type="button" id="text-spacing-btn-7" onclick="setTextSpacing(7)" title="Balanced Word Spacing" class="relative px-4 h-10 rounded-lg border text-[12px] font-medium transition-all">
+                  <span style="letter-spacing: 0.04em;">ABCD</span>
+                  <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-[13px]">check</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section 2: UI Appearance Controls -->
+        <div class="space-y-2.5">
+          <h3 data-i18n="settings_ui_appearance" class="text-[16px] font-headline font-bold text-slate-900 px-1">UI Appearance Controls</h3>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+
+            <!-- 2.1 User Interface Mode -->
+            <div class="p-6 space-y-3">
+              <div>
+                <h4 data-i18n="settings_ui_mode" class="text-[14px] font-headline font-bold text-slate-900">User Interface Mode</h4>
+                <p data-i18n="settings_ui_mode_desc" class="text-[12px] text-slate-500 mt-0.5">Choose from a preferred light or dark mode, or let the system decide based on time.</p>
+              </div>
+              <div class="flex flex-wrap items-start gap-5 pt-2">
+                <!-- Light Mode Card -->
+                <button type="button" id="theme-card-light" onclick="setTheme('light')" class="group text-left focus:outline-none">
+                  <div id="theme-btn-light" class="relative w-32 h-20 rounded-xl border-2 p-2 bg-slate-50 transition-all overflow-visible">
+                    <div class="w-full h-full rounded-md bg-white border border-slate-200 p-2 flex gap-1.5 shadow-2xs">
+                      <div class="w-4 flex flex-col gap-1 pt-0.5">
+                        <span class="w-3 h-1 rounded-full bg-slate-200"></span>
+                        <span class="w-3 h-1 rounded-full bg-slate-200"></span>
+                        <span class="w-3 h-1 rounded-full bg-slate-200"></span>
+                      </div>
+                      <div class="flex-1 flex flex-col gap-1.5">
+                        <span class="w-full h-2 rounded bg-slate-100"></span>
+                        <span class="w-4/5 h-2 rounded bg-slate-100"></span>
+                        <span class="w-3/5 h-2 rounded bg-slate-100"></span>
+                      </div>
+                    </div>
+                    <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                      <span class="material-symbols-outlined text-[13px]">check</span>
+                    </span>
+                  </div>
+                  <span id="theme-label-light" class="block text-[12px] font-headline font-medium mt-2">Light Mode</span>
+                </button>
+
+                <!-- Dark Mode Card -->
+                <button type="button" id="theme-card-dark" onclick="setTheme('dark')" class="group text-left focus:outline-none">
+                  <div id="theme-btn-dark" class="relative w-32 h-20 rounded-xl border-2 p-2 bg-neutral-950 transition-all overflow-visible">
+                    <div class="w-full h-full rounded-md bg-neutral-900 border border-neutral-800 p-2 flex gap-1.5">
+                      <div class="w-4 flex flex-col gap-1 pt-0.5">
+                        <span class="w-3 h-1 rounded-full bg-neutral-600"></span>
+                        <span class="w-3 h-1 rounded-full bg-neutral-600"></span>
+                        <span class="w-3 h-1 rounded-full bg-neutral-600"></span>
+                      </div>
+                      <div class="flex-1 flex flex-col gap-1.5">
+                        <span class="w-full h-2 rounded bg-neutral-700"></span>
+                        <span class="w-4/5 h-2 rounded bg-neutral-700"></span>
+                        <span class="w-3/5 h-2 rounded bg-neutral-700"></span>
+                      </div>
+                    </div>
+                    <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                      <span class="material-symbols-outlined text-[13px]">check</span>
+                    </span>
+                  </div>
+                  <span id="theme-label-dark" class="block text-[12px] font-headline font-medium mt-2">Dark Mode</span>
+                </button>
+
+                <!-- Auto Card -->
+                <button type="button" id="theme-card-auto" onclick="setTheme('auto')" class="group text-left focus:outline-none">
+                  <div id="theme-btn-auto" class="relative w-32 h-20 rounded-xl border-2 overflow-visible transition-all">
+                    <div class="w-full h-full rounded-[10px] overflow-hidden flex">
+                      <!-- Half Light -->
+                      <div class="w-1/2 h-full bg-neutral-50 p-2 flex flex-col gap-1.5">
+                        <span class="w-full h-2 rounded bg-white border border-neutral-200"></span>
+                        <span class="w-4/5 h-2 rounded bg-white border border-neutral-200"></span>
+                        <span class="w-3/5 h-2 rounded bg-white border border-neutral-200"></span>
+                      </div>
+                      <!-- Half Dark -->
+                      <div class="w-1/2 h-full bg-neutral-950 p-2 flex flex-col gap-1.5">
+                        <span class="w-full h-2 rounded bg-neutral-800"></span>
+                        <span class="w-4/5 h-2 rounded bg-neutral-800"></span>
+                        <span class="w-3/5 h-2 rounded bg-neutral-800"></span>
+                      </div>
+                    </div>
+                    <span class="setting-check-badge hidden absolute -top-2 -right-2 w-5 h-5 rounded-full accent-badge-bg text-white flex items-center justify-center shadow-xs">
+                      <span class="material-symbols-outlined text-[13px]">check</span>
+                    </span>
+                  </div>
+                  <span id="theme-label-auto" class="block text-[12px] font-headline font-medium mt-2">Auto</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2.2 Accent Color -->
+            <div class="p-6 space-y-3">
+              <div>
+                <h4 data-i18n="settings_accent_color" class="text-[14px] font-headline font-bold text-slate-900">Accent Color</h4>
+                <p data-i18n="settings_accent_color_desc" class="text-[12px] text-slate-500 mt-0.5">Select a desired accent color to use in Sri Sakthi Xerox.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                <button type="button" id="accent-swatch-blue" onclick="setAccentColor('blue')" title="Blue" style="background-color: #0077ff;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" id="accent-swatch-crimson" onclick="setAccentColor('crimson')" title="Crimson" style="background-color: #8f2419;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" id="accent-swatch-emerald" onclick="setAccentColor('emerald')" title="Emerald Green" style="background-color: #047857;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" id="accent-swatch-amber" onclick="setAccentColor('amber')" title="Amber Gold" style="background-color: #b47d00;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" id="accent-swatch-purple" onclick="setAccentColor('purple')" title="Purple" style="background-color: #8e24aa;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+                <button type="button" id="accent-swatch-orange" onclick="setAccentColor('orange')" title="Orange" style="background-color: #e65100;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
+                  <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2.3 Contrast Level -->
+            <div class="p-6 flex items-center justify-between gap-4">
+              <div>
+                <h4 data-i18n="settings_contrast" class="text-[14px] font-headline font-bold text-slate-900">Contrast Level</h4>
+                <p data-i18n="settings_contrast_desc" class="text-[12px] text-slate-500 mt-0.5">Boost border definition and text contrast for maximum clarity.</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="setting-contrast-toggle" onchange="setContrastLevel(this.checked)" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-indigo-700 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+              </label>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section 3: Localization Controls -->
+        <div class="space-y-2.5">
+          <h3 data-i18n="settings_localization" class="text-[16px] font-headline font-bold text-slate-900 px-1">Localization Controls</h3>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+            <div>
+              <h4 data-i18n="settings_language" class="text-[14px] font-headline font-bold text-slate-900">Language Selection</h4>
+              <p data-i18n="settings_language_desc" class="text-[12px] text-slate-500 mt-0.5">Use Sri Sakthi Xerox in your preferred language for a personalized experience.</p>
+            </div>
+            <div class="pt-1 max-w-xs">
+              <select id="setting-language-select" onchange="setLanguage(this.value)" class="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-[13px] font-body text-slate-800 focus:outline-none focus:border-indigo-600 transition-colors">
+                <option value="en">English</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+              </select>
             </div>
           </div>
         </div>
@@ -1483,6 +1723,64 @@
               <button type="submit" class="px-5 py-2.5 bg-indigo-700 text-white text-[13px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
                 <span class="material-symbols-outlined text-[18px]">check</span>
                 <span>Save Shop Settings</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Section 3: Email & SMTP Configuration (Saved to .env) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-indigo-700 text-[20px]">mail</span>
+              <h3 class="text-[15px] font-headline font-bold text-slate-900">Email Billing Credentials (.env)</h3>
+            </div>
+            <span id="mail-env-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              Checking .env...
+            </span>
+          </div>
+
+          <form onsubmit="handleMailSettingsSubmit(event)" class="p-6 space-y-4">
+            <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-slate-700 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-indigo-600 text-[18px] mt-0.5">shield_lock</span>
+              <div>
+                <p class="font-semibold text-slate-900">Stored directly in your project <code class="font-mono px-1 py-0.5 bg-white rounded border border-indigo-200 text-indigo-700">.env</code> file</p>
+                <p class="text-slate-600 mt-0.5">Used to email image-converted PDF invoices to customers. For Gmail accounts, use a 16-character Google App Password.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="text-[11px] font-headline font-semibold text-slate-700 block mb-1">Sender Mail ID <span class="text-indigo-600">*</span></label>
+                <input type="email" id="page-set-mail-email" placeholder="e.g. srisakthixerox@gmail.com" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl" required>
+              </div>
+              <div>
+                <label class="text-[11px] font-headline font-semibold text-slate-700 block mb-1">Mail Password / App Password <span class="text-indigo-600">*</span></label>
+                <div class="relative">
+                  <input type="password" id="page-set-mail-password" placeholder="Enter password or App Password" class="w-full h-9 pl-3 pr-10 text-[12px] font-mono border border-slate-200 rounded-xl">
+                  <button type="button" onclick="toggleMailPasswordVisibility()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700" title="Show / Hide Password">
+                    <span id="mail-pwd-eye-icon" class="material-symbols-outlined text-[18px]">visibility</span>
+                  </button>
+                </div>
+                <span id="page-set-mail-pwd-hint" class="text-[10px] text-slate-400 block mt-0.5">Saved securely in .env as MAIL_PASSWORD</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="text-[11px] font-headline font-semibold text-slate-700 block mb-1">SMTP Server Host</label>
+                <input type="text" id="page-set-smtp-host" value="smtp.gmail.com" placeholder="smtp.gmail.com" class="w-full h-9 px-3 text-[12px] font-mono border border-slate-200 rounded-xl">
+              </div>
+              <div>
+                <label class="text-[11px] font-headline font-semibold text-slate-700 block mb-1">SMTP Port</label>
+                <input type="number" id="page-set-smtp-port" value="587" placeholder="587" class="w-full h-9 px-3 text-[12px] font-mono border border-slate-200 rounded-xl">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-3 border-t border-slate-200">
+              <button type="submit" id="btn-save-mail-settings" class="px-5 py-2.5 bg-indigo-700 text-white text-[13px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
+                <span class="material-symbols-outlined text-[18px]">save</span>
+                <span>Save Mail Credentials to .env</span>
               </button>
             </div>
           </form>
@@ -1726,7 +2024,7 @@
       <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
         <!-- Left: Bill Form (7 cols) -->
         <div class="md:col-span-7 space-y-4">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Name</label>
               <input type="text" id="bill-cust-name" placeholder="e.g. Walk-in Customer" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
@@ -1734,6 +2032,10 @@
             <div>
               <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Phone</label>
               <input type="tel" id="bill-cust-phone" placeholder="e.g. +91 98765 43210" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Email</label>
+              <input type="email" id="bill-cust-email" placeholder="customer@example.com" oninput="updateBillPreview()" class="w-full h-8 px-2.5 text-[12px] border border-slate-200 rounded-lg">
             </div>
           </div>
 
@@ -2036,28 +2338,55 @@
 
   <!-- MODAL 5: PRINTABLE RECEIPT / INVOICE PREVIEW -->
   <div id="modal-print-bill" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 no-print">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-indigo-700 text-[22px]">receipt_long</span>
-          <h3 class="text-[16px] font-headline font-bold text-slate-900">Bill Preview</h3>
+          <div>
+            <h3 class="text-[16px] font-headline font-bold text-slate-900 leading-tight">Bill Preview &amp; Export</h3>
+            <span id="bill-image-pipeline-status" class="text-[10px] font-mono text-emerald-600 font-semibold">Bill → Image → PDF Ready</span>
+          </div>
         </div>
         <button onclick="closeModal('modal-print-bill')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
       </div>
 
       <!-- Printable area -->
-      <div id="printable-receipt-modal" class="p-6 bg-slate-50 font-mono text-[12px] overflow-y-auto max-h-[75vh]">
+      <div id="printable-receipt-modal" class="p-6 bg-slate-50 font-mono text-[12px] overflow-y-auto flex-1">
         <div id="printable-receipt-content">
           <!-- Populated dynamically -->
         </div>
       </div>
 
-      <div class="p-4 bg-white border-t border-slate-200 flex items-center justify-between no-print">
-        <button onclick="closeModal('modal-print-bill')" class="px-5 py-2 text-[12px] font-headline font-semibold text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all">Cancel</button>
-        <button onclick="executePrintReceipt()" class="px-5 py-2 bg-indigo-700 text-white font-headline text-[13px] font-semibold rounded-xl hover:bg-indigo-800 flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
-          <span class="material-symbols-outlined text-[18px]">print</span>
-          <span>Print</span>
-        </button>
+      <!-- Send via Mail & Export Bar -->
+      <div class="px-4 py-3 bg-slate-50/80 border-t border-slate-200 space-y-2.5 no-print">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-2.5 top-2 text-slate-400 text-[16px]">mail</span>
+            <input type="email" id="bill-preview-send-email" placeholder="Customer email to send PDF (e.g. client@gmail.com)" class="w-full h-8 pl-8 pr-3 text-[12px] border border-slate-200 rounded-lg bg-white focus:border-indigo-600 focus:outline-none">
+          </div>
+          <button type="button" id="btn-send-bill-email" onclick="sendBillPdfViaEmail()" class="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-headline text-[12px] font-semibold rounded-lg flex items-center gap-1.5 shadow-xs transition-all shrink-0 active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[16px]">send</span>
+            <span>Send PDF Mail</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button onclick="closeModal('modal-print-bill')" class="px-4 py-2 text-[12px] font-headline font-semibold text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">Close</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-download-bill-image" onclick="downloadBillImage()" title="Download Bill PNG Image" class="px-3 py-2 text-[12px] font-headline font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 flex items-center gap-1 transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[16px]">image</span>
+              <span>Image</span>
+            </button>
+            <button type="button" id="btn-download-bill-pdf" onclick="downloadBillPdf()" title="Convert Bill Image to PDF & Download" class="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1.5 transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+              <span>Download PDF</span>
+            </button>
+            <button onclick="executePrintReceipt()" class="px-4 py-2 bg-indigo-700 text-white font-headline text-[12px] font-semibold rounded-xl hover:bg-indigo-800 flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
+              <span class="material-symbols-outlined text-[17px]">print</span>
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

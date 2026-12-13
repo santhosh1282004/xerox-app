@@ -38,17 +38,20 @@ def create_bill(data):
 
         cust_name = (data.get('customer_name') or 'Walk-in Customer').strip()
         cust_phone = (data.get('customer_phone') or '').strip()
+        cust_email = (data.get('customer_email') or '').strip()
 
         # Find or create customer
         cust_id = None
         if cust_name or cust_phone:
-            cursor.execute("SELECT id FROM customers WHERE (phone = ? AND ? != '') OR (name = ? AND ? != '');",
+            cursor.execute("SELECT id, email FROM customers WHERE (phone = ? AND ? != '') OR (name = ? AND ? != '');",
                            (cust_phone, cust_phone, cust_name, cust_name))
             c_row = cursor.fetchone()
             if c_row:
                 cust_id = c_row['id']
+                if cust_email and not c_row['email']:
+                    cursor.execute("UPDATE customers SET email = ? WHERE id = ?;", (cust_email, cust_id))
             else:
-                cursor.execute("INSERT INTO customers (name, phone) VALUES (?, ?);", (cust_name, cust_phone))
+                cursor.execute("INSERT INTO customers (name, phone, email) VALUES (?, ?, ?);", (cust_name, cust_phone, cust_email))
                 cust_id = cursor.lastrowid
 
         items = data.get('items') or []
@@ -76,12 +79,12 @@ def create_bill(data):
         # Insert Bill
         cursor.execute("""
             INSERT INTO bills (
-                bill_number, customer_id, customer_name, customer_phone,
+                bill_number, customer_id, customer_name, customer_phone, customer_email,
                 created_at, subtotal_paise, discount_paise, extra_charges_paise,
                 total_paise, payment_method, payment_status, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?);
         """, (
-            bill_number, cust_id, cust_name, cust_phone,
+            bill_number, cust_id, cust_name, cust_phone, cust_email,
             created_at, subtotal_paise, disc_paise, extra_paise,
             total_paise, payment_method, data.get('notes')
         ))
@@ -137,6 +140,7 @@ def create_bill(data):
             "bill_number": bill_number,
             "total": paise_to_rupees(total_paise),
             "customer_name": cust_name,
+            "customer_email": cust_email,
             "created_at": created_at
         }
 
@@ -166,11 +170,13 @@ def get_bill(bill_id):
                 "line_total": paise_to_rupees(it['line_total_paise'])
             })
 
+        cust_email = bill['customer_email'] if 'customer_email' in bill.keys() else ''
         return {
             "id": bill['id'],
             "bill_number": bill['bill_number'],
             "customer_name": bill['customer_name'],
             "customer_phone": bill['customer_phone'] or '',
+            "customer_email": cust_email or '',
             "created_at": bill['created_at'],
             "subtotal": paise_to_rupees(bill['subtotal_paise']),
             "discount": paise_to_rupees(bill['discount_paise']),

@@ -155,6 +155,17 @@ def init_db():
         if 'payment_status' not in inc_columns:
             cursor.execute("ALTER TABLE income_transactions ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'Paid';")
 
+        # Migration: Ensure email exists on customers and customer_email exists on bills
+        cursor.execute("PRAGMA table_info(customers);")
+        cust_columns = [row['name'] for row in cursor.fetchall()]
+        if 'email' not in cust_columns:
+            cursor.execute("ALTER TABLE customers ADD COLUMN email TEXT;")
+
+        cursor.execute("PRAGMA table_info(bills);")
+        bill_columns = [row['name'] for row in cursor.fetchall()]
+        if 'customer_email' not in bill_columns:
+            cursor.execute("ALTER TABLE bills ADD COLUMN customer_email TEXT;")
+
         # 8. Recycle Bin Table (Preserves full original data, deletion timestamp, and fixed deletion ID)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS recycle_bin (

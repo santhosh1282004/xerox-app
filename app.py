@@ -14,6 +14,15 @@ from services.recycle_bin_service import (
     empty_recycle_bin,
     get_recycle_summary
 )
+from services.env_service import load_env_file, get_mail_settings, save_mail_settings
+from services.bill_export_service import (
+    render_bill_to_image_bytes,
+    convert_image_to_pdf_bytes,
+    send_bill_pdf_email,
+)
+
+# Load persisted .env settings (MAIL_EMAIL, MAIL_PASSWORD, etc.) on startup
+load_env_file()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'docuflow-precision-local-key'
@@ -135,6 +144,59 @@ def api_get_bill(bill_id):
     if not bill:
         return jsonify({"error": "Bill not found"}), 404
     return jsonify(bill)
+
+@app.route('/api/bills/<bill_id>/image', methods=['GET', 'POST'])
+def api_bill_image(bill_id):
+    """Convert bill into a PNG image and return it."""
+    bill = get_bill(bill_id)
+    if not bill:
+        return jsonify({"error": "Bill not found"}), 404
+    data = request.get_json(silent=True) or {}
+    img_bytes = render_bill_to_image_bytes(bill, client_image_b64=data.get('image_base64'))
+    filename = f"{bill['bill_number']}.png".replace('/', '_')
+    return Response(
+        img_bytes,
+        mimetype="image/png",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@app.route('/api/bills/<bill_id>/pdf', methods=['GET', 'POST'])
+def api_bill_pdf(bill_id):
+    """Convert bill -> image -> PDF and return downloadable PDF."""
+    bill = get_bill(bill_id)
+    if not bill:
+        return jsonify({"error": "Bill not found"}), 404
+    data = request.get_json(silent=True) or {}
+    img_bytes = render_bill_to_image_bytes(bill, client_image_b64=data.get('image_base64'))
+    pdf_bytes = convert_image_to_pdf_bytes(img_bytes)
+    filename = f"{bill['bill_number']}.pdf".replace('/', '_')
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@app.route('/api/bills/<bill_id>/send-email', methods=['POST'])
+def api_send_bill_email(bill_id):
+    """Convert bill -> image -> PDF and send the PDF via SMTP using .env mail credentials."""
+    bill = get_bill(bill_id)
+    if not bill:
+        return jsonify({"error": "Bill not found"}), 404
+    data = request.get_json(silent=True) or {}
+    recipient_email = (data.get('recipient_email') or bill.get('customer_email') or '').strip()
+    try:
+        img_bytes = render_bill_to_image_bytes(bill, client_image_b64=data.get('image_base64'))
+        pdf_bytes = convert_image_to_pdf_bytes(img_bytes)
+        result = send_bill_pdf_email(bill, recipient_email, pdf_bytes)
+        return jsonify({
+            "message": f"Invoice PDF sent to {result['sent_to']}",
+            "sent_to": result['sent_to'],
+            "filename": result['filename']
+        })
+    except ValueError as ve:
+        return jsonify({"error": str(ve)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Failed to send email: {str(exc)}"}), 500
 
 # =========================================================================
 # SPENDING APIS
@@ -319,6 +381,38 @@ def api_update_settings():
         ))
     return jsonify({"message": "Settings updated successfully"})
 
+@app.route('/api/settings/mail', methods=['GET'])
+def api_get_mail_settings():
+    """Return Mail ID and SMTP config from .env (never exposing raw password)."""
+    return jsonify(get_mail_settings())
+
+@app.route('/api/settings/mail', methods=['POST'])
+def api_save_mail_settings():
+    """Save Mail ID, password, and SMTP settings directly into .env."""
+    data = request.get_json() or {}
+    mail_email = (data.get('mail_email') or '').strip()
+    mail_password = data.get('mail_password')
+    smtp_host = (data.get('smtp_host') or 'smtp.gmail.com').strip()
+    smtp_port = data.get('smtp_port') or 587
+
+    if not mail_email:
+        return jsonify({"error": "Mail ID is required"}), 400
+
+    existing = get_mail_settings()
+    if (mail_password is None or mail_password == '') and not existing.get('has_password'):
+        return jsonify({"error": "Mail password / App password is required"}), 400
+
+    updated = save_mail_settings(
+        mail_email=mail_email,
+        mail_password=mail_password,
+        smtp_host=smtp_host,
+        smtp_port=smtp_port,
+    )
+    return jsonify({
+        "message": "Mail credentials saved to .env successfully",
+        "settings": updated,
+    })
+
 # =========================================================================
 # PRODUCT & SERVICE CATALOG APIS
 # =========================================================================
@@ -423,6 +517,6 @@ def api_empty_recycle_bin():
 
 if __name__ == '__main__':
     host = os.environ.get('HOST', '0.0.0.0')
-    port = int(os.environ.get('PORT', 5000))
+    port = int(os.environ.get('PORT', 5007))
     print(f"Sri Sakthi Xerox Management System running at http://127.0.0.1:{port}")
     app.run(host=host, port=port, debug=False)

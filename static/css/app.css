@@ -8,171 +8,351 @@
   --brand-800: #3730a3;
   --app-font-scale: 1;
   --font-scale: 1;
+  --app-font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --app-font-headline: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --app-letter-spacing: normal;
+  --app-word-spacing: normal;
 }
 
 /* =========================================================================
-   ROOT FONT SCALING SYSTEM
+   FONT FAMILY OPTIONS
+   ========================================================================= */
+html.font-family-default {
+  --app-font-body: 'Inter', 'Cantarell', system-ui, -apple-system, sans-serif;
+  --app-font-headline: 'Plus Jakarta Sans', 'Cantarell', system-ui, -apple-system, sans-serif;
+}
+html.font-family-lato {
+  --app-font-body: 'Lato', 'Noto Sans', 'Liberation Sans', sans-serif;
+  --app-font-headline: 'Lato', 'Noto Sans', 'Liberation Sans', sans-serif;
+}
+html.font-family-roboto {
+  --app-font-body: 'Roboto', 'DejaVu Sans', Arial, sans-serif;
+  --app-font-headline: 'Roboto', 'DejaVu Sans', Arial, sans-serif;
+}
+
+/* =========================================================================
+   TEXT SPACING OPTIONS (1 = Compact .. 7 = Wide)
+   ========================================================================= */
+html.text-spacing-1 { --app-letter-spacing: -0.025em; --app-word-spacing: -0.04em; }
+html.text-spacing-2 { --app-letter-spacing: 0em;      --app-word-spacing: normal; }
+html.text-spacing-3 { --app-letter-spacing: 0.02em;   --app-word-spacing: 0.04em; }
+html.text-spacing-4 { --app-letter-spacing: 0.045em;  --app-word-spacing: 0.09em; }
+html.text-spacing-5 { --app-letter-spacing: 0.075em;  --app-word-spacing: 0.14em; }
+html.text-spacing-6 { --app-letter-spacing: 0.105em;  --app-word-spacing: 0.20em; }
+html.text-spacing-7 { --app-letter-spacing: 0.015em;  --app-word-spacing: 0.08em; }
+
+body,
+body .font-body,
+body .font-headline,
+body p,
+body span:not(.material-symbols-outlined),
+body td,
+body th,
+body label,
+body input,
+body select,
+body button:not(.material-symbols-outlined) {
+  letter-spacing: var(--app-letter-spacing);
+  word-spacing: var(--app-word-spacing);
+}
+
+/* =========================================================================
+   ROOT FONT SCALING & 5-STEP TEXT SIZE SYSTEM
    Scales text across ledger headers, metrics, and cards
    ========================================================================= */
-html.font-scale-small,
-body.font-scale-small {
-  --app-font-scale: 0.9;
-  --font-scale: 0.9;
-  font-size: 14.4px;
-}
+/* Legacy 3-step aliases (lowest precedence among scale rules) */
+html.font-scale-small, body.font-scale-small { --app-font-scale: 0.9; --font-scale: 0.9; font-size: 14.4px; }
+html.font-scale-medium, body.font-scale-medium { --app-font-scale: 1.0; --font-scale: 1.0; font-size: 16px; }
+html.font-scale-large, body.font-scale-large { --app-font-scale: 1.12; --font-scale: 1.12; font-size: 17.92px; }
 
-html.font-scale-medium,
-body.font-scale-medium {
-  --app-font-scale: 1.0;
-  --font-scale: 1.0;
-  font-size: 16px;
-}
-
-html.font-scale-large,
-body.font-scale-large {
-  --app-font-scale: 1.12;
-  --font-scale: 1.12;
-  font-size: 17.92px;
-}
-
-/* 1. Ledger Table Headers Scaling */
 html.font-scale-small th { font-size: 10px !important; }
 html.font-scale-medium th { font-size: 11px !important; }
 html.font-scale-large th { font-size: 12.5px !important; }
 
-/* 2. Table Data Cells */
 html.font-scale-small td { font-size: 11.5px !important; }
 html.font-scale-medium td { font-size: 13px !important; }
 html.font-scale-large td { font-size: 14.5px !important; }
 
-/* 3. Metric Values Scaling */
-html.font-scale-small [id$="-val"],
-html.font-scale-small [id$="-count"] { font-size: 24px !important; }
-html.font-scale-medium [id$="-val"],
-html.font-scale-medium [id$="-count"] { font-size: 28px !important; }
-html.font-scale-large [id$="-val"],
-html.font-scale-large [id$="-count"] { font-size: 32px !important; }
+html.font-scale-small [id$="-val"], html.font-scale-small [id$="-count"] { font-size: 24px !important; }
+html.font-scale-medium [id$="-val"], html.font-scale-medium [id$="-count"] { font-size: 28px !important; }
+html.font-scale-large [id$="-val"], html.font-scale-large [id$="-count"] { font-size: 32px !important; }
 
-/* 4. Card Titles & Headings */
 html.font-scale-small h1, html.font-scale-small #header-title { font-size: 19px !important; }
 html.font-scale-large h1, html.font-scale-large #header-title { font-size: 25px !important; }
 html.font-scale-small h2 { font-size: 17px !important; }
 html.font-scale-large h2 { font-size: 22px !important; }
 html.font-scale-small h3 { font-size: 13.5px !important; }
 html.font-scale-large h3 { font-size: 16.5px !important; }
+html.font-scale-small .font-body, html.font-scale-small p, html.font-scale-small label, html.font-scale-small input, html.font-scale-small select { font-size: 11px !important; }
+html.font-scale-large .font-body, html.font-scale-large p, html.font-scale-large label, html.font-scale-large input, html.font-scale-large select { font-size: 13.5px !important; }
+
+/* 5-step precision controls (override legacy aliases cleanly) */
+html.font-scale-xs { --app-font-scale: 0.9; --font-scale: 0.9; font-size: 14.4px; }
+html.font-scale-sm { --app-font-scale: 0.95; --font-scale: 0.95; font-size: 15.2px; }
+html.font-scale-md { --app-font-scale: 1.0; --font-scale: 1.0; font-size: 16px; }
+html.font-scale-lg { --app-font-scale: 1.06; --font-scale: 1.06; font-size: 16.96px; }
+html.font-scale-xl { --app-font-scale: 1.12; --font-scale: 1.12; font-size: 17.92px; }
+
+/* 1. Ledger Table Headers Scaling */
+html.font-scale-xs th { font-size: 10px !important; }
+html.font-scale-sm th { font-size: 10.5px !important; }
+html.font-scale-md th { font-size: 11px !important; }
+html.font-scale-lg th { font-size: 11.8px !important; }
+html.font-scale-xl th { font-size: 12.5px !important; }
+
+/* 2. Table Data Cells */
+html.font-scale-xs td { font-size: 11.5px !important; }
+html.font-scale-sm td { font-size: 12.2px !important; }
+html.font-scale-md td { font-size: 13px !important; }
+html.font-scale-lg td { font-size: 13.8px !important; }
+html.font-scale-xl td { font-size: 14.5px !important; }
+
+/* 3. Metric Values Scaling */
+html.font-scale-xs [id$="-val"], html.font-scale-xs [id$="-count"] { font-size: 24px !important; }
+html.font-scale-sm [id$="-val"], html.font-scale-sm [id$="-count"] { font-size: 26px !important; }
+html.font-scale-md [id$="-val"], html.font-scale-md [id$="-count"] { font-size: 28px !important; }
+html.font-scale-lg [id$="-val"], html.font-scale-lg [id$="-count"] { font-size: 30px !important; }
+html.font-scale-xl [id$="-val"], html.font-scale-xl [id$="-count"] { font-size: 32px !important; }
+
+/* 4. Card Titles & Headings */
+html.font-scale-xs h1, html.font-scale-xs #header-title { font-size: 19px !important; }
+html.font-scale-sm h1, html.font-scale-sm #header-title { font-size: 20.5px !important; }
+html.font-scale-lg h1, html.font-scale-lg #header-title { font-size: 23.5px !important; }
+html.font-scale-xl h1, html.font-scale-xl #header-title { font-size: 25px !important; }
+
+html.font-scale-xs h2 { font-size: 17px !important; }
+html.font-scale-sm h2 { font-size: 18.5px !important; }
+html.font-scale-lg h2 { font-size: 21px !important; }
+html.font-scale-xl h2 { font-size: 22px !important; }
+
+html.font-scale-xs h3 { font-size: 13.5px !important; }
+html.font-scale-sm h3 { font-size: 14.2px !important; }
+html.font-scale-lg h3 { font-size: 15.8px !important; }
+html.font-scale-xl h3 { font-size: 16.5px !important; }
 
 /* 5. Card Body Text, Labels, Inputs */
-html.font-scale-small .font-body,
-html.font-scale-small p,
-html.font-scale-small label,
-html.font-scale-small input,
-html.font-scale-small select {
-  font-size: 11px !important;
+html.font-scale-xs .font-body, html.font-scale-xs p, html.font-scale-xs label, html.font-scale-xs input, html.font-scale-xs select { font-size: 11px !important; }
+html.font-scale-sm .font-body, html.font-scale-sm p, html.font-scale-sm label, html.font-scale-sm input, html.font-scale-sm select { font-size: 11.5px !important; }
+html.font-scale-lg .font-body, html.font-scale-lg p, html.font-scale-lg label, html.font-scale-lg input, html.font-scale-lg select { font-size: 12.8px !important; }
+html.font-scale-xl .font-body, html.font-scale-xl p, html.font-scale-xl label, html.font-scale-xl input, html.font-scale-xl select { font-size: 13.5px !important; }
+
+/* =========================================================================
+   ACCENT COLOR THEMING
+   ========================================================================= */
+html[data-accent="blue"] {
+  --brand-50: #eff6ff; --brand-100: #dbeafe; --brand-600: #2563eb; --brand-700: #0077ff; --brand-800: #1d4ed8;
 }
-html.font-scale-large .font-body,
-html.font-scale-large p,
-html.font-scale-large label,
-html.font-scale-large input,
-html.font-scale-large select {
-  font-size: 13.5px !important;
+html[data-accent="crimson"] {
+  --brand-50: #fef2f2; --brand-100: #fee2e2; --brand-600: #b91c1c; --brand-700: #991b1b; --brand-800: #7f1d1d;
+}
+html[data-accent="emerald"] {
+  --brand-50: #ecfdf5; --brand-100: #d1fae5; --brand-600: #059669; --brand-700: #047857; --brand-800: #065f46;
+}
+html[data-accent="amber"] {
+  --brand-50: #fffbeb; --brand-100: #fef3c7; --brand-600: #d97706; --brand-700: #b47d00; --brand-800: #92400e;
+}
+html[data-accent="purple"] {
+  --brand-50: #faf5ff; --brand-100: #f3e8ff; --brand-600: #9333ea; --brand-700: #8e24aa; --brand-800: #6b21a8;
+}
+html[data-accent="orange"] {
+  --brand-50: #fff7ed; --brand-100: #ffedd5; --brand-600: #ea580c; --brand-700: #e65100; --brand-800: #9a3412;
+}
+
+/* Dynamic accent propagation across active navs, primary CTAs, and active option pills */
+html[data-accent] .bg-indigo-700,
+html[data-accent] .from-indigo-600.to-indigo-700 {
+  background-color: var(--brand-700) !important;
+  background-image: none !important;
+}
+html[data-accent] .bg-indigo-700:hover,
+html[data-accent] .hover\:bg-indigo-800:hover {
+  background-color: var(--brand-800) !important;
+}
+html[data-accent] .bg-indigo-600 {
+  background-color: var(--brand-600) !important;
+}
+html[data-accent] .bg-indigo-50 {
+  background-color: var(--brand-50) !important;
+}
+html.dark[data-accent] .bg-indigo-50 {
+  background-color: color-mix(in srgb, var(--brand-700) 20%, #171717) !important;
+}
+html[data-accent] .text-indigo-700,
+html[data-accent] .text-indigo-600 {
+  color: var(--brand-700) !important;
+}
+html.dark[data-accent] .text-indigo-700,
+html.dark[data-accent] .text-indigo-600 {
+  color: color-mix(in srgb, var(--brand-600) 55%, #ffffff) !important;
+}
+html[data-accent] .border-indigo-200,
+html[data-accent] .border-indigo-100 {
+  border-color: var(--brand-100) !important;
+}
+html[data-accent] .border-indigo-600 {
+  border-color: var(--brand-700) !important;
+}
+html[data-accent] .accent-badge-bg {
+  background-color: var(--brand-700) !important;
+}
+html[data-accent] .accent-option-active {
+  border-color: var(--brand-700) !important;
+  color: var(--brand-700) !important;
+  background-color: var(--brand-50) !important;
+}
+html.dark[data-accent] .accent-option-active {
+  border-color: var(--brand-600) !important;
+  color: #f5f5f5 !important;
+  background-color: color-mix(in srgb, var(--brand-700) 22%, #171717) !important;
 }
 
 /* =========================================================================
-   DARK MODE THEME
+   HIGH CONTRAST MODE
+   ========================================================================= */
+html.high-contrast body {
+  color: #020617 !important;
+}
+html.high-contrast .border-slate-200,
+html.high-contrast .border-slate-100,
+html.high-contrast .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #94a3b8 !important;
+}
+html.high-contrast .text-slate-500,
+html.high-contrast .text-slate-600 {
+  color: #1e293b !important;
+}
+html.dark.high-contrast body {
+  color: #ffffff !important;
+}
+html.dark.high-contrast .border-slate-200,
+html.dark.high-contrast .border-slate-100,
+html.dark.high-contrast .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #525252 !important;
+}
+html.dark.high-contrast .text-slate-500,
+html.dark.high-contrast .text-slate-400 {
+  color: #d4d4d4 !important;
+}
+
+/* =========================================================================
+   DARK MODE THEME (True Neutral Grey & Black — Zero Blue Tint)
    ========================================================================= */
 html.dark {
   color-scheme: dark;
+  background-color: #0a0a0a !important;
 }
-html.dark body {
-  background-color: #0b0f19 !important;
-  color: #f1f5f9 !important;
+html.dark body,
+html.dark body.bg-slate-50 {
+  background-color: #0a0a0a !important;
+  color: #f5f5f5 !important;
 }
-html.dark aside {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
+html.dark aside,
+html.dark aside.bg-white {
+  background-color: #121212 !important;
+  border-color: #262626 !important;
 }
-html.dark header {
-  background-color: rgba(15, 23, 42, 0.95) !important;
-  border-color: #1e293b !important;
+html.dark header,
+html.dark header.bg-white\/95 {
+  background-color: rgba(18, 18, 18, 0.95) !important;
+  border-color: #262626 !important;
 }
 html.dark .bg-white {
-  background-color: #111827 !important;
-  border-color: #1f2937 !important;
+  background-color: #171717 !important;
+  border-color: #262626 !important;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/50 {
-  background-color: #161f30 !important;
-  border-color: #1f2937 !important;
+  background-color: #1f1f1f !important;
+  border-color: #2a2a2a !important;
 }
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/80 {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
+  background-color: #262626 !important;
+  border-color: #363636 !important;
+}
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/60:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #262626 !important;
+}
+html.dark .bg-gradient-to-r:not(.from-indigo-600) {
+  background-image: none !important;
+  background-color: #1c1c1c !important;
+  border-color: #2e2e2e !important;
 }
 html.dark .text-slate-900 {
-  color: #f8fafc !important;
+  color: #fafafa !important;
 }
 html.dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #f5f5f5 !important;
 }
 html.dark .text-slate-700 {
-  color: #e2e8f0 !important;
+  color: #e5e5e5 !important;
 }
 html.dark .text-slate-600 {
-  color: #cbd5e1 !important;
+  color: #d4d4d4 !important;
 }
 html.dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #a3a3a3 !important;
 }
 html.dark .text-slate-400 {
-  color: #64748b !important;
+  color: #737373 !important;
+}
+html.dark .hover\:text-slate-900:hover {
+  color: #ffffff !important;
 }
 html.dark .border-slate-200,
-html.dark .border-slate-100 {
-  border-color: #1f2937 !important;
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #2a2a2a !important;
 }
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #1f2937 !important;
+  border-color: #262626 !important;
 }
 html.dark input,
 html.dark select,
-html.dark textarea {
-  background-color: #1e293b !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
+html.dark textarea,
+html.dark input.bg-white,
+html.dark select.bg-white,
+html.dark input.bg-slate-50,
+html.dark select.bg-slate-50 {
+  background-color: #222222 !important;
+  color: #f5f5f5 !important;
+  border-color: #3a3a3a !important;
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748b !important;
+  color: #737373 !important;
 }
 html.dark .modal-backdrop {
-  background: rgba(0, 0, 0, 0.75) !important;
+  background: rgba(0, 0, 0, 0.80) !important;
 }
 html.dark .toast {
-  background: #1e293b !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
+  background: #1f1f1f !important;
+  color: #f5f5f5 !important;
+  border-color: #333333 !important;
 }
 html.dark .custom-scroll::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #121212;
 }
 html.dark .custom-scroll::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #3a3a3a;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--app-font-body) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .font-headline {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--app-font-headline) !important;
 }
 
 .font-body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--app-font-body) !important;
 }
 
 .custom-scroll::-webkit-scrollbar {
