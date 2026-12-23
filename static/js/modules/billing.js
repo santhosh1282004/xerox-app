@@ -458,55 +458,57 @@ async function viewPrintBill(billId, autoPrint = false) {
     if (!printableBox) return;
 
     printableBox.innerHTML = `
-      <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
-        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
-          <img src="/static/img/sri_sakthi_logo.png" alt="${bill.shop.name}" style="height: 82px; max-width: 92%; object-fit: contain; display: block; margin: 0 auto;">
+      <div class="receipt-preview-paper">
+        <div class="receipt-dash-border" style="text-align: center; padding-bottom: 8px; margin-bottom: 8px;">
+          <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
+            <img src="/static/img/sri_sakthi_logo.png" alt="${bill.shop.name}" style="height: 82px; max-width: 92%; object-fit: contain; display: block; margin: 0 auto;">
+          </div>
+          <div class="receipt-sub" style="font-size: 10px;">${bill.shop.address}</div>
+          <div class="receipt-sub" style="font-size: 10px;">Ph: ${bill.shop.phone} ${bill.shop.gst_number ? `| GST: ${bill.shop.gst_number}` : ''}</div>
+          <div style="font-size: 12px; font-weight: bold; margin-top: 4px; letter-spacing: 0.5px;">TAX INVOICE: ${bill.bill_number}</div>
         </div>
-        <div style="font-size: 10px; color: #333;">${bill.shop.address}</div>
-        <div style="font-size: 10px; color: #333;">Ph: ${bill.shop.phone} ${bill.shop.gst_number ? `| GST: ${bill.shop.gst_number}` : ''}</div>
-        <div style="font-size: 12px; font-weight: bold; margin-top: 4px; letter-spacing: 0.5px;">TAX INVOICE: ${bill.bill_number}</div>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
-        <span>Date: ${bill.created_at}</span>
-        <span>Ph: ${bill.customer_phone || '—'}</span>
-      </div>
-      <div style="font-size: 11px; margin-bottom: 6px; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 4px;">
-        Customer: ${bill.customer_name}
-      </div>
-      <div style="margin-bottom: 8px;">
-        <table style="width: 100%; font-size: 10px; border-collapse: collapse;">
-          <thead>
-            <tr style="border-bottom: 1px dashed #000;">
-              <th style="text-align: left; padding: 2px 0;">Item</th>
-              <th style="text-align: center; padding: 2px 0;">Qty</th>
-              <th style="text-align: right; padding: 2px 0;">Rate</th>
-              <th style="text-align: right; padding: 2px 0;">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${bill.items.map(it => `
-              <tr>
-                <td style="padding: 2px 0;">${it.product_code ? `<strong>[${it.product_code}]</strong> ` : ''}${it.item_name}</td>
-                <td style="text-align: center; padding: 2px 0;">${it.quantity}</td>
-                <td style="text-align: right; padding: 2px 0;">₹${it.rate.toFixed(2)}</td>
-                <td style="text-align: right; font-weight: bold; padding: 2px 0;">₹${it.line_total.toFixed(2)}</td>
+        <div class="receipt-sub" style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
+          <span>Date: ${bill.created_at}</span>
+          <span>Ph: ${bill.customer_phone || '—'}</span>
+        </div>
+        <div class="receipt-solid-divider" style="font-size: 11px; margin-bottom: 6px; font-weight: bold; padding-bottom: 4px;">
+          Customer: ${bill.customer_name}
+        </div>
+        <div style="margin-bottom: 8px;">
+          <table style="width: 100%; font-size: 10px; border-collapse: collapse;">
+            <thead>
+              <tr class="receipt-dash-border">
+                <th style="text-align: left; padding: 2px 0;">Item</th>
+                <th style="text-align: center; padding: 2px 0;">Qty</th>
+                <th style="text-align: right; padding: 2px 0;">Rate</th>
+                <th style="text-align: right; padding: 2px 0;">Total</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-      <div style="border-top: 1px dashed #000; padding-top: 6px; font-size: 11px;">
-        <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span><span>₹${bill.subtotal.toFixed(2)}</span></div>
-        ${bill.discount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount:</span><span>-₹${bill.discount.toFixed(2)}</span></div>` : ''}
-        ${bill.extra_charges > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Extra / GST:</span><span>+₹${bill.extra_charges.toFixed(2)}</span></div>` : ''}
-        <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; border-top: 1px solid #000; padding-top: 4px; margin-top: 4px;">
-          <span>Grand Total:</span>
-          <span>₹${bill.total.toFixed(2)}</span>
+            </thead>
+            <tbody>
+              ${bill.items.map(it => `
+                <tr>
+                  <td style="padding: 2px 0;">${it.product_code ? `<strong>[${it.product_code}]</strong> ` : ''}${it.item_name}</td>
+                  <td style="text-align: center; padding: 2px 0;">${it.quantity}</td>
+                  <td style="text-align: right; padding: 2px 0;">₹${it.rate.toFixed(2)}</td>
+                  <td style="text-align: right; font-weight: bold; padding: 2px 0;">₹${it.line_total.toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
         </div>
-      </div>
-      <div style="text-align: center; margin-top: 12px; font-size: 9px; border-top: 1px dashed #ccc; padding-top: 6px;">
-        <div>Status: PAID (${bill.payment_method.toUpperCase()})</div>
-        <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing Sri Sakthi Xerox! Please visit again.</div>
+        <div class="receipt-top-dash" style="padding-top: 6px; font-size: 11px;">
+          <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span><span>₹${bill.subtotal.toFixed(2)}</span></div>
+          ${bill.discount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount:</span><span>-₹${bill.discount.toFixed(2)}</span></div>` : ''}
+          ${bill.extra_charges > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Extra / GST:</span><span>+₹${bill.extra_charges.toFixed(2)}</span></div>` : ''}
+          <div class="receipt-solid-top" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; padding-top: 4px; margin-top: 4px;">
+            <span>Grand Total:</span>
+            <span>₹${bill.total.toFixed(2)}</span>
+          </div>
+        </div>
+        <div class="receipt-soft-top-dash receipt-sub" style="text-align: center; margin-top: 12px; font-size: 9px; padding-top: 6px;">
+          <div>Status: PAID (${bill.payment_method.toUpperCase()})</div>
+          <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing Sri Sakthi Xerox! Please visit again.</div>
+        </div>
       </div>
     `;
 

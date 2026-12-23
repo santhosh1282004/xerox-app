@@ -93,7 +93,8 @@ async function loadAnalysisData() {
       }
     }
 
-    // Sync trajectory dropdown & store raw trajectory
+    // Sync trajectory dropdown & store latest analysis payload for live theme switching
+    state.analysis.lastData = data;
     state.analysis.rawTrajectory = data.trajectory;
     const trajModeSelect = document.getElementById('trajectory-mode-select');
     if (trajModeSelect) trajModeSelect.value = state.analysis.trajectoryMode;
@@ -125,22 +126,21 @@ async function loadAnalysisData() {
   }
 }
 
+function _syncVelocityButtons(period) {
+  ['daily', 'weekly', 'monthly'].forEach(p => {
+    const btn = document.getElementById(`vel-period-${p}`);
+    if (!btn) return;
+    btn.className = p === period
+      ? 'vel-period-btn vel-period-active px-3 py-1 rounded-lg transition-all cursor-pointer'
+      : 'vel-period-btn px-3 py-1 rounded-lg transition-all text-slate-600 hover:text-slate-900 font-medium cursor-pointer';
+  });
+}
+
 // --- Operational Velocity Period Controls (Daily, Weekly, Monthly) ---
 function setVelocityPeriod(period) {
   if (!['daily', 'weekly', 'monthly'].includes(period)) return;
   state.analysis.velocityPeriod = period;
-
-  // Update button active styling
-  ['daily', 'weekly', 'monthly'].forEach(p => {
-    const btn = document.getElementById(`vel-period-${p}`);
-    if (btn) {
-      if (p === period) {
-        btn.className = 'vel-period-btn px-3 py-1 rounded-lg transition-all text-white bg-slate-900 shadow-xs font-semibold cursor-pointer';
-      } else {
-        btn.className = 'vel-period-btn px-3 py-1 rounded-lg transition-all text-slate-600 hover:text-slate-900 font-medium cursor-pointer';
-      }
-    }
-  });
+  _syncVelocityButtons(period);
 
   if (state.analysis.rawVelocity) {
     updateVelocityUI(state.analysis.rawVelocity);
@@ -153,17 +153,7 @@ function updateVelocityUI(velocityData) {
   state.analysis.rawVelocity = velocityData;
   const period = state.analysis.velocityPeriod || 'daily';
 
-  // Ensure button styling matches current active period
-  ['daily', 'weekly', 'monthly'].forEach(p => {
-    const btn = document.getElementById(`vel-period-${p}`);
-    if (btn) {
-      if (p === period) {
-        btn.className = 'vel-period-btn px-3 py-1 rounded-lg transition-all text-white bg-slate-900 shadow-xs font-semibold cursor-pointer';
-      } else {
-        btn.className = 'vel-period-btn px-3 py-1 rounded-lg transition-all text-slate-600 hover:text-slate-900 font-medium cursor-pointer';
-      }
-    }
-  });
+  _syncVelocityButtons(period);
 
   // Extract metrics for the selected period
   const currentMetrics = (velocityData[period]) ? velocityData[period] : velocityData;
@@ -337,8 +327,11 @@ function renderHeatmap(heatmapData, targetYear) {
   const monthsContainer = document.getElementById('analysis-heatmap-months');
   if (monthsContainer) monthsContainer.innerHTML = '';
 
-  // Clean GitHub-style light mode green palette for white theme
-  const greenColors = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
+  // Theme-aware GitHub-style emerald heatmap palette (neutral dark charcoal empty cells in Dark Mode)
+  const isDark = document.documentElement.classList.contains('dark');
+  const greenColors = isDark
+    ? ['#222222', '#14532d', '#166534', '#22c55e', '#4ade80']
+    : ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
   const yr = parseInt(targetYear || state.analysis.spoolYear || '2026', 10);
 
   // Find start Sunday (day 0) on or before Jan 1 of targetYear
@@ -419,8 +412,11 @@ function renderHeatmap(heatmapData, targetYear) {
       else if (jobsCount > 3) colorIdx = 2;
       else if (jobsCount > 0) colorIdx = 1;
 
+      const zeroBorderClass = colorIdx === 0
+        ? (isDark ? 'border border-neutral-800' : 'border border-slate-200/70')
+        : '';
       const cell = document.createElement('div');
-      cell.className = `w-full aspect-square rounded-[2px] sm:rounded-[3px] ${colorIdx === 0 ? 'border border-slate-200/70' : ''} transition-transform duration-150 hover:scale-125 cursor-pointer relative hover:z-10 shadow-2xs`;
+      cell.className = `w-full aspect-square rounded-[2px] sm:rounded-[3px] ${zeroBorderClass} transition-transform duration-150 hover:scale-125 cursor-pointer relative hover:z-10 shadow-2xs`;
       cell.style.backgroundColor = greenColors[colorIdx];
       cell.title = `${dateStr}: ${jobsCount} ${jobsCount === 1 ? 'activity' : 'activities'} recorded${
         amount > 0 ? ' (₹' + amount.toLocaleString('en-IN') + ')' : ''

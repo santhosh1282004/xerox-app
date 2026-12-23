@@ -230,17 +230,17 @@ function renderTrajectoryChart(trajectory) {
 
       gridLinesSvg += `
         <line x1="${leftPad}" x2="${W - rightPad}" y1="${y}" y2="${y}"
-              stroke="${isZero ? '#94a3b8' : '#f1f5f9'}"
+              stroke="${isZero ? 'var(--chart-zero-line)' : 'var(--chart-grid)'}"
               stroke-width="${isZero ? '1.5' : '1'}"
               stroke-dasharray="${isZero ? '0' : '3 3'}"></line>
-        <text x="${leftPad - 8}" y="${y + 3.5}" text-anchor="end" class="text-[10px] font-mono select-none" fill="${isZero ? '#334155' : isNegative ? '#ef4444' : '#64748b'}">${labelText}</text>
+        <text x="${leftPad - 8}" y="${y + 3.5}" text-anchor="end" class="text-[10px] font-mono select-none" fill="${isZero ? 'var(--chart-axis-strong)' : isNegative ? '#ef4444' : 'var(--chart-axis-text)'}">${labelText}</text>
       `;
 
       // If dual axis, add count scale on right
       if (isDualAxis) {
         const countVal = Math.round(frac * maxCount);
         gridLinesSvg += `
-          <text x="${W - rightPad + 8}" y="${y + 3.5}" text-anchor="start" class="text-[9.5px] font-mono select-none" fill="#64748b">${countVal}</text>
+          <text x="${W - rightPad + 8}" y="${y + 3.5}" text-anchor="start" class="text-[9.5px] font-mono select-none" fill="var(--chart-axis-text)">${countVal}</text>
         `;
       }
     }
@@ -252,8 +252,8 @@ function renderTrajectoryChart(trajectory) {
       const val = Math.round(frac * maxCount);
       const y = Math.round(bottomPad - frac * chartH);
       gridLinesSvg += `
-        <line x1="${leftPad}" x2="${W - rightPad}" y1="${y}" y2="${y}" stroke="${i === 0 ? '#94a3b8' : '#f1f5f9'}" stroke-dasharray="${i === 0 ? '0' : '3 3'}" stroke-width="${i === 0 ? '1.5' : '1'}"></line>
-        <text x="${leftPad - 8}" y="${y + 3.5}" text-anchor="end" class="text-[10px] font-mono select-none" fill="#64748b">${val}</text>
+        <line x1="${leftPad}" x2="${W - rightPad}" y1="${y}" y2="${y}" stroke="${i === 0 ? 'var(--chart-zero-line)' : 'var(--chart-grid)'}" stroke-dasharray="${i === 0 ? '0' : '3 3'}" stroke-width="${i === 0 ? '1.5' : '1'}"></line>
+        <text x="${leftPad - 8}" y="${y + 3.5}" text-anchor="end" class="text-[10px] font-mono select-none" fill="var(--chart-axis-text)">${val}</text>
       `;
     }
   }
@@ -285,7 +285,7 @@ function renderTrajectoryChart(trajectory) {
 
       // Vertical tick mark & clean bold label
       xLabelsSvg += `
-        <line x1="${x}" x2="${x}" y1="${bottomPad}" y2="${bottomPad + 4}" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <line x1="${x}" x2="${x}" y1="${bottomPad}" y2="${bottomPad + 4}" stroke="var(--chart-tick)" stroke-width="1.5"></line>
         <text x="${x}" y="${bottomPad + 18}" text-anchor="middle" class="text-[12px] font-headline font-bold select-none fill-slate-800 tracking-tight">${mainLabel}</text>
       `;
 
@@ -314,10 +314,10 @@ function renderTrajectoryChart(trajectory) {
     areasSvg += `<path d="${areaPath}" fill="url(#chartGrad_${m})" class="transition-opacity duration-300"></path>`;
     linesSvg += `<path d="${splinePath}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-all duration-300"></path>`;
 
-    // Dots on data points with pure white borders
+    // Dots on data points with theme-aware ring borders
     pts.forEach((pt, idx) => {
       dotsSvg += `
-        <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${cfg.color}" stroke="#ffffff" stroke-width="2.2"
+        <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${cfg.color}" stroke="var(--chart-dot-stroke)" stroke-width="2.2"
                 class="chart-data-dot cursor-pointer transition-transform hover:scale-150"
                 data-metric="${m}" data-idx="${idx}">
           <title>${cfg.label} (${pt.label}): ${cfg.format(pt.val)}</title>
@@ -334,7 +334,7 @@ function renderTrajectoryChart(trajectory) {
     <g class="chart-lines">${linesSvg}</g>
     <g class="chart-dots">${dotsSvg}</g>
     <g id="chart-crosshair-group" class="pointer-events-none hidden">
-      <line id="chart-crosshair-line" x1="0" x2="0" y1="${topPad}" y2="${bottomPad}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="3 3"></line>
+      <line id="chart-crosshair-line" x1="0" x2="0" y1="${topPad}" y2="${bottomPad}" stroke="var(--chart-tick)" stroke-width="1.5" stroke-dasharray="3 3"></line>
     </g>
   `;
 
@@ -546,9 +546,22 @@ function buildSoftTangentLeaderPath(attachX, attachY, midAngle, shelfX, targetY,
   return `M ${p0x.toFixed(1)} ${p0y.toFixed(1)} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${shelfX} ${targetY} L ${endX} ${targetY}`;
 }
 
+function _calloutAmountColor(hex) {
+  if (!document.documentElement.classList.contains('dark')) return hex;
+  const darkLiftMap = {
+    '#4338CA': '#818cf8',
+    '#475569': '#a3a3a3',
+    '#2563EB': '#60a5fa',
+    '#DC2626': '#f87171',
+    '#7C3AED': '#a78bfa',
+    '#6366F1': '#818cf8',
+  };
+  return darkLiftMap[(hex || '').toUpperCase()] || hex;
+}
+
 /**
  * Renders an elegant Callout Donut Chart matching the reference design:
- * - Center dark badge (#0f172a) with bold white total amount and category subtitle
+ * - Center dark badge using neutral obsidian/slate surface variables
  * - Donut ring with vibrant colored slices
  * - Exploded / popped-out primary slice with soft drop shadow
  * - Soft tangent bezier leader lines connecting slices to bold colored amounts and clean labels
@@ -565,7 +578,7 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
   const defs = `
     <defs>
       <filter id="${filterId}" x="-40%" y="-40%" width="180%" height="180%">
-        <feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.32" />
+        <feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000000" flood-opacity="0.34" />
       </filter>
     </defs>
   `;
@@ -575,10 +588,10 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
 
   if (activeItems.length === 0 || totalValue <= 0) {
     svgEl.innerHTML = defs + `
-      <circle cx="${cx}" cy="${cy}" r="88" stroke="#f1f5f9" stroke-width="36" fill="none" />
-      <circle cx="${cx}" cy="${cy}" r="62" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+      <circle cx="${cx}" cy="${cy}" r="88" stroke="var(--chart-donut-empty)" stroke-width="36" fill="none" />
+      <circle cx="${cx}" cy="${cy}" r="62" fill="var(--chart-center-bg)" stroke="var(--chart-center-border)" stroke-width="1.5" />
       <text x="${cx}" y="166" text-anchor="middle" fill="#ffffff" font-size="22px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">₹0</text>
-      <text x="${cx}" y="182" text-anchor="middle" fill="#94a3b8" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${emptyLabel || 'NO DATA'}</text>
+      <text x="${cx}" y="182" text-anchor="middle" fill="#a3a3a3" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${emptyLabel || 'NO DATA'}</text>
     `;
     return;
   }
@@ -589,6 +602,7 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
     const it = activeItems[0];
     const pathD = describeDonutArc(cx, cy, rIn, rOut, 0, 2 * Math.PI);
     const amtStr = formatCalloutAmount(it.amount);
+    const txtColor = _calloutAmountColor(it.color);
     const targetY = cy;
     const endX = 560;
     const shelfX = 430;
@@ -597,13 +611,13 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
     const pathLeader = buildSoftTangentLeaderPath(attachX, attachY, 0, shelfX, targetY, endX, true);
     svgEl.innerHTML = defs + `
       <path d="${pathD}" fill="${it.color}" />
-      <path d="${pathLeader}" stroke="${it.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-      <circle cx="${attachX}" cy="${attachY}" r="2.5" fill="${it.color}" />
-      <text x="${endX}" y="${targetY - 5}" text-anchor="end" fill="${it.color}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-      <text x="${endX}" y="${targetY + 15}" text-anchor="end" fill="#334155" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="#64748b" font-weight="500">(100%)</tspan></text>
-      <circle cx="${cx}" cy="${cy}" r="62" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+      <path d="${pathLeader}" stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+      <circle cx="${attachX}" cy="${attachY}" r="2.5" fill="${txtColor}" />
+      <text x="${endX}" y="${targetY - 5}" text-anchor="end" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
+      <text x="${endX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(100%)</tspan></text>
+      <circle cx="${cx}" cy="${cy}" r="62" fill="var(--chart-center-bg)" stroke="var(--chart-center-border)" stroke-width="1.5" />
       <text x="${cx}" y="166" text-anchor="middle" fill="#ffffff" font-size="22px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${formatCalloutCenter(totalValue)}</text>
-      <text x="${cx}" y="182" text-anchor="middle" fill="#94a3b8" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${centerTitle}</text>
+      <text x="${cx}" y="182" text-anchor="middle" fill="#a3a3a3" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${centerTitle}</text>
     `;
     return;
   }
@@ -710,15 +724,16 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
     const amtStr = formatCalloutAmount(it.amount);
     const pctStr = (Math.round((it.amount / sum) * 1000) / 10).toFixed(1).replace(/\.0$/, '');
     const pathD = buildSoftTangentLeaderPath(it.attachX, it.attachY, it.mid, leftShelfX, targetY, leftEndX, false);
+    const txtColor = _calloutAmountColor(it.color);
 
     calloutsHtml += `
       <g class="cursor-pointer group">
         <title>${it.name}: ₹${Math.round(it.amount).toLocaleString('en-IN')} (${pctStr}%)</title>
         <path d="${pathD}"
-              stroke="${it.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
-        <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${it.color}" />
-        <text x="${leftEndX}" y="${targetY - 5}" text-anchor="start" fill="${it.color}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-        <text x="${leftEndX}" y="${targetY + 15}" text-anchor="start" fill="#334155" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="#64748b" font-weight="500">(${pctStr}%)</tspan></text>
+              stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
+        <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${txtColor}" />
+        <text x="${leftEndX}" y="${targetY - 5}" text-anchor="start" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
+        <text x="${leftEndX}" y="${targetY + 15}" text-anchor="start" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
       </g>
     `;
   });
@@ -731,26 +746,27 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
     const amtStr = formatCalloutAmount(it.amount);
     const pctStr = (Math.round((it.amount / sum) * 1000) / 10).toFixed(1).replace(/\.0$/, '');
     const pathD = buildSoftTangentLeaderPath(it.attachX, it.attachY, it.mid, rightShelfX, targetY, rightEndX, true);
+    const txtColor = _calloutAmountColor(it.color);
 
     calloutsHtml += `
       <g class="cursor-pointer group">
         <title>${it.name}: ₹${Math.round(it.amount).toLocaleString('en-IN')} (${pctStr}%)</title>
         <path d="${pathD}"
-              stroke="${it.color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
-        <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${it.color}" />
-        <text x="${rightEndX}" y="${targetY - 5}" text-anchor="end" fill="${it.color}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-        <text x="${rightEndX}" y="${targetY + 15}" text-anchor="end" fill="#334155" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="#64748b" font-weight="500">(${pctStr}%)</tspan></text>
+              stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
+        <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${txtColor}" />
+        <text x="${rightEndX}" y="${targetY - 5}" text-anchor="end" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
+        <text x="${rightEndX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
       </g>
     `;
   });
 
-  // Center Dark Navy Badge
+  // Center Theme Badge
   const centerAmtStr = formatCalloutCenter(totalValue);
   const centerFontSize = centerAmtStr.length > 8 ? '18px' : '22px';
   const centerBadgeHtml = `
-    <circle cx="${cx}" cy="${cy}" r="62" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+    <circle cx="${cx}" cy="${cy}" r="62" fill="var(--chart-center-bg)" stroke="var(--chart-center-border)" stroke-width="1.5" />
     <text x="${cx}" y="166" text-anchor="middle" fill="#ffffff" font-size="${centerFontSize}" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${centerAmtStr}</text>
-    <text x="${cx}" y="182" text-anchor="middle" fill="#94a3b8" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${centerTitle}</text>
+    <text x="${cx}" y="182" text-anchor="middle" fill="#a3a3a3" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${centerTitle}</text>
   `;
 
   svgEl.innerHTML = defs + slicesHtml + calloutsHtml + centerBadgeHtml;

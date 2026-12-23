@@ -28,6 +28,26 @@ function setTheme(theme) {
   updateFontFamilyUI();
   updateFontScaleUI();
   updateTextSpacingUI();
+
+  // Re-render SVG charts and heatmap cells so palette switches immediately without reload
+  if (typeof state !== 'undefined' && state.analysis) {
+    if (state.analysis.rawTrajectory && typeof renderTrajectoryChart === 'function') {
+      renderTrajectoryChart(state.analysis.rawTrajectory);
+    }
+    if (state.analysis.lastData) {
+      if (typeof renderDonutChart === 'function') {
+        const d = state.analysis.lastData;
+        renderDonutChart(d.stream_yield || {}, d.kpis ? d.kpis.total_revenue : 0, d.kpis ? d.kpis.total_people : 0);
+      }
+      if (typeof renderSpendingCharts === 'function') {
+        const d = state.analysis.lastData;
+        renderSpendingCharts(d.spending_breakdown || [], d.spending_summary || {}, d.kpis ? d.kpis.total_spend : 0);
+      }
+    }
+    if (state.analysis.spoolData && typeof renderHeatmap === 'function') {
+      renderHeatmap(state.analysis.spoolData.heatmap_data, state.analysis.spoolData.year);
+    }
+  }
 }
 
 function toggleTheme() {
