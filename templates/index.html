@@ -20,6 +20,8 @@
 
 {% include 'pages/products.html' %}
 
+{% include 'pages/customers.html' %}
+
 {% include 'pages/settings.html' %}
 
 {% include 'pages/admin.html' %}
@@ -53,6 +55,8 @@
 
 {% include 'modals/recycle_detail_modal.html' %}
 
+{% include 'modals/customer_modal.html' %}
+
 {% include 'modals/confirm_modal.html' %}
 
   <!-- Toast Notification Container -->
@@ -70,6 +74,7 @@
   <script src="{{ url_for('static', filename='js/modules/spending.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/analysis.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/products.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/customers.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/settings.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/recycle_bin.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>

@@ -205,7 +205,12 @@
             <table class="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-headline font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-3 px-4">ID</th>
+                  <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleSpendingSort('id')" title="Click to toggle ID sorting">
+                    <div class="inline-flex items-center gap-1">
+                      <span>ID</span>
+                      <span id="col-sort-spend-id" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
+                    </div>
+                  </th>
                   <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleSpendingSort('time')" title="Click to toggle Time sorting (Newest / Oldest)">
                     <div class="inline-flex items-center gap-1">
                       <span>Date &amp; Time</span>

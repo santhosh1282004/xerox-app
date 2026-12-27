@@ -54,6 +54,21 @@
           <input type="text" id="inc-form-desc" placeholder="Service / Item description (e.g. 50 A4 Xerox B&W)" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
         </div>
 
+        <!-- Row 2b: Optional Customer Details (fill any 1 to link/save customer) -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-headline font-semibold text-slate-700 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px] text-purple-600">person</span>
+              <span>Customer (Optional — fill any one)</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="inc-form-cust-name" maxlength="100" placeholder="Customer name" class="w-full h-8 px-2.5 text-[12px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
+            <input type="text" id="inc-form-cust-phone" maxlength="30" placeholder="Mobile number" class="w-full h-8 px-2.5 text-[12px] font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
+            <input type="email" id="inc-form-cust-email" maxlength="120" placeholder="Email ID" class="w-full h-8 px-2.5 text-[12px] bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
+          </div>
+        </div>
+
         <!-- Row 3: Amount & Discount -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

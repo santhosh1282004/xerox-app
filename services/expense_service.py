@@ -79,11 +79,12 @@ def list_expenses(
 
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
-        order_clause = (
-            f"ORDER BY e.amount_paise {direction}, e.id {direction}"
-            if sort_by == 'amount'
-            else f"ORDER BY e.expense_date {direction}, e.id {direction}"
-        )
+        if sort_by == 'amount':
+            order_clause = f"ORDER BY e.amount_paise {direction}, e.id {direction}"
+        elif sort_by == 'id':
+            order_clause = f"ORDER BY e.exp_number {direction}, e.id {direction}"
+        else:
+            order_clause = f"ORDER BY e.expense_date {direction}, e.id {direction}"
 
         join_sql = "FROM expense e LEFT JOIN expense_types et ON e.expense_type_id = et.id"
         rows, total_records, safe_page, _, total_pages = paginated_fetch(

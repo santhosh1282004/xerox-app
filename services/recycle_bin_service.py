@@ -178,11 +178,31 @@ def list_recycle_records(
     payment_methods=None,
     categories=None,
     payment_status=None,
+    sort_by='deleted_at',
+    sort_order='desc',
     page: int = 1,
     per_page: int = 10,
 ):
-    """List deleted records from income_recycle_bin or expense_recycle_bin with full filters and pagination."""
+    """List deleted records from income_recycle_bin or expense_recycle_bin with full filters, sorting, and pagination."""
     is_expense = record_type == 'expense'
+    direction = 'ASC' if str(sort_order or 'desc').lower() == 'asc' else 'DESC'
+    exp_sort_map = {
+        'deletion_id': f"deletion_id {direction}, id {direction}",
+        'deleted_at': f"deleted_at {direction}, id {direction}",
+        'code': f"exp_number {direction}, id {direction}",
+        'amount': f"amount_paise {direction}, id {direction}",
+        'auto_delete': f"deleted_at {direction}, id {direction}",
+    }
+    inc_sort_map = {
+        'deletion_id': f"ir.deletion_id {direction}, ir.id {direction}",
+        'deleted_at': f"ir.deleted_at {direction}, ir.id {direction}",
+        'code': f"ir.tx_number {direction}, ir.id {direction}",
+        'amount': f"ir.amount_paise {direction}, ir.id {direction}",
+        'auto_delete': f"ir.deleted_at {direction}, ir.id {direction}",
+    }
+    sort_key = str(sort_by or 'deleted_at').lower()
+    exp_order_sql = "ORDER BY " + exp_sort_map.get(sort_key, exp_sort_map['deleted_at'])
+    inc_order_sql = "ORDER BY " + inc_sort_map.get(sort_key, inc_sort_map['deleted_at'])
     min_paise = None
     max_paise = None
     if min_amt is not None and str(min_amt).strip() != '':
@@ -236,7 +256,7 @@ def list_recycle_records(
                 select_sql="SELECT * FROM expense_recycle_bin",
                 where_clause=where_clause,
                 params=params,
-                order_clause="ORDER BY id DESC",
+                order_clause=exp_order_sql,
                 page=page,
                 per_page=per_page,
             )
@@ -297,7 +317,7 @@ def list_recycle_records(
                 select_sql=f"SELECT ir.*, c.name AS customer_name, c.phone AS customer_phone {join_sql}",
                 where_clause=where_clause,
                 params=params,
-                order_clause="ORDER BY ir.id DESC",
+                order_clause=inc_order_sql,
                 page=page,
                 per_page=per_page,
             )

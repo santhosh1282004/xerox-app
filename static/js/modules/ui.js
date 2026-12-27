@@ -225,9 +225,16 @@ function toggleLedgerSort({ sliceState, by, syncFn, loadFn }) {
   syncFn();
   sliceState.page = 1;
   loadFn();
-  const label = by === 'time'
-    ? (newOrder === 'desc' ? 'Newest to Oldest' : 'Oldest to Newest')
-    : (newOrder === 'desc' ? 'Highest to Lowest' : 'Lowest to Highest');
+  let label;
+  if (by === 'time') {
+    label = newOrder === 'desc' ? 'Newest to Oldest' : 'Oldest to Newest';
+  } else if (by === 'id') {
+    label = newOrder === 'desc' ? 'ID: High to Low' : 'ID: Low to High';
+  } else if (by === 'bill') {
+    label = newOrder === 'desc' ? 'Bill #: High to Low' : 'Bill #: Low to High';
+  } else {
+    label = newOrder === 'desc' ? 'Highest to Lowest' : 'Lowest to Highest';
+  }
   showToast(`Sorted by ${label}`);
 }
 

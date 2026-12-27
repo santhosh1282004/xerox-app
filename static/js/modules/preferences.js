@@ -22,12 +22,27 @@ function _applyThemeClass(mode) {
 
 function _persistUiSettings(patch) {
   try {
-    fetch('/api/settings/ui', {
+    return fetch('/api/settings/ui', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
-    }).catch(() => {});
-  } catch (e) {}
+      keepalive: true,
+    })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .catch(err => {
+        console.error('Failed to save UI settings to DB:', err);
+        if (typeof showToast === 'function') {
+          showToast('Could not save setting to database', 'error');
+        }
+      });
+  } catch (e) {
+    if (typeof showToast === 'function') {
+      showToast('Could not save setting to database', 'error');
+    }
+  }
 }
 
 async function loadUiSettingsFromServer() {
@@ -494,7 +509,10 @@ function applyLanguage(lang) {
 function updateLanguageUI() {
   const lang = localStorage.getItem('app_language') || 'en';
   const select = document.getElementById('setting-language-select');
-  if (select) select.value = lang;
+  if (select) {
+    select.value = lang;
+    if (typeof refreshCustomSelect === 'function') refreshCustomSelect(select);
+  }
   applyLanguage(lang);
 }
 

@@ -196,7 +196,7 @@ function calcIncomeFormTotal() {
 }
 
 function _setIncomeFieldsLocked(locked, billNumber = '') {
-  ['inc-form-date', 'inc-form-type', 'inc-form-desc', 'inc-form-rate', 'inc-form-disc'].forEach(id => {
+  ['inc-form-date', 'inc-form-type', 'inc-form-desc', 'inc-form-cust-name', 'inc-form-cust-phone', 'inc-form-cust-email', 'inc-form-rate', 'inc-form-disc'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.disabled = !!locked;
@@ -266,6 +266,12 @@ function openAddIncome() {
   if (statusEl) statusEl.value = 'Paid';
   const descEl = document.getElementById('inc-form-desc');
   if (descEl) descEl.value = '';
+  const cnEl = document.getElementById('inc-form-cust-name');
+  if (cnEl) cnEl.value = '';
+  const cpEl = document.getElementById('inc-form-cust-phone');
+  if (cpEl) cpEl.value = '';
+  const ceEl = document.getElementById('inc-form-cust-email');
+  if (ceEl) ceEl.value = '';
 
   calcIncomeFormTotal();
 
@@ -319,6 +325,13 @@ async function openEditIncome(id) {
 
     const descEl = document.getElementById('inc-form-desc');
     if (descEl) descEl.value = item.description || '';
+
+    const cnEl = document.getElementById('inc-form-cust-name');
+    if (cnEl) cnEl.value = (item.customer_name && item.customer_name !== 'Walk-in Customer' && item.customer_name !== 'Counter Walk-in') ? item.customer_name : '';
+    const cpEl = document.getElementById('inc-form-cust-phone');
+    if (cpEl) cpEl.value = item.customer_phone || '';
+    const ceEl = document.getElementById('inc-form-cust-email');
+    if (ceEl) ceEl.value = item.customer_email || '';
 
     const rateEl = document.getElementById('inc-form-rate');
     const discountVal = typeof item.discount === 'number' ? item.discount : 0;
@@ -421,6 +434,9 @@ async function handleIncomeFormSubmit(e) {
     income_type_name: category,
     category: category,
     description: description,
+    customer_name: document.getElementById('inc-form-cust-name')?.value.trim() || '',
+    customer_phone: document.getElementById('inc-form-cust-phone')?.value.trim() || '',
+    customer_email: document.getElementById('inc-form-cust-email')?.value.trim() || '',
     discount: discount,
     amount: netAmount,
     payment_method: paymentMethod,
@@ -588,7 +604,7 @@ function toggleIncomeSort(by) {
 
 function syncIncomeSortUI() {
   syncSortColumnIcons(
-    { time: 'col-sort-inc-time', amount: 'col-sort-inc-amt' },
+    { id: 'col-sort-inc-id', time: 'col-sort-inc-time', bill: 'col-sort-inc-bill', amount: 'col-sort-inc-amt' },
     state.income.sortBy || 'time',
     state.income.sortOrder || 'desc'
   );

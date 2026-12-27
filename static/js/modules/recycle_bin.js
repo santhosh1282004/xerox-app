@@ -176,29 +176,36 @@ async function loadRecycleBinRecords() {
   const countLabel = document.getElementById('recycle-table-count-label');
   const headRow = document.getElementById('recycle-table-head-row');
 
-  // Configure appropriate table headers for the active tab
+  // Configure sortable table headers for the active tab
   if (headRow) {
-    if (state.recycle.category === 'income') {
-      headRow.innerHTML = `
-        <th class="py-3 px-4 whitespace-nowrap">Deleted ID</th>
-        <th class="py-3 px-4 whitespace-nowrap">Deleted At</th>
-        <th class="py-3 px-4 whitespace-nowrap">Tx Code</th>
-        <th class="py-3 px-4 whitespace-nowrap">Category</th>
-        <th class="py-3 px-4 text-right whitespace-nowrap">Amount (₹)</th>
-        <th class="py-3 px-4 whitespace-nowrap">Auto-Delete</th>
-        <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
-      `;
-    } else {
-      headRow.innerHTML = `
-        <th class="py-3 px-4 whitespace-nowrap">Deleted ID</th>
-        <th class="py-3 px-4 whitespace-nowrap">Deleted At</th>
-        <th class="py-3 px-4 whitespace-nowrap">Expense Code</th>
-        <th class="py-3 px-4 whitespace-nowrap">Category</th>
-        <th class="py-3 px-4 text-right whitespace-nowrap">Amount (₹)</th>
-        <th class="py-3 px-4 whitespace-nowrap">Auto-Delete</th>
-        <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
-      `;
-    }
+    const _sortIcon = (col) => {
+      const activeBy = state.recycle.sortBy || 'deleted_at';
+      const activeOrd = state.recycle.sortOrder || 'desc';
+      if (col === activeBy) {
+        return `<span class="material-symbols-outlined text-[14px] text-indigo-600">${activeOrd === 'desc' ? 'arrow_downward' : 'arrow_upward'}</span>`;
+      }
+      return `<span class="material-symbols-outlined text-[14px] text-slate-300">unfold_more</span>`;
+    };
+    const codeLabel = state.recycle.category === 'income' ? 'Tx Code' : 'Expense Code';
+    headRow.innerHTML = `
+      <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleRecycleSort('deletion_id')" title="Click to sort by Deleted ID">
+        <div class="inline-flex items-center gap-0.5"><span>Deleted ID</span>${_sortIcon('deletion_id')}</div>
+      </th>
+      <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleRecycleSort('deleted_at')" title="Click to sort by Deleted At">
+        <div class="inline-flex items-center gap-0.5"><span>Deleted At</span>${_sortIcon('deleted_at')}</div>
+      </th>
+      <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleRecycleSort('code')" title="Click to sort by ${codeLabel}">
+        <div class="inline-flex items-center gap-0.5"><span>${codeLabel}</span>${_sortIcon('code')}</div>
+      </th>
+      <th class="py-3 px-4 whitespace-nowrap">Category</th>
+      <th class="py-3 px-4 text-right whitespace-nowrap cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleRecycleSort('amount')" title="Click to sort by Amount">
+        <div class="inline-flex items-center justify-end gap-0.5 w-full"><span>Amount (₹)</span>${_sortIcon('amount')}</div>
+      </th>
+      <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleRecycleSort('auto_delete')" title="Click to sort by Auto-Delete date">
+        <div class="inline-flex items-center gap-0.5"><span>Auto-Delete</span>${_sortIcon('auto_delete')}</div>
+      </th>
+      <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+    `;
   }
 
   try {
@@ -214,6 +221,8 @@ async function loadRecycleBinRecords() {
       payment_methods: (payMethods.length > 0 && payMethods.length < allPayCbs) ? payMethods.join(',') : '',
       categories: (state.recycle.categories || []).join(','),
       payment_status: state.recycle.category === 'income' ? (state.recycle.paymentStatus || '') : '',
+      sort_by: state.recycle.sortBy || 'deleted_at',
+      sort_order: state.recycle.sortOrder || 'desc',
       page: state.recycle.page,
       per_page: state.recycle.perPage
     });
@@ -363,6 +372,17 @@ function applyRecycleSearch() {
   applyRecycleFilters();
 }
 
+function toggleRecycleSort(col) {
+  if (state.recycle.sortBy === col) {
+    state.recycle.sortOrder = state.recycle.sortOrder === 'desc' ? 'asc' : 'desc';
+  } else {
+    state.recycle.sortBy = col;
+    state.recycle.sortOrder = col === 'code' ? 'asc' : 'desc';
+  }
+  state.recycle.page = 1;
+  loadRecycleBinRecords();
+}
+
 function resetRecycleFilters() {
   state.recycle.search = '';
   state.recycle.startDate = '';
@@ -372,6 +392,8 @@ function resetRecycleFilters() {
   state.recycle.paymentMethods = ['Cash', 'UPI', 'Card', 'Bank IMPS'];
   state.recycle.paymentStatus = '';
   state.recycle.categories = [];
+  state.recycle.sortBy = 'deleted_at';
+  state.recycle.sortOrder = 'desc';
   state.recycle.page = 1;
   state.recycle.perPage = 10;
 

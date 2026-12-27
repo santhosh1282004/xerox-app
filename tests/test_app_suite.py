@@ -71,8 +71,14 @@ class BackendArchitectureTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls._backup = StateBackup()
+        cls._backup.__enter__()
         init_db()
         cls.client = app.test_client()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._backup.__exit__(None, None, None)
 
     def test_01_sqlite_pragmas_and_indexes(self):
         with get_db() as conn:

@@ -1,0 +1,132 @@
+  <!-- =================================================================
+       MODAL: CUSTOMER HISTORY SLIDE-OVER DRAWER
+       ================================================================= -->
+  <div id="modal-customer-history" class="hidden fixed inset-0 z-40 flex justify-end modal-backdrop" onclick="if(event.target===this) closeModal('modal-customer-history')">
+    <div class="w-full max-w-2xl bg-white border-l border-slate-200 h-full flex flex-col shadow-2xl">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="cust-hist-avatar" class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline font-extrabold text-[14px] flex items-center justify-center shrink-0">CU</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="cust-hist-id" class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-100/60 font-mono font-bold text-[11px]">#0</span>
+              <h3 id="cust-hist-name" class="text-[17px] font-headline font-bold text-slate-900 truncate">Customer</h3>
+              <span id="cust-hist-vip" class="hidden px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">VIP</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-slate-500 mt-0.5 font-mono">
+              <span id="cust-hist-phone">—</span>
+              <span class="text-slate-300">•</span>
+              <span id="cust-hist-email" class="truncate">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openEditActiveHistoryCustomer()" title="Edit Customer"
+            class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-headline font-semibold flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined text-[15px]">edit</span>
+            <span>Edit</span>
+          </button>
+          <button type="button" onclick="closeModal('modal-customer-history')"
+            class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg hover:bg-slate-200/50" aria-label="Close">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Mini Summary Pills -->
+      <div class="px-6 py-3 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+          <div class="text-[10px] uppercase font-headline font-bold text-slate-500 tracking-wider">Total Visits</div>
+          <div id="cust-hist-visits" class="text-[18px] font-headline font-extrabold text-slate-900 mt-0.5 tabular-nums">0</div>
+        </div>
+        <div class="rounded-xl bg-blue-50 border border-blue-100 p-2.5">
+          <div class="text-[10px] uppercase font-headline font-bold text-blue-700 tracking-wider">Total Spent</div>
+          <div id="cust-hist-spent" class="text-[18px] font-headline font-extrabold text-blue-700 mt-0.5 tabular-nums">₹0</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-100/60 p-2.5">
+          <div class="text-[10px] uppercase font-headline font-bold text-emerald-700 tracking-wider">Paid</div>
+          <div id="cust-hist-paid" class="text-[18px] font-headline font-extrabold text-emerald-700 mt-0.5 tabular-nums">₹0</div>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-100/60 p-2.5">
+          <div class="text-[10px] uppercase font-headline font-bold text-amber-700 tracking-wider">Unpaid Due</div>
+          <div id="cust-hist-due" class="text-[18px] font-headline font-extrabold text-amber-700 mt-0.5 tabular-nums">₹0</div>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="px-6 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40">
+        <div class="inline-flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-headline">
+          <button type="button" id="cust-htab-all" onclick="setCustomerHistoryFilter('all')" class="px-3 py-1 rounded-lg font-semibold bg-indigo-700 text-white transition-all">All</button>
+          <button type="button" id="cust-htab-income" onclick="setCustomerHistoryFilter('income')" class="px-3 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition-all">Direct Income</button>
+          <button type="button" id="cust-htab-bill" onclick="setCustomerHistoryFilter('bill')" class="px-3 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition-all">Generated Bills</button>
+        </div>
+        <span id="cust-hist-total-label" class="text-[11px] font-mono text-slate-500">0 records</span>
+      </div>
+
+      <!-- Scrollable Purchase Timeline -->
+      <div id="cust-hist-list" class="flex-1 overflow-y-auto p-5 space-y-3 custom-scroll">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL: ADD / EDIT CUSTOMER (Matches Shared App Modal Structure)
+       ================================================================= -->
+  <div id="modal-customer-form" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('modal-customer-form')">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-indigo-700 text-[24px]">person_add</span>
+          <h3 id="cust-form-title" class="text-[17px] font-headline font-bold text-slate-900">Add Customer</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-customer-form')" class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg hover:bg-slate-200/50" aria-label="Close">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <form onsubmit="submitCustomerForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="cust-form-id" value="">
+
+        <p class="text-[11.5px] font-body text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          Fill at least <strong class="text-slate-700">one field</strong> below: Name, Phone Number, or Email ID.
+        </p>
+
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer ID</label>
+          <input type="text" id="cust-form-id-display" readonly
+            class="w-full h-9 px-3 text-[12px] font-mono font-bold text-indigo-700 bg-slate-50 border border-slate-200 rounded-xl cursor-not-allowed">
+        </div>
+
+        <div>
+          <label for="cust-form-name" class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Customer Name</label>
+          <input type="text" id="cust-form-name" maxlength="100" placeholder="e.g., Karthik Raja"
+            class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+        </div>
+
+        <div>
+          <label for="cust-form-phone" class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Phone Number</label>
+          <input type="text" id="cust-form-phone" maxlength="30" placeholder="+91 98765 00000"
+            class="w-full h-9 px-3 text-[12px] font-mono border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+        </div>
+
+        <div>
+          <label for="cust-form-email" class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Email ID</label>
+          <input type="email" id="cust-form-email" maxlength="120" placeholder="name@example.com"
+            class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-customer-form')"
+            class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="cust-form-submit"
+            class="px-5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-[12px] font-headline font-semibold rounded-xl shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            <span>Save Customer</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>

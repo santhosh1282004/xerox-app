@@ -75,6 +75,10 @@ async function loadNextProductCode() {
 
 async function loadProductsCatalog() {
   try {
+    if (typeof initCustomSelects === 'function') {
+      const sel = document.getElementById('catalog-status-select');
+      if (sel && sel.parentElement) initCustomSelects(sel.parentElement);
+    }
     const res = await fetch('/api/products');
     if (res.ok) {
       state.products = await res.json();
@@ -92,13 +96,23 @@ function setCatalogStatusFilter(status) {
   const val = ['all', 'active', 'hidden'].includes(status) ? status : 'all';
   state.catalogStatus = val;
   state.catalogPage = 1;
-  document.querySelectorAll('.cat-status-pill').forEach(btn => {
-    const isSelected = btn.getAttribute('data-status-filter') === val;
-    btn.className = isSelected
-      ? 'cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors bg-indigo-50 text-indigo-700'
-      : 'cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors text-slate-600 hover:text-slate-900';
-  });
+  const sel = document.getElementById('catalog-status-select');
+  if (sel && sel.value !== val) {
+    sel.value = val;
+    if (typeof refreshCustomSelect === 'function') refreshCustomSelect(sel);
+  }
   renderCatalogTable();
+}
+
+function updateCatalogPriceLabel() {
+  const lbl = document.getElementById('catalog-price-btn-label');
+  if (!lbl) return;
+  const mn = state.catalogMinPrice;
+  const mx = state.catalogMaxPrice;
+  if (mn !== '' && mx !== '') lbl.textContent = `₹${mn} - ₹${mx}`;
+  else if (mn !== '') lbl.textContent = `≥ ₹${mn}`;
+  else if (mx !== '') lbl.textContent = `≤ ₹${mx}`;
+  else lbl.textContent = 'Price';
 }
 
 function renderCatalogTable(filterText = null) {
@@ -108,21 +122,40 @@ function renderCatalogTable(filterText = null) {
   const query = (filterText !== null ? filterText : (state.catalogSearch || '')).trim().toLowerCase();
   const allowedCats = state.catalogCategories || [];
   const statusFilter = state.catalogStatus || 'all';
+  const minP = state.catalogMinPrice !== '' && state.catalogMinPrice !== undefined ? parseFloat(state.catalogMinPrice) : null;
+  const maxP = state.catalogMaxPrice !== '' && state.catalogMaxPrice !== undefined ? parseFloat(state.catalogMaxPrice) : null;
 
   let items = (state.products || []).filter(p => {
     const isActive = p.is_active !== false;
+    const price = Number(p.price || 0);
     const matchesQuery = !query ||
       String(p.product_code || '').toLowerCase().includes(query) ||
       String(p.name || '').toLowerCase().includes(query) ||
       String(p.category || '').toLowerCase().includes(query);
     const matchesCat = allowedCats.length === 0 || allowedCats.includes(p.category);
     const matchesStatus = statusFilter === 'all' || (statusFilter === 'active' ? isActive : !isActive);
-    return matchesQuery && matchesCat && matchesStatus;
+    const matchesMin = minP === null || isNaN(minP) || price >= minP;
+    const matchesMax = maxP === null || isNaN(maxP) || price <= maxP;
+    return matchesQuery && matchesCat && matchesStatus && matchesMin && matchesMax;
   });
 
   // Apply Catalog Sorting
+  const _prodCodeCmp = (a, b) => {
+    const sa = String(a.product_code || '').trim();
+    const sb = String(b.product_code || '').trim();
+    const na = /^\d+$/.test(sa) ? Number(sa) : null;
+    const nb = /^\d+$/.test(sb) ? Number(sb) : null;
+    if (na !== null && nb !== null) return na - nb;
+    if (na !== null) return -1;
+    if (nb !== null) return 1;
+    return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+  };
   const sort = state.catalogSort || 'default';
-  if (sort === 'price_asc') {
+  if (sort === 'id_asc') {
+    items.sort(_prodCodeCmp);
+  } else if (sort === 'id_desc') {
+    items.sort((a, b) => _prodCodeCmp(b, a));
+  } else if (sort === 'price_asc') {
     items.sort((a, b) => a.price - b.price);
   } else if (sort === 'price_desc') {
     items.sort((a, b) => b.price - a.price);
@@ -235,6 +268,16 @@ async function toggleProductActive(id, nextActive) {
   }
 }
 
+function toggleCatalogIdSort() {
+  const current = state.catalogSort;
+  const next = (current === 'id_asc') ? 'id_desc' : 'id_asc';
+  state.catalogSort = next;
+  syncCatalogSortUI();
+  renderCatalogTable();
+  const label = next === 'id_asc' ? 'Product ID: Low to High' : 'Product ID: High to Low';
+  showToast(`Sorted by ${label}`);
+}
+
 function toggleCatalogPriceSort() {
   const current = state.catalogSort;
   const next = (current === 'price_asc') ? 'price_desc' : 'price_asc';
@@ -258,6 +301,10 @@ function toggleCatalogNameSort() {
 function applyCatalogFilters() {
   const searchInput = document.getElementById('catalog-search');
   state.catalogSearch = searchInput ? searchInput.value.trim() : '';
+  const minEl = document.getElementById('filter-catalog-min-price');
+  const maxEl = document.getElementById('filter-catalog-max-price');
+  state.catalogMinPrice = minEl ? minEl.value.trim() : '';
+  state.catalogMaxPrice = maxEl ? maxEl.value.trim() : '';
   state.catalogPage = 1;
 
   const catCbs = Array.from(document.querySelectorAll('#catalog-cat-filter-list input.catalog-cat-cb'));
@@ -266,12 +313,15 @@ function applyCatalogFilters() {
 
   const pop = document.getElementById('popover-catalog-cat');
   if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
+  const pricePop = document.getElementById('popover-catalog-price');
+  if (pricePop && !pricePop.classList.contains('hidden')) pricePop.classList.add('hidden');
 
   const catBtnLabel = document.getElementById('catalog-cat-btn-label');
   if (catBtnLabel) {
     if (catCbs.length === 0 || checked.length === catCbs.length) catBtnLabel.textContent = 'Categories: All';
     else catBtnLabel.textContent = `Categories (${checked.length})`;
   }
+  updateCatalogPriceLabel();
 
   syncCatalogSortUI();
   renderCatalogTable();
@@ -282,10 +332,16 @@ function resetCatalogFilters() {
   state.catalogSearch = '';
   state.catalogSort = 'default';
   state.catalogCategories = [];
+  state.catalogMinPrice = '';
+  state.catalogMaxPrice = '';
   state.catalogPage = 1;
 
   const searchInput = document.getElementById('catalog-search');
   if (searchInput) searchInput.value = '';
+  const minEl = document.getElementById('filter-catalog-min-price');
+  if (minEl) minEl.value = '';
+  const maxEl = document.getElementById('filter-catalog-max-price');
+  if (maxEl) maxEl.value = '';
 
   document.querySelectorAll('#catalog-cat-filter-list input.catalog-cat-cb').forEach(cb => {
     cb.checked = true;
@@ -293,6 +349,7 @@ function resetCatalogFilters() {
 
   const catBtnLabel = document.getElementById('catalog-cat-btn-label');
   if (catBtnLabel) catBtnLabel.textContent = 'Categories: All';
+  updateCatalogPriceLabel();
 
   setCatalogStatusFilter('all');
   syncCatalogSortUI();
@@ -303,8 +360,22 @@ function resetCatalogFilters() {
 function syncCatalogSortUI() {
   const s = state.catalogSort || 'default';
 
+  const colId = document.getElementById('col-sort-cat-id');
   const colPrice = document.getElementById('col-sort-cat-price');
   const colName = document.getElementById('col-sort-cat-name');
+
+  if (colId) {
+    if (s === 'id_asc') {
+      colId.textContent = 'arrow_upward';
+      colId.className = 'material-symbols-outlined text-[15px] text-indigo-600';
+    } else if (s === 'id_desc') {
+      colId.textContent = 'arrow_downward';
+      colId.className = 'material-symbols-outlined text-[15px] text-indigo-600';
+    } else {
+      colId.textContent = 'unfold_more';
+      colId.className = 'material-symbols-outlined text-[15px] text-slate-300';
+    }
+  }
 
   if (colPrice) {
     if (s === 'price_asc') {

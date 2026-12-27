@@ -20,6 +20,7 @@ def _serialize_income_row(r):
     row_keys = r.keys()
     cust_name = r['customer_name'] if 'customer_name' in row_keys else None
     cust_phone = r['customer_phone'] if 'customer_phone' in row_keys else None
+    cust_email = r['customer_email'] if 'customer_email' in row_keys else None
     bill_num = r['bill_number'] if 'bill_number' in row_keys else None
     type_color = r['income_type_color'] if 'income_type_color' in row_keys else None
     type_name = r['income_type_name'] or 'Xerox Services'
@@ -31,6 +32,7 @@ def _serialize_income_row(r):
         "customer_id": r['customer_id'],
         "customer_name": cust_name or 'Counter Walk-in',
         "customer_phone": cust_phone or '',
+        "customer_email": cust_email or '',
         "income_type_id": r['income_type_id'],
         "income_type_name": type_name,
         "income_type_color": type_color or '#4338CA',
@@ -116,6 +118,10 @@ def list_income(
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
         if sort_by == 'amount':
             order_clause = f"ORDER BY i.amount_paise {direction}, i.id {direction}"
+        elif sort_by == 'id':
+            order_clause = f"ORDER BY i.tx_number {direction}, i.id {direction}"
+        elif sort_by == 'bill':
+            order_clause = f"ORDER BY CASE WHEN b.bill_number IS NULL OR b.bill_number = '' THEN 1 ELSE 0 END ASC, b.bill_number {direction}, i.id {direction}"
         else:
             order_clause = f"ORDER BY i.created_at {direction}, i.id {direction}"
 
@@ -171,7 +177,8 @@ def create_income(data):
         if cust_id is None:
             cust_name = (data.get('customer_name') or '').strip()
             cust_phone = (data.get('customer_phone') or '').strip()
-            cust_id = find_or_create_customer(cursor, cust_name, cust_phone)
+            cust_email = (data.get('customer_email') or '').strip()
+            cust_id = find_or_create_customer(cursor, cust_name, cust_phone, cust_email)
 
         raw_type_id = data.get('income_type_id')
         raw_type_name = data.get('income_type_name') or data.get('category') or 'Xerox Services'
@@ -233,7 +240,7 @@ def get_income(income_id):
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT i.*, c.name AS customer_name, c.phone AS customer_phone,
+            SELECT i.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email,
                    b.bill_number, it.color_hex AS income_type_color
             FROM income i
             LEFT JOIN customers c ON i.customer_id = c.id
@@ -323,14 +330,22 @@ def update_income(income_id, data):
             else existing['amount_paise']
         )
 
+        customer_id = existing['customer_id']
+        if any(k in data for k in ('customer_name', 'customer_phone', 'customer_email')):
+            cust_name = (data.get('customer_name') or '').strip()
+            cust_phone = (data.get('customer_phone') or '').strip()
+            cust_email = (data.get('customer_email') or '').strip()
+            if cust_name or cust_phone or cust_email:
+                customer_id = find_or_create_customer(cursor, cust_name, cust_phone, cust_email)
+
         cursor.execute(
             """
             UPDATE income
-            SET created_at = ?, income_type_id = ?, income_type_name = ?, description = ?,
+            SET created_at = ?, customer_id = ?, income_type_id = ?, income_type_name = ?, description = ?,
                 discount_paise = ?, amount_paise = ?, payment_method = ?, payment_status = ?
             WHERE id = ?;
             """,
-            (created_at, type_id, type_name, description, discount_paise, amount_paise, payment_method, payment_status, income_id),
+            (created_at, customer_id, type_id, type_name, description, discount_paise, amount_paise, payment_method, payment_status, income_id),
         )
 
         return True, {

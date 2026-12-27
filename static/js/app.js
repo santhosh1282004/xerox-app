@@ -56,9 +56,22 @@ const state = {
   catalogSearch: '',
   catalogCategories: [],
   catalogStatus: 'all',
+  catalogMinPrice: '',
+  catalogMaxPrice: '',
   catalogPage: 1,
   catalogPerPage: 10,
   productsTypesTab: 'products',
+  customers: {
+    page: 1,
+    perPage: 10,
+    search: '',
+    minVisits: '',
+    maxVisits: '',
+    minSpent: '',
+    maxSpent: '',
+    sortBy: 'spent',
+    sortOrder: 'desc'
+  },
   master: {
     incomeTypes: [],
     expenseTypes: []
@@ -80,7 +93,9 @@ const state = {
     maxAmt: '',
     paymentMethods: ['Cash', 'UPI', 'Card', 'Bank IMPS'],
     paymentStatus: '',
-    categories: []
+    categories: [],
+    sortBy: 'deleted_at',
+    sortOrder: 'desc'
   }
 };
 
@@ -90,7 +105,7 @@ const state = {
 // =========================================================================
 function showPage(pageId) {
   state.activePage = pageId;
-  const pages = ['income', 'spending', 'analysis', 'products', 'master', 'settings', 'admin', 'recycle'];
+  const pages = ['income', 'spending', 'analysis', 'products', 'customers', 'master', 'settings', 'admin', 'recycle'];
   pages.forEach(p => {
     const pageEl = document.getElementById(`page-${p}`);
     if (pageEl) {
@@ -135,6 +150,7 @@ function showPage(pageId) {
     spending: 'account_balance_wallet',
     analysis: 'bar_chart',
     products: 'inventory_2',
+    customers: 'group',
     settings: 'settings',
     admin: 'tune',
     recycle: 'delete_sweep',
@@ -185,6 +201,21 @@ function showPage(pageId) {
     loadMasterTypes();
     loadProductsCatalog();
     loadNextProductCode();
+  } else if (pageId === 'customers') {
+    headerTitle.textContent = 'Customers';
+    headerSubtitle.textContent = 'Directory of shop customers, visit frequency, total spending, and purchase history.';
+    contextActions.innerHTML = `
+      <button onclick="exportCustomersCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        <span>Export</span>
+      </button>
+      <button onclick="openAddCustomerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98] whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px]">person_add</span>
+        <span>Add Customer</span>
+      </button>
+    `;
+    setupCustomerFilters();
+    loadCustomers();
   } else if (pageId === 'master') {
     // Legacy route redirects cleanly to Tab 2 of Products & Types
     state.productsTypesTab = 'types';

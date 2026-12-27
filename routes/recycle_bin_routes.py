@@ -38,6 +38,8 @@ def api_list_recycle_bin():
     payment_methods = parse_csv_list(request.args.get('payment_methods'))
     categories = parse_csv_list(request.args.get('categories'))
     payment_status = request.args.get('payment_status')
+    sort_by = request.args.get('sort_by', 'deleted_at').strip().lower()
+    sort_order = request.args.get('sort_order', 'desc').strip().lower()
     page = parse_positive_int(request.args.get('page'), default=1, min_val=1)
     per_page = parse_positive_int(request.args.get('per_page'), default=10, min_val=1, max_val=200)
     return jsonify(
@@ -51,6 +53,8 @@ def api_list_recycle_bin():
             payment_methods=payment_methods,
             categories=categories,
             payment_status=payment_status,
+            sort_by=sort_by,
+            sort_order=sort_order,
             page=page,
             per_page=per_page,
         )

@@ -2,33 +2,61 @@ import datetime
 
 
 def find_or_create_customer(cursor, name, phone='', email=''):
-    """Look up an existing customer by phone or name, or insert a new record safely."""
+    """Look up an existing customer by phone, email, or name, or insert a new record.
+
+    Any ONE non-empty field (name, phone, or email) is enough to create/link a customer.
+    """
     clean_name = (name or '').strip()
     clean_phone = (phone or '').strip()
     clean_email = (email or '').strip()
 
-    if not clean_name and not clean_phone:
+    if not clean_name and not clean_phone and not clean_email:
         return None
 
-    cursor.execute(
-        """
-        SELECT id, email
-        FROM customers
-        WHERE (phone = ? AND ? != '') OR (name = ? AND ? != '')
-        LIMIT 1;
-        """,
-        (clean_phone, clean_phone, clean_name, clean_name),
-    )
-    row = cursor.fetchone()
+    norm_phone = ''.join(ch for ch in clean_phone if ch.isdigit())
+    norm_email = clean_email.lower()
+
+    row = None
+    if norm_phone or norm_email:
+        candidates = cursor.execute("SELECT id, name, phone, email FROM customers;").fetchall()
+        for c in candidates:
+            c_phone_norm = ''.join(ch for ch in str(c['phone'] or '') if ch.isdigit())
+            c_email_norm = str(c['email'] or '').strip().lower()
+            if (norm_phone and c_phone_norm and c_phone_norm == norm_phone) or (
+                norm_email and c_email_norm and c_email_norm == norm_email
+            ):
+                row = c
+                break
+
+    if not row and clean_name:
+        cursor.execute(
+            "SELECT id, name, phone, email FROM customers WHERE LOWER(name) = LOWER(?) LIMIT 1;",
+            (clean_name,),
+        )
+        row = cursor.fetchone()
+
     if row:
         cust_id = row['id']
+        updates = []
+        params = []
+        if clean_phone and not (row['phone'] or '').strip():
+            updates.append("phone = ?")
+            params.append(clean_phone)
         if clean_email and not (row['email'] or '').strip():
-            cursor.execute("UPDATE customers SET email = ? WHERE id = ?;", (clean_email, cust_id))
+            updates.append("email = ?")
+            params.append(clean_email)
+        if clean_name and (row['name'] or '').strip() in ('', 'Walk-in Customer', 'Customer'):
+            updates.append("name = ?")
+            params.append(clean_name)
+        if updates:
+            params.append(cust_id)
+            cursor.execute(f"UPDATE customers SET {', '.join(updates)} WHERE id = ?;", params)
         return cust_id
 
+    fallback_name = clean_name or (clean_email.split('@')[0] if clean_email else clean_phone) or 'Walk-in Customer'
     cursor.execute(
         "INSERT INTO customers (name, phone, email) VALUES (?, ?, ?);",
-        (clean_name or 'Walk-in Customer', clean_phone, clean_email),
+        (fallback_name, clean_phone or None, clean_email or None),
     )
     return cursor.lastrowid
 

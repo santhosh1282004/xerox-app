@@ -294,7 +294,7 @@ function toggleSpendingSort(by) {
 
 function syncSpendingSortUI() {
   syncSortColumnIcons(
-    { time: 'col-sort-spend-time', amount: 'col-sort-spend-amt' },
+    { id: 'col-sort-spend-id', time: 'col-sort-spend-time', amount: 'col-sort-spend-amt' },
     state.spending.sortBy || 'time',
     state.spending.sortOrder || 'desc'
   );
