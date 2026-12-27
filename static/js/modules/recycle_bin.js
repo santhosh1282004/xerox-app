@@ -369,7 +369,16 @@ async function openRecycleDetails(id) {
 }
 
 async function restoreDeletedRecord(id, code, delId, fromModal = false) {
-  if (!confirm(`Restore record ${code} (Deletion ID: ${delId}) back to active records?`)) return;
+  const ok = await showConfirmModal({
+    title: 'Restore Record?',
+    badge: `#${code}`,
+    sub: delId,
+    message: 'Put this record back in your active ledger list.',
+    confirmLabel: 'Restore',
+    confirmIcon: 'restore_from_trash',
+    tone: 'green',
+  });
+  if (!ok) return;
 
   try {
     const recType = state.recycle.category || 'income';
@@ -394,7 +403,17 @@ async function restoreDeletedRecord(id, code, delId, fromModal = false) {
 }
 
 async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) {
-  if (!confirm(`Permanently delete ${code} (${delId}) from the Recycle Bin?\n\nWARNING: This action cannot be undone.`)) return;
+  const ok = await showConfirmModal({
+    title: 'Delete Forever?',
+    badge: delId,
+    sub: code,
+    message: 'Remove this record from Recycle Bin for good.',
+    warning: 'This cannot be undone.',
+    confirmLabel: 'Delete Forever',
+    confirmIcon: 'delete_forever',
+    tone: 'red',
+  });
+  if (!ok) return;
 
   try {
     const recType = state.recycle.category || 'income';
@@ -414,7 +433,16 @@ async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) 
 
 async function confirmEmptyRecycleBin() {
   const catLabel = state.recycle.category === 'income' ? 'Income Billing' : 'Spending Details';
-  if (!confirm(`Are you sure you want to permanently delete all records in ${catLabel} from the Recycle Bin?\n\nWARNING: This action cannot be undone.`)) return;
+  const ok = await showConfirmModal({
+    title: 'Empty Recycle Bin?',
+    badge: catLabel,
+    message: `Remove all deleted records in ${catLabel} for good.`,
+    warning: 'This cannot be undone.',
+    confirmLabel: 'Empty Bin',
+    confirmIcon: 'delete_forever',
+    tone: 'red',
+  });
+  if (!ok) return;
 
   try {
     const res = await fetch(`/api/recycle-bin/empty?type=${state.recycle.category}`, { method: 'DELETE' });

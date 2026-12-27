@@ -213,3 +213,92 @@ function syncSortColumnIcons(columnMap, activeBy, activeOrder) {
     }
   });
 }
+
+let _confirmResolve = null;
+
+function _closeConfirmModal(result) {
+  const modal = document.getElementById('modal-confirm-action');
+  if (modal) modal.classList.add('hidden');
+  document.removeEventListener('keydown', _handleConfirmKeydown);
+  const resolver = _confirmResolve;
+  _confirmResolve = null;
+  if (resolver) resolver(Boolean(result));
+}
+
+function _handleConfirmKeydown(e) {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    _closeConfirmModal(false);
+  }
+}
+
+function showConfirmModal({
+  title = 'Confirm Action?',
+  badge = '',
+  sub = '',
+  message = '',
+  warning = '',
+  confirmLabel = 'Confirm',
+  confirmIcon = 'delete',
+  tone = 'red',
+} = {}) {
+  if (_confirmResolve) _closeConfirmModal(false);
+  if (typeof closeCustomSelectMenu === 'function') closeCustomSelectMenu(false);
+
+  const modal = document.getElementById('modal-confirm-action');
+  if (!modal) return Promise.resolve(false);
+
+  const iconRing = document.getElementById('confirm-modal-icon-ring');
+  const iconEl = document.getElementById('confirm-modal-icon');
+  const titleEl = document.getElementById('confirm-modal-title');
+  const metaEl = document.getElementById('confirm-modal-meta');
+  const badgeEl = document.getElementById('confirm-modal-badge');
+  const subEl = document.getElementById('confirm-modal-sub');
+  const msgEl = document.getElementById('confirm-modal-message');
+  const warnEl = document.getElementById('confirm-modal-warning');
+  const warnTextEl = document.getElementById('confirm-modal-warning-text');
+  const okBtn = document.getElementById('confirm-modal-ok-btn');
+  const okIcon = document.getElementById('confirm-modal-ok-icon');
+  const okLabel = document.getElementById('confirm-modal-ok-label');
+  const cancelBtn = document.getElementById('confirm-modal-cancel-btn');
+  const closeBtn = document.getElementById('confirm-modal-close-btn');
+
+  titleEl.textContent = title;
+  msgEl.textContent = message;
+  iconEl.textContent = confirmIcon;
+  okIcon.textContent = confirmIcon;
+  okLabel.textContent = confirmLabel;
+
+  const hasMeta = Boolean(badge || sub);
+  metaEl.classList.toggle('hidden', !hasMeta);
+  badgeEl.textContent = badge;
+  badgeEl.classList.toggle('hidden', !badge);
+  subEl.textContent = sub;
+  subEl.classList.toggle('hidden', !sub);
+
+  warnEl.classList.toggle('hidden', !warning);
+  if (warning) warnTextEl.textContent = warning;
+
+  if (tone === 'green') {
+    iconRing.className = 'w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0';
+    okBtn.className = 'px-4 py-2 rounded-xl border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-headline font-semibold transition-all flex items-center gap-1.5';
+  } else {
+    iconRing.className = 'w-11 h-11 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0';
+    okBtn.className = 'px-4 py-2 rounded-xl border border-rose-600 bg-rose-600 hover:bg-rose-700 text-white text-[12px] font-headline font-semibold transition-all flex items-center gap-1.5';
+  }
+
+  okBtn.onclick = () => _closeConfirmModal(true);
+  cancelBtn.onclick = () => _closeConfirmModal(false);
+  closeBtn.onclick = () => _closeConfirmModal(false);
+  modal.onclick = (e) => {
+    if (e.target === modal) _closeConfirmModal(false);
+  };
+
+  modal.classList.remove('hidden');
+  document.addEventListener('keydown', _handleConfirmKeydown);
+  setTimeout(() => (tone === 'green' ? okBtn : cancelBtn).focus(), 0);
+
+  return new Promise((resolve) => {
+    _confirmResolve = resolve;
+  });
+}

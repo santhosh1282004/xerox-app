@@ -145,7 +145,15 @@ async function handleSpendingSubmit(e) {
 }
 
 async function confirmDeleteExpense(id, expCode) {
-  if (!confirm(`Are you sure you want to move expense record ${expCode} to the Recycle Bin? All original details will be safely preserved.`)) return;
+  const ok = await showConfirmModal({
+    title: 'Move to Recycle Bin?',
+    badge: `#${expCode}`,
+    message: 'This expense moves to Recycle Bin. You can restore it any time.',
+    confirmLabel: 'Move to Bin',
+    confirmIcon: 'delete',
+    tone: 'red',
+  });
+  if (!ok) return;
 
   try {
     const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });

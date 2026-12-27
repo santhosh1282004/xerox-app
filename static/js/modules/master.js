@@ -211,7 +211,17 @@ async function editMasterType(kind, id, currentName, currentColor) {
 }
 
 async function deleteMasterType(kind, id, name) {
-  if (!confirm(`Delete ${kind} type "${name}"?\n\nPast records will keep the saved name text safely.`)) return;
+  const kindLabel = kind === 'expense' ? 'Expense Type' : 'Income Type';
+  const ok = await showConfirmModal({
+    title: `Delete ${kindLabel}?`,
+    badge: name,
+    message: 'Past records will keep their saved name text safely.',
+    warning: 'This cannot be undone.',
+    confirmLabel: 'Delete Type',
+    confirmIcon: 'delete',
+    tone: 'red',
+  });
+  if (!ok) return;
   const url = kind === 'expense' ? `/api/master/expense-types/${id}` : `/api/master/income-types/${id}`;
   try {
     const res = await fetch(url, { method: 'DELETE' });

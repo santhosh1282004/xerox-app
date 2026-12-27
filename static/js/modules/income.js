@@ -372,7 +372,15 @@ const calcEditIncomeTotal = calcIncomeFormTotal;
 const handleEditIncomeSubmit = handleIncomeFormSubmit;
 
 async function confirmDeleteIncome(id, txCode) {
-  if (!confirm(`Are you sure you want to move transaction ${txCode} to the Recycle Bin? All original details and bill line items will be preserved.`)) return;
+  const ok = await showConfirmModal({
+    title: 'Move to Recycle Bin?',
+    badge: `#${txCode}`,
+    message: 'This item moves to Recycle Bin. All details and bill items stay safe.',
+    confirmLabel: 'Move to Bin',
+    confirmIcon: 'delete',
+    tone: 'red',
+  });
+  if (!ok) return;
 
   try {
     const res = await fetch(`/api/income/${id}`, { method: 'DELETE' });

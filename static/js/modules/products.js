@@ -221,7 +221,17 @@ async function handleNewProductSubmit(e) {
 }
 
 async function deleteProductItem(id, code, name) {
-  if (!confirm(`Are you sure you want to delete ${code} - ${name}?`)) return;
+  const ok = await showConfirmModal({
+    title: 'Delete Product?',
+    badge: code,
+    sub: name,
+    message: 'Remove this item from your catalog. Past bills keep their saved name and price.',
+    warning: 'This cannot be undone.',
+    confirmLabel: 'Delete Product',
+    confirmIcon: 'delete',
+    tone: 'red',
+  });
+  if (!ok) return;
   try {
     const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error("Delete failed");
