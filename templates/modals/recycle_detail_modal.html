@@ -1,107 +1,153 @@
-  <!-- MODAL 9: RECYCLE RECORD FULL DATA SNAPSHOT -->
-  <div id="modal-recycle-details" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+  <!-- MODAL 9: RECYCLE RECORD FULL DATA SNAPSHOT (MODERNIZED) -->
+  <div id="modal-recycle-details" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2.5">
-          <span class="material-symbols-outlined text-amber-600 text-[24px]">restore_from_trash</span>
-          <div>
-            <h3 class="text-[17px] font-headline font-bold text-slate-900 leading-tight">Deleted Record Snapshot</h3>
-            <span class="text-[11px] font-mono text-slate-500" id="recycle-modal-subtitle">Deletion ID &amp; Timestamp Details</span>
+      <!-- Modern Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="recycle-modal-icon-ring" class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+            <span id="recycle-modal-icon" class="material-symbols-outlined text-[24px]">receipt_long</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-[17px] font-headline font-bold text-slate-900 leading-tight">Deleted Record Details</h3>
+              <span id="recycle-detail-type" class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">Income Billing</span>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500 block mt-0.5 truncate" id="recycle-modal-subtitle">Deletion ID &amp; Timestamp Details</span>
           </div>
         </div>
-        <button onclick="closeModal('modal-recycle-details')" class="text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined">close</span></button>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="recycle-detail-days-badge" class="px-2.5 py-1 rounded-full text-[11px] font-headline font-bold bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">timer</span>
+            <span>30d left</span>
+          </span>
+          <button type="button" onclick="closeModal('modal-recycle-details')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors" aria-label="Close">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5 flex-1 font-body text-[12px]">
-        <!-- Deletion Meta Bar -->
-        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+      <!-- Body -->
+      <div class="p-5 overflow-y-auto space-y-3.5 flex-1 font-body text-[12px]">
+
+        <!-- Hero Amount & Quick Badges -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Deletion ID</span>
-            <span id="recycle-detail-del-id" class="text-[15px] font-mono font-bold text-amber-900">DEL-INC-2026-0001</span>
+            <span class="text-[10px] font-headline uppercase font-bold text-slate-500 tracking-wider block">Total Amount</span>
+            <span id="recycle-detail-amount" class="text-[26px] font-headline font-extrabold text-slate-900 tabular-nums leading-tight">₹0.00</span>
           </div>
-          <div>
-            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Deleted At</span>
-            <span id="recycle-detail-deleted-at" class="font-mono font-semibold text-slate-800">2026-10-17 09:35:12</span>
-          </div>
-          <div>
-            <span class="text-[10px] font-headline uppercase font-bold text-amber-800 tracking-wider block">Category Tab</span>
-            <span id="recycle-detail-type" class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-200/80 text-amber-900 uppercase">Income Billing</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="recycle-detail-paymethod-pill" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-white border border-slate-200 text-slate-700">Cash</span>
+            <span id="recycle-detail-status-pill" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-emerald-50 border border-emerald-200 text-emerald-700">Paid</span>
           </div>
         </div>
 
-        <!-- Original Core Info Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200/80">
+        <!-- 3-Step Timeline Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-[10px] font-headline uppercase font-bold text-slate-400 tracking-wider block">Original Date</span>
+            <span id="recycle-detail-date" class="font-mono font-semibold text-slate-800 text-[12px] mt-0.5 block">-</span>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
+            <span class="text-[10px] font-headline uppercase font-bold text-amber-700 tracking-wider block">Deleted At</span>
+            <span id="recycle-detail-deleted-at" class="font-mono font-semibold text-amber-900 text-[12px] mt-0.5 block">-</span>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/80">
+            <span class="text-[10px] font-headline uppercase font-bold text-rose-700 tracking-wider block">Auto-Deletes On</span>
+            <span id="recycle-detail-expires-at" class="font-mono font-semibold text-rose-700 text-[12px] mt-0.5 block">-</span>
+          </div>
+        </div>
+
+        <!-- Complete Metadata Grid (Every Saved Column) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-white rounded-xl border border-slate-200">
           <div>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Original Identifier</span>
-            <span id="recycle-detail-ident" class="font-mono font-bold text-slate-900 text-[13px]">TX-2026-1082</span>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Deletion ID</span>
+            <span id="recycle-detail-del-id" class="font-mono font-bold text-amber-700 text-[12px] mt-0.5 block">-</span>
           </div>
           <div>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Original Date</span>
-            <span id="recycle-detail-date" class="font-medium text-slate-800">2026-10-17 10:14</span>
+            <span id="recycle-detail-ident-label" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Record Code</span>
+            <span id="recycle-detail-ident" class="font-mono font-bold text-slate-900 text-[12px] mt-0.5 block">-</span>
           </div>
           <div>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Amount</span>
-            <span id="recycle-detail-amount" class="font-headline font-extrabold text-indigo-700 text-[15px]">₹240.00</span>
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Original Row ID</span>
+            <span id="recycle-detail-orig-id" class="font-mono font-semibold text-slate-700 text-[12px] mt-0.5 block">-</span>
           </div>
           <div>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer / Payee</span>
-            <span id="recycle-detail-party" class="font-medium text-slate-800">Ramesh Chandra</span>
+            <span id="recycle-detail-party-label" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer / Payee</span>
+            <span id="recycle-detail-party" class="font-semibold text-slate-900 text-[12px] mt-0.5 block break-words">-</span>
+          </div>
+          <div id="recycle-detail-phone-wrap" class="hidden">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Customer Phone</span>
+            <span id="recycle-detail-phone" class="font-mono font-semibold text-slate-800 text-[12px] mt-0.5 block">-</span>
           </div>
           <div>
             <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Category</span>
-            <span id="recycle-detail-category" class="font-medium text-slate-800">Xerox Services</span>
+            <span id="recycle-detail-category" class="font-semibold text-slate-800 text-[12px] mt-0.5 block">-</span>
           </div>
           <div>
             <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Payment Method</span>
-            <span id="recycle-detail-paymethod" class="font-medium text-slate-800">Cash</span>
+            <span id="recycle-detail-paymethod" class="font-semibold text-slate-800 text-[12px] mt-0.5 block">-</span>
+          </div>
+          <div id="recycle-detail-discount-wrap" class="hidden">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Discount</span>
+            <span id="recycle-detail-discount" class="font-mono font-semibold text-emerald-700 text-[12px] mt-0.5 block">₹0.00</span>
+          </div>
+          <div id="recycle-detail-status-wrap" class="hidden">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Payment Status</span>
+            <span id="recycle-detail-status" class="font-semibold text-slate-800 text-[12px] mt-0.5 block">Paid</span>
           </div>
         </div>
 
-        <!-- Description & Notes -->
-        <div class="space-y-1">
-          <span class="text-[11px] font-headline font-bold text-slate-700 block">Description</span>
-          <div id="recycle-detail-desc" class="p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-slate-700 font-mono text-[11px]">
-            Counter Xerox Print Service
+        <!-- Description Box -->
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-headline font-bold text-slate-700 uppercase tracking-wider block">Description</span>
+          <div id="recycle-detail-desc" class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-slate-700 text-[12px] break-words leading-relaxed">
+            -
           </div>
         </div>
 
-        <!-- Bill Line Items Section (if bill details available) -->
+        <!-- Notes Box -->
+        <div id="recycle-notes-container" class="hidden space-y-1.5">
+          <span class="text-[11px] font-headline font-bold text-slate-700 uppercase tracking-wider block">Notes</span>
+          <div id="recycle-detail-notes" class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-slate-600 text-[12px] break-words leading-relaxed"></div>
+        </div>
+
+        <!-- Preserved Bill Line Items + Bill Totals -->
         <div id="recycle-bill-items-container" class="hidden space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-headline font-bold text-slate-700">Preserved Bill Line Items</span>
-            <span id="recycle-bill-number-badge" class="font-mono text-[11px] text-indigo-700 font-bold">BL-2024-1082</span>
+            <span class="text-[11px] font-headline font-bold text-slate-700 uppercase tracking-wider">Preserved Bill Line Items</span>
+            <span id="recycle-bill-number-badge" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 font-mono text-[11px] text-indigo-700 font-bold">BL</span>
           </div>
           <div class="border border-slate-200 rounded-xl overflow-hidden">
             <table class="w-full text-left text-[11px]">
-              <thead class="bg-slate-100/70 font-headline font-bold text-slate-500 uppercase text-[10px]">
+              <thead class="bg-slate-50 font-headline font-bold text-slate-500 uppercase text-[10px] border-b border-slate-200">
                 <tr>
-                  <th class="p-2">Item Name</th>
-                  <th class="p-2 text-center">Qty</th>
-                  <th class="p-2 text-right">Rate</th>
-                  <th class="p-2 text-right">Line Total</th>
+                  <th class="p-2.5">Code</th>
+                  <th class="p-2.5">Item Name</th>
+                  <th class="p-2.5 text-center">Qty</th>
+                  <th class="p-2.5 text-right">Rate</th>
+                  <th class="p-2.5 text-right">Total</th>
                 </tr>
               </thead>
               <tbody id="recycle-bill-items-list" class="divide-y divide-slate-100 font-mono">
                 <!-- Rendered dynamically -->
               </tbody>
             </table>
+            <div id="recycle-bill-totals-bar" class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-4 text-[11px] font-mono">
+              <!-- Subtotal / Discount / Extra / Total -->
+            </div>
           </div>
-        </div>
-
-        <div id="recycle-notes-container" class="hidden space-y-1">
-          <span class="text-[11px] font-headline font-bold text-slate-700 block">Notes</span>
-          <div id="recycle-detail-notes" class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/60 text-slate-600 text-[11px]"></div>
         </div>
       </div>
 
-      <div class="p-4 bg-white border-t border-slate-200 flex items-center justify-between">
-        <button onclick="closeModal('modal-recycle-details')" class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 hover:bg-slate-50 transition-all">Close</button>
+      <!-- Footer -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="closeModal('modal-recycle-details')" class="px-4 py-2 text-[12px] font-headline font-semibold text-slate-600 hover:text-slate-900 bg-white rounded-xl border border-slate-200 hover:bg-slate-100 transition-all">Close</button>
         <div class="flex items-center gap-2">
-          <button id="recycle-modal-delete-btn" class="px-4 py-2 text-rose-600 hover:bg-rose-50 border border-rose-200 text-[12px] font-headline font-semibold rounded-xl flex items-center gap-1.5 transition-all">
+          <button type="button" id="recycle-modal-delete-btn" class="px-4 py-2 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[12px] font-headline font-semibold rounded-xl flex items-center gap-1.5 transition-all">
             <span class="material-symbols-outlined text-[16px]">delete_forever</span>
-            <span>Permanent Delete</span>
+            <span>Delete Forever</span>
           </button>
-          <button id="recycle-modal-restore-btn" class="px-5 py-2 bg-indigo-700 text-white text-[12px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
+          <button type="button" id="recycle-modal-restore-btn" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-headline font-semibold rounded-xl shadow-sm flex items-center gap-1.5 active:scale-[0.98] transition-all">
             <span class="material-symbols-outlined text-[16px]">restore</span>
             <span>Restore Record</span>
           </button>

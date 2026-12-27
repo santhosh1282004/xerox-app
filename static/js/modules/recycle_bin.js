@@ -180,27 +180,23 @@ async function loadRecycleBinRecords() {
   if (headRow) {
     if (state.recycle.category === 'income') {
       headRow.innerHTML = `
-        <th class="py-3 px-4">Deletion ID</th>
-        <th class="py-3 px-4">Deleted At</th>
-        <th class="py-3 px-4">Tx Code</th>
-        <th class="py-3 px-4">Original Date</th>
-        <th class="py-3 px-4">Customer</th>
-        <th class="py-3 px-4">Category</th>
-        <th class="py-3 px-4 text-right">Amount (₹)</th>
-        <th class="py-3 px-4">Payment</th>
-        <th class="py-3 px-4 text-right">Actions</th>
+        <th class="py-3 px-4 whitespace-nowrap">Deleted ID</th>
+        <th class="py-3 px-4 whitespace-nowrap">Deleted At</th>
+        <th class="py-3 px-4 whitespace-nowrap">Tx Code</th>
+        <th class="py-3 px-4 whitespace-nowrap">Category</th>
+        <th class="py-3 px-4 text-right whitespace-nowrap">Amount (₹)</th>
+        <th class="py-3 px-4 whitespace-nowrap">Auto-Delete</th>
+        <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
       `;
     } else {
       headRow.innerHTML = `
-        <th class="py-3 px-4">Deletion ID</th>
-        <th class="py-3 px-4">Deleted At</th>
-        <th class="py-3 px-4">Expense Code</th>
-        <th class="py-3 px-4">Original Date</th>
-        <th class="py-3 px-4">Payee</th>
-        <th class="py-3 px-4">Category</th>
-        <th class="py-3 px-4 text-right">Amount (₹)</th>
-        <th class="py-3 px-4">Payment</th>
-        <th class="py-3 px-4 text-right">Actions</th>
+        <th class="py-3 px-4 whitespace-nowrap">Deleted ID</th>
+        <th class="py-3 px-4 whitespace-nowrap">Deleted At</th>
+        <th class="py-3 px-4 whitespace-nowrap">Expense Code</th>
+        <th class="py-3 px-4 whitespace-nowrap">Category</th>
+        <th class="py-3 px-4 text-right whitespace-nowrap">Amount (₹)</th>
+        <th class="py-3 px-4 whitespace-nowrap">Auto-Delete</th>
+        <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
       `;
     }
   }
@@ -250,44 +246,38 @@ async function loadRecycleBinRecords() {
 
     if (tableBody) {
       tableBody.innerHTML = data.items.map(item => {
-        const pmClass = item.payment_method === 'Cash'
-          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-          : (item.payment_method === 'UPI' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200');
+        const daysLeft = (typeof item.days_left === 'number') ? item.days_left : 30;
+        const daysCls = daysLeft <= 1
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : (daysLeft <= 7 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200');
+        const daysText = daysLeft === 0 ? 'Today' : `${daysLeft}d left`;
 
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
-            <td class="py-3 px-4">
-              <span class="inline-flex items-center gap-1 font-mono font-bold text-amber-800 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded text-[11px]">
-                <span class="material-symbols-outlined text-[13px]">delete</span>
-                <span>${escapeHtml(item.deletion_id)}</span>
-              </span>
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center font-mono font-semibold text-amber-800 bg-amber-100/80 border border-amber-200 px-2 py-0.5 rounded-md text-[10.5px] whitespace-nowrap">${escapeHtml(item.deletion_id)}</span>
             </td>
-            <td class="py-3 px-4">
+            <td class="py-2.5 px-4 whitespace-nowrap">
               <span class="font-mono text-slate-600 text-[11px]">${escapeHtml(item.deleted_at)}</span>
             </td>
-            <td class="py-3 px-4 font-mono font-semibold text-slate-800">
+            <td class="py-2.5 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
               ${escapeHtml(item.record_identifier)}
             </td>
-            <td class="py-3 px-4 text-slate-500 font-mono text-[11px]">
-              ${escapeHtml(item.original_date || '-')}
-            </td>
-            <td class="py-3 px-4 text-slate-700 font-medium">
-              ${escapeHtml(item.customer_or_payee || '-')}
-            </td>
-            <td class="py-3 px-4">
-              <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <span class="inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-700">
                 ${escapeHtml(item.category || '-')}
               </span>
             </td>
-            <td class="py-3 px-4 text-right font-headline font-bold text-slate-900">
+            <td class="py-2.5 px-4 text-right font-headline font-bold text-slate-900 whitespace-nowrap tabular-nums">
               ₹${Number(item.amount).toFixed(2)}
             </td>
-            <td class="py-3 px-4">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${pmClass}">
-                ${escapeHtml(item.payment_method || 'Cash')}
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <span title="Auto-deletes on ${escapeHtml(item.auto_delete_at || '')}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold border ${daysCls}">
+                <span>${escapeHtml(item.auto_delete_at || '-')}</span>
+                <span class="opacity-75">(${daysText})</span>
               </span>
             </td>
-            <td class="py-3 px-4 text-right">
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
                 <button onclick="openRecycleDetails(${item.id})" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="View Preserved Original Data">
                   <span class="material-symbols-outlined text-[17px]">visibility</span>
@@ -308,7 +298,7 @@ async function loadRecycleBinRecords() {
     renderRecyclePagination(data.total_records, data.page, data.total_pages);
   } catch (err) {
     console.error("Error loading recycle bin records:", err);
-    if (tableBody) tableBody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-rose-500">Error loading deleted records.</td></tr>`;
+    if (tableBody) tableBody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-500">Error loading deleted records.</td></tr>`;
   }
 }
 
@@ -414,73 +404,149 @@ async function openRecycleDetails(id) {
     if (!res.ok) throw new Error("Could not fetch deleted record details");
     const item = await res.json();
 
+    const isInc = item.record_type === 'income';
+    const rd = item.record_data || {};
+    const daysLeft = (typeof item.days_left === 'number') ? item.days_left : 30;
+    const expiresAt = item.auto_delete_at || '-';
+
+    const iconRing = document.getElementById('recycle-modal-icon-ring');
+    const iconEl = document.getElementById('recycle-modal-icon');
+    if (iconRing) {
+      iconRing.className = isInc
+        ? 'w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0'
+        : 'w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0';
+    }
+    if (iconEl) iconEl.textContent = isInc ? 'receipt_long' : 'account_balance_wallet';
+
     const subtitleEl = document.getElementById('recycle-modal-subtitle');
-    if (subtitleEl) subtitleEl.textContent = `${item.record_identifier} • Preserved Snapshot`;
+    if (subtitleEl) subtitleEl.textContent = `${item.deletion_id} • ${item.record_identifier}`;
+
+    const daysBadge = document.getElementById('recycle-detail-days-badge');
+    if (daysBadge) {
+      const cls = daysLeft <= 1
+        ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : (daysLeft <= 7 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+      const txt = daysLeft === 0 ? 'Deletes today' : `Deletes in ${daysLeft}d`;
+      daysBadge.className = `px-2.5 py-1 rounded-full text-[11px] font-headline font-bold border inline-flex items-center gap-1 ${cls}`;
+      daysBadge.innerHTML = `<span class="material-symbols-outlined text-[14px]">timer</span><span>${txt}</span>`;
+    }
 
     const delIdEl = document.getElementById('recycle-detail-del-id');
-    if (delIdEl) delIdEl.textContent = item.deletion_id;
+    if (delIdEl) delIdEl.textContent = item.deletion_id || '-';
 
     const delAtEl = document.getElementById('recycle-detail-deleted-at');
-    if (delAtEl) delAtEl.textContent = item.deleted_at;
+    if (delAtEl) delAtEl.textContent = item.deleted_at || '-';
+
+    const expAtEl = document.getElementById('recycle-detail-expires-at');
+    if (expAtEl) expAtEl.textContent = `${expiresAt} (${daysLeft === 0 ? 'Today' : daysLeft + 'd left'})`;
 
     const typeEl = document.getElementById('recycle-detail-type');
     if (typeEl) {
-      typeEl.textContent = item.record_type === 'income' ? 'Income Billing' : 'Spending Details';
-      typeEl.className = item.record_type === 'income'
-        ? 'px-2 py-0.5 rounded font-bold text-[10px] bg-indigo-100 text-indigo-900 uppercase'
-        : 'px-2 py-0.5 rounded font-bold text-[10px] bg-rose-100 text-rose-900 uppercase';
+      typeEl.textContent = isInc ? 'Income Billing' : 'Spending Details';
+      typeEl.className = isInc
+        ? 'px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase'
+        : 'px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800 border border-rose-200 uppercase';
     }
 
+    const identLabelEl = document.getElementById('recycle-detail-ident-label');
+    if (identLabelEl) identLabelEl.textContent = isInc ? 'Tx Number' : 'Expense Code';
     const identEl = document.getElementById('recycle-detail-ident');
-    if (identEl) identEl.textContent = item.record_identifier;
+    if (identEl) identEl.textContent = item.record_identifier || '-';
+
+    const origIdEl = document.getElementById('recycle-detail-orig-id');
+    if (origIdEl) origIdEl.textContent = item.original_id ? `#${item.original_id}` : '-';
 
     const dateEl = document.getElementById('recycle-detail-date');
     if (dateEl) dateEl.textContent = item.original_date || '-';
 
     const amtEl = document.getElementById('recycle-detail-amount');
-    if (amtEl) amtEl.textContent = `₹${Number(item.amount).toFixed(2)}`;
+    if (amtEl) amtEl.textContent = `₹${Number(item.amount || 0).toFixed(2)}`;
 
+    const partyLabelEl = document.getElementById('recycle-detail-party-label');
+    if (partyLabelEl) partyLabelEl.textContent = isInc ? 'Customer Name' : 'Payee / Vendor';
     const partyEl = document.getElementById('recycle-detail-party');
-    if (partyEl) partyEl.textContent = item.customer_or_payee || (item.record_type === 'income' ? 'Walk-in Customer' : 'Counter Expense');
+    if (partyEl) partyEl.textContent = item.customer_or_payee || (isInc ? 'Walk-in Customer' : 'Counter Payee');
+
+    const phoneWrap = document.getElementById('recycle-detail-phone-wrap');
+    const phoneEl = document.getElementById('recycle-detail-phone');
+    if (phoneWrap) phoneWrap.classList.toggle('hidden', !isInc);
+    if (phoneEl) phoneEl.textContent = (rd.customer_phone || item.customer_phone || '').trim() || '-';
 
     const catEl = document.getElementById('recycle-detail-category');
     if (catEl) catEl.textContent = item.category || '-';
 
+    const pmText = item.payment_method || 'Cash';
     const pmEl = document.getElementById('recycle-detail-paymethod');
-    if (pmEl) pmEl.textContent = item.payment_method || 'Cash';
+    if (pmEl) pmEl.textContent = pmText;
+    const pmPill = document.getElementById('recycle-detail-paymethod-pill');
+    if (pmPill) pmPill.textContent = pmText;
+
+    const discWrap = document.getElementById('recycle-detail-discount-wrap');
+    const discEl = document.getElementById('recycle-detail-discount');
+    if (discWrap) discWrap.classList.toggle('hidden', !isInc);
+    if (discEl) discEl.textContent = `₹${Number(rd.discount ?? item.discount ?? 0).toFixed(2)}`;
+
+    const statusVal = rd.payment_status || item.payment_status || 'Paid';
+    const statusWrap = document.getElementById('recycle-detail-status-wrap');
+    const statusEl = document.getElementById('recycle-detail-status');
+    const statusPill = document.getElementById('recycle-detail-status-pill');
+    if (statusWrap) statusWrap.classList.toggle('hidden', !isInc);
+    if (statusEl) statusEl.textContent = statusVal;
+    if (statusPill) {
+      if (!isInc) {
+        statusPill.className = 'hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold';
+      } else {
+        statusPill.textContent = statusVal;
+        statusPill.className = statusVal === 'Paid'
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-emerald-50 border border-emerald-200 text-emerald-700'
+          : (statusVal === 'Cancelled'
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-rose-50 border border-rose-200 text-rose-700'
+            : 'px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-amber-50 border border-amber-200 text-amber-700');
+      }
+    }
 
     const descEl = document.getElementById('recycle-detail-desc');
     if (descEl) descEl.textContent = item.description || 'No description recorded';
 
-    // Handle bill line items if available
+    // Handle bill line items & bill totals if available
     const billItemsContainer = document.getElementById('recycle-bill-items-container');
     const billNumberBadge = document.getElementById('recycle-bill-number-badge');
     const billItemsList = document.getElementById('recycle-bill-items-list');
+    const billTotalsBar = document.getElementById('recycle-bill-totals-bar');
 
-    const billDetails = item.record_data ? item.record_data.bill_details : null;
+    const billDetails = rd.bill_details || null;
     if (billDetails && billDetails.items && billDetails.items.length > 0) {
-      if (billNumberBadge) billNumberBadge.textContent = billDetails.bill_number || item.record_data.bill_number || '';
+      if (billNumberBadge) billNumberBadge.textContent = billDetails.bill_number || '';
       if (billItemsList) {
         billItemsList.innerHTML = billDetails.items.map(bit => `
           <tr class="hover:bg-slate-50">
-            <td class="p-2 font-body text-slate-800">${escapeHtml(bit.item_name || bit.product_code || 'Service')}</td>
-            <td class="p-2 text-center">${bit.quantity}</td>
-            <td class="p-2 text-right">₹${Number(bit.rate).toFixed(2)}</td>
-            <td class="p-2 text-right font-bold text-slate-900">₹${Number(bit.line_total).toFixed(2)}</td>
+            <td class="p-2.5 text-slate-500">${escapeHtml(bit.product_code || '-')}</td>
+            <td class="p-2.5 font-body text-slate-800">${escapeHtml(bit.item_name || 'Service')}</td>
+            <td class="p-2.5 text-center">${bit.quantity}</td>
+            <td class="p-2.5 text-right">₹${Number(bit.rate).toFixed(2)}</td>
+            <td class="p-2.5 text-right font-bold text-slate-900">₹${Number(bit.line_total).toFixed(2)}</td>
           </tr>
         `).join('');
+      }
+      if (billTotalsBar) {
+        billTotalsBar.innerHTML = `
+          <span class="text-slate-500">Subtotal: <strong class="text-slate-800">₹${Number(billDetails.subtotal || 0).toFixed(2)}</strong></span>
+          <span class="text-slate-500">Discount: <strong class="text-emerald-700">-₹${Number(billDetails.discount || 0).toFixed(2)}</strong></span>
+          <span class="text-slate-500">Extra: <strong class="text-slate-800">₹${Number(billDetails.extra_charges || 0).toFixed(2)}</strong></span>
+          <span class="text-slate-900 font-bold">Total: ₹${Number(billDetails.total || 0).toFixed(2)}</span>
+        `;
       }
       if (billItemsContainer) billItemsContainer.classList.remove('hidden');
     } else {
       if (billItemsContainer) billItemsContainer.classList.add('hidden');
     }
 
-    // Handle notes
+    // Handle notes (always show cleanly on Spending, show when present on Income)
     const notesContainer = document.getElementById('recycle-notes-container');
     const notesEl = document.getElementById('recycle-detail-notes');
-    const notes = item.record_data ? item.record_data.notes : null;
-    if (notes && notes.trim()) {
-      if (notesEl) notesEl.textContent = notes;
+    const notesText = (rd.notes || item.notes || '').trim();
+    if (!isInc || notesText) {
+      if (notesEl) notesEl.textContent = notesText || 'No notes recorded';
       if (notesContainer) notesContainer.classList.remove('hidden');
     } else {
       if (notesContainer) notesContainer.classList.add('hidden');

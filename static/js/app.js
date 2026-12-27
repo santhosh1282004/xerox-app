@@ -202,7 +202,7 @@ function showPage(pageId) {
     loadSettingsPage();
   } else if (pageId === 'recycle') {
     headerTitle.textContent = 'Recycle Bin';
-    headerSubtitle.textContent = 'Safely review and manage deleted income and spending records. All original data is preserved.';
+    headerSubtitle.textContent = 'Deleted records are automatically removed forever after 30 days.';
     contextActions.innerHTML = `
       <button onclick="refreshRecycleBin()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98]">
         <span class="material-symbols-outlined text-[18px]">refresh</span>

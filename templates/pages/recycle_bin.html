@@ -1,7 +1,19 @@
       <!-- =================================================================
            PAGE 5: RECYCLE BIN
            ================================================================= -->
-      <section id="page-recycle" class="hidden space-y-6">
+      <section id="page-recycle" class="hidden space-y-5">
+
+        <!-- Bulk Actions Bar Above Category Cards -->
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="confirmRestoreAllRecycleBin()" class="h-9 px-3.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl font-headline text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]">restore_from_trash</span>
+            <span>Restore All <span id="recycle-restore-all-label">Income Billing</span></span>
+          </button>
+          <button type="button" onclick="confirmEmptyRecycleBin()" class="h-9 px-3.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-headline text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+            <span>Empty <span id="recycle-empty-label">Income Billing</span></span>
+          </button>
+        </div>
 
         <!-- Top Category Cards & Tab Switcher -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -46,184 +58,172 @@
           </div>
         </div>
 
-        <!-- Filter & Search Toolbar (Matches Income & Billing Style) -->
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-2 relative">
-              <!-- Search Input -->
-              <div class="relative min-w-[220px]">
-                <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
-                <input type="text" id="recycle-search-input" onkeyup="handleRecycleSearchKeyup(event)" placeholder="Search ID, Tx/Exp #, name..." class="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-[12px] font-body text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white transition-colors">
-              </div>
+        <!-- Single-Line Filter & Search Toolbar -->
+        <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex flex-wrap xl:flex-nowrap items-center gap-2 relative">
+            <!-- Search Input -->
+            <div class="relative flex-1 min-w-[120px]">
+              <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-[17px]">search</span>
+              <input type="text" id="recycle-search-input" onkeyup="handleRecycleSearchKeyup(event)" placeholder="Search ID, Tx/Exp #, name..." class="w-full h-9 pl-8 pr-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[12px] font-body text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white transition-colors">
+            </div>
 
-              <!-- Deleted Date Filter Popover -->
-              <div class="relative">
-                <button type="button" onclick="toggleDropdown('popover-recycle-time')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
-                  <span id="recycle-time-btn-label">Deleted Date</span>
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
-                </button>
-                <div id="popover-recycle-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="text-[12px] font-headline font-bold text-slate-800">Deleted Date Range</span>
-                    <button type="button" onclick="setRecycleDatePreset('all')" class="text-[11px] text-slate-400 hover:text-indigo-600">Clear</button>
+            <!-- Deleted Date Filter Popover -->
+            <div class="relative shrink-0">
+              <button type="button" onclick="toggleDropdown('popover-recycle-time')" class="h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1 transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px] text-slate-400">schedule</span>
+                <span id="recycle-time-btn-label">Deleted Date</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+              </button>
+              <div id="popover-recycle-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-[12px] font-headline font-bold text-slate-800">Deleted Date Range</span>
+                  <button type="button" onclick="setRecycleDatePreset('all')" class="text-[11px] text-slate-400 hover:text-indigo-600">Clear</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-[11px] font-headline">
+                  <button type="button" onclick="setRecycleDatePreset('today')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Today</button>
+                  <button type="button" onclick="setRecycleDatePreset('week')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">7 Days</button>
+                  <button type="button" onclick="setRecycleDatePreset('month')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Month</button>
+                </div>
+                <div class="space-y-1.5">
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">Start Date</label>
+                    <input type="date" id="filter-rec-start-date" class="w-full h-8 px-2 text-[12px] border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
                   </div>
-                  <div class="grid grid-cols-3 gap-1 text-[11px] font-headline">
-                    <button type="button" onclick="setRecycleDatePreset('today')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Today</button>
-                    <button type="button" onclick="setRecycleDatePreset('week')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">7 Days</button>
-                    <button type="button" onclick="setRecycleDatePreset('month')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Month</button>
-                  </div>
-                  <div class="space-y-1.5">
-                    <div>
-                      <label class="text-[10px] text-slate-400 block mb-0.5">Start Date</label>
-                      <input type="date" id="filter-rec-start-date" class="w-full h-8 px-2 text-[12px] border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
-                    </div>
-                    <div>
-                      <label class="text-[10px] text-slate-400 block mb-0.5">End Date</label>
-                      <input type="date" id="filter-rec-end-date" class="w-full h-8 px-2 text-[12px] border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
-                    </div>
-                  </div>
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="toggleDropdown('popover-recycle-time')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">End Date</label>
+                    <input type="date" id="filter-rec-end-date" class="w-full h-8 px-2 text-[12px] border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
                   </div>
                 </div>
-              </div>
-
-              <!-- Amount Range Popover -->
-              <div class="relative">
-                <button type="button" onclick="toggleDropdown('popover-recycle-amount')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">currency_rupee</span>
-                  <span id="recycle-amt-btn-label">Amount</span>
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
-                </button>
-                <div id="popover-recycle-amount" class="hidden absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
-                  <span class="text-[12px] font-headline font-bold text-slate-800 block border-b border-slate-100 pb-2">Amount Range (₹)</span>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="text-[10px] text-slate-400 block mb-0.5">Min (₹)</label>
-                      <input type="number" id="filter-rec-min-amt" placeholder="0" min="0" step="0.5" class="w-full h-8 px-2 text-[12px] font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
-                    </div>
-                    <div>
-                      <label class="text-[10px] text-slate-400 block mb-0.5">Max (₹)</label>
-                      <input type="number" id="filter-rec-max-amt" placeholder="Any" min="0" step="0.5" class="w-full h-8 px-2 text-[12px] font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
-                    </div>
-                  </div>
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="toggleDropdown('popover-recycle-amount')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Payment Method Popover -->
-              <div class="relative">
-                <button type="button" onclick="toggleDropdown('popover-recycle-pay')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">payments</span>
-                  <span id="recycle-pay-btn-label">Payment</span>
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
-                </button>
-                <div id="popover-recycle-pay" class="hidden absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Method</span>
-                    <button type="button" onclick="selectAllRecyclePaymentModes(true)" class="text-[11px] text-slate-400 hover:text-indigo-600">All</button>
-                  </div>
-                  <div class="space-y-1.5 text-[12px]">
-                    <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
-                      <input type="checkbox" value="Cash" checked class="recycle-pay-cb rounded focus:ring-0 accent-emerald-600">
-                      <span>Cash</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
-                      <input type="checkbox" value="UPI" checked class="recycle-pay-cb rounded focus:ring-0 accent-blue-600">
-                      <span>UPI</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
-                      <input type="checkbox" value="Card" checked class="recycle-pay-cb rounded focus:ring-0 accent-purple-600">
-                      <span>Card</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
-                      <input type="checkbox" value="Bank IMPS" checked class="recycle-pay-cb rounded focus:ring-0 accent-indigo-600">
-                      <span>Bank IMPS</span>
-                    </label>
-                  </div>
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="toggleDropdown('popover-recycle-pay')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Payment Status Popover (Income Billing Trash only) -->
-              <div class="relative" id="recycle-status-filter-wrap">
-                <button type="button" onclick="toggleDropdown('popover-recycle-status')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">verified</span>
-                  <span id="recycle-status-btn-label">Status</span>
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
-                </button>
-                <div id="popover-recycle-status" class="hidden absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Status</span>
-                    <button type="button" onclick="setRecycleStatusFilter('')" class="text-[11px] text-slate-400 hover:text-indigo-600">All</button>
-                  </div>
-                  <div class="space-y-1 text-[12px]">
-                    <label onclick="setRecycleStatusFilter('')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-slate-50">
-                      <input type="radio" name="filter-rec-status" value="" checked class="focus:ring-0">
-                      <span class="font-medium text-slate-700">All Records</span>
-                    </label>
-                    <label onclick="setRecycleStatusFilter('Paid')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-emerald-50/60">
-                      <input type="radio" name="filter-rec-status" value="Paid" class="focus:ring-0">
-                      <span class="font-semibold text-emerald-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Paid</span>
-                    </label>
-                    <label onclick="setRecycleStatusFilter('Not Paid')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-amber-50/60">
-                      <input type="radio" name="filter-rec-status" value="Not Paid" class="focus:ring-0">
-                      <span class="font-semibold text-amber-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Unpaid</span>
-                    </label>
-                    <label onclick="setRecycleStatusFilter('Cancelled')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-rose-50">
-                      <input type="radio" name="filter-rec-status" value="Cancelled" class="focus:ring-0">
-                      <span class="font-semibold text-rose-600 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Cancelled</span>
-                    </label>
-                  </div>
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="toggleDropdown('popover-recycle-status')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Dynamic Categories Popover -->
-              <div class="relative">
-                <button type="button" onclick="toggleDropdown('popover-recycle-cat')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">category</span>
-                  <span id="recycle-cat-btn-label">Categories</span>
-                  <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
-                </button>
-                <div id="popover-recycle-cat" class="hidden absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
-                  <span class="text-[12px] font-headline font-bold text-slate-800 block border-b border-slate-100 pb-2">Filter Categories</span>
-                  <div id="recycle-cat-filter-list" class="space-y-1.5 text-[12px] max-h-56 overflow-y-auto">
-                    <!-- Populated dynamically for Income or Expense trash -->
-                  </div>
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="toggleDropdown('popover-recycle-cat')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
-                  </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                  <button type="button" onclick="toggleDropdown('popover-recycle-time')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
                 </div>
               </div>
             </div>
 
-            <!-- Unified Apply, Reset & Empty Actions -->
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="applyRecycleFilters()" class="h-9 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow active:scale-[0.98] transition-all">
-                <span class="material-symbols-outlined text-[16px]">filter_alt</span>
-                <span>Apply Filter</span>
+            <!-- Amount Range Popover -->
+            <div class="relative shrink-0">
+              <button type="button" onclick="toggleDropdown('popover-recycle-amount')" class="h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1 transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px] text-slate-400">currency_rupee</span>
+                <span id="recycle-amt-btn-label">Amount</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
               </button>
-              <button type="button" onclick="resetRecycleFilters()" class="h-9 px-3 text-[12px] font-headline font-medium text-slate-600 hover:text-indigo-700 hover:bg-slate-50 rounded-xl flex items-center gap-1 transition-colors border border-slate-200">
-                <span class="material-symbols-outlined text-[16px]">restart_alt</span>
-                <span>Reset</span>
-              </button>
-              <button type="button" onclick="confirmRestoreAllRecycleBin()" class="h-9 px-3.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl font-headline text-[12px] font-semibold flex items-center gap-1.5 transition-all">
-                <span class="material-symbols-outlined text-[16px]">restore_from_trash</span>
-                <span>Restore All <span id="recycle-restore-all-label">Income Billing</span></span>
-              </button>
-              <button type="button" onclick="confirmEmptyRecycleBin()" class="h-9 px-3.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl font-headline text-[12px] font-semibold flex items-center gap-1.5 transition-all">
-                <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
-                <span>Empty <span id="recycle-empty-label">Income Billing</span></span>
-              </button>
+              <div id="popover-recycle-amount" class="hidden absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
+                <span class="text-[12px] font-headline font-bold text-slate-800 block border-b border-slate-100 pb-2">Amount Range (₹)</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">Min (₹)</label>
+                    <input type="number" id="filter-rec-min-amt" placeholder="0" min="0" step="0.5" class="w-full h-8 px-2 text-[12px] font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">Max (₹)</label>
+                    <input type="number" id="filter-rec-max-amt" placeholder="Any" min="0" step="0.5" class="w-full h-8 px-2 text-[12px] font-mono border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-600">
+                  </div>
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                  <button type="button" onclick="toggleDropdown('popover-recycle-amount')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
+                </div>
+              </div>
             </div>
+
+            <!-- Payment Method Popover -->
+            <div class="relative shrink-0">
+              <button type="button" onclick="toggleDropdown('popover-recycle-pay')" class="h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1 transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px] text-slate-400">payments</span>
+                <span id="recycle-pay-btn-label">Payment</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+              </button>
+              <div id="popover-recycle-pay" class="hidden absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-[12px] font-headline font-bold text-slate-800">Payment Method</span>
+                  <button type="button" onclick="selectAllRecyclePaymentModes(true)" class="text-[11px] text-slate-400 hover:text-indigo-600">All</button>
+                </div>
+                <div class="space-y-1.5 text-[12px]">
+                  <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
+                    <input type="checkbox" value="Cash" checked class="recycle-pay-cb rounded focus:ring-0 accent-emerald-600">
+                    <span>Cash</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
+                    <input type="checkbox" value="UPI" checked class="recycle-pay-cb rounded focus:ring-0 accent-blue-600">
+                    <span>UPI</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
+                    <input type="checkbox" value="Card" checked class="recycle-pay-cb rounded focus:ring-0 accent-purple-600">
+                    <span>Card</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
+                    <input type="checkbox" value="Bank IMPS" checked class="recycle-pay-cb rounded focus:ring-0 accent-indigo-600">
+                    <span>Bank IMPS</span>
+                  </label>
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                  <button type="button" onclick="toggleDropdown('popover-recycle-pay')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Status Popover (Income Billing Trash only) -->
+            <div class="relative shrink-0" id="recycle-status-filter-wrap">
+              <button type="button" onclick="toggleDropdown('popover-recycle-status')" class="h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1 transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px] text-slate-400">verified</span>
+                <span id="recycle-status-btn-label">Status</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+              </button>
+              <div id="popover-recycle-status" class="hidden absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-[12px] font-headline font-bold text-slate-800">Payment Status</span>
+                  <button type="button" onclick="setRecycleStatusFilter('')" class="text-[11px] text-slate-400 hover:text-indigo-600">All</button>
+                </div>
+                <div class="space-y-1 text-[12px]">
+                  <label onclick="setRecycleStatusFilter('')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="filter-rec-status" value="" checked class="focus:ring-0">
+                    <span class="font-medium text-slate-700">All Records</span>
+                  </label>
+                  <label onclick="setRecycleStatusFilter('Paid')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-emerald-50/60">
+                    <input type="radio" name="filter-rec-status" value="Paid" class="focus:ring-0">
+                    <span class="font-semibold text-emerald-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Paid</span>
+                  </label>
+                  <label onclick="setRecycleStatusFilter('Not Paid')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-amber-50/60">
+                    <input type="radio" name="filter-rec-status" value="Not Paid" class="focus:ring-0">
+                    <span class="font-semibold text-amber-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Unpaid</span>
+                  </label>
+                  <label onclick="setRecycleStatusFilter('Cancelled')" class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-rose-50">
+                    <input type="radio" name="filter-rec-status" value="Cancelled" class="focus:ring-0">
+                    <span class="font-semibold text-rose-600 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Cancelled</span>
+                  </label>
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                  <button type="button" onclick="toggleDropdown('popover-recycle-status')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Categories Popover -->
+            <div class="relative shrink-0">
+              <button type="button" onclick="toggleDropdown('popover-recycle-cat')" class="h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1 transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[15px] text-slate-400">category</span>
+                <span id="recycle-cat-btn-label">Categories</span>
+                <span class="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+              </button>
+              <div id="popover-recycle-cat" class="hidden absolute top-11 right-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
+                <span class="text-[12px] font-headline font-bold text-slate-800 block border-b border-slate-100 pb-2">Filter Categories</span>
+                <div id="recycle-cat-filter-list" class="space-y-1.5 text-[12px] max-h-56 overflow-y-auto">
+                  <!-- Populated dynamically for Income or Expense trash -->
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                  <button type="button" onclick="toggleDropdown('popover-recycle-cat')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Apply & Reset Buttons -->
+            <button type="button" onclick="applyRecycleFilters()" class="h-9 px-3.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-headline text-[12px] font-semibold rounded-xl flex items-center gap-1 shadow-sm hover:shadow active:scale-[0.98] transition-all shrink-0 whitespace-nowrap">
+              <span class="material-symbols-outlined text-[15px]">filter_alt</span>
+              <span>Apply Filter</span>
+            </button>
+            <button type="button" onclick="resetRecycleFilters()" class="h-9 px-3 text-[12px] font-headline font-medium text-slate-600 hover:text-indigo-700 hover:bg-slate-50 rounded-xl flex items-center gap-1 transition-colors border border-slate-200 shrink-0 whitespace-nowrap">
+              <span class="material-symbols-outlined text-[15px]">restart_alt</span>
+              <span>Reset</span>
+            </button>
           </div>
         </div>
 

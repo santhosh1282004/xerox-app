@@ -27,6 +27,48 @@ def _next_deletion_id(conn, record_type: str) -> str:
     return f"{prefix}-{year}-{next_num:04d}"
 
 
+RECYCLE_RETENTION_DAYS = 30
+
+
+def _compute_retention_meta(deleted_at_str):
+    """Compute (auto_delete_date_str, days_left) from deleted_at timestamp."""
+    raw = str(deleted_at_str or '').strip()
+    now = datetime.datetime.now()
+    deleted_dt = None
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
+        try:
+            deleted_dt = datetime.datetime.strptime(raw[:len(fmt) + 2].strip(), fmt)
+            break
+        except ValueError:
+            continue
+    if not deleted_dt:
+        try:
+            deleted_dt = datetime.datetime.strptime(raw[:10], '%Y-%m-%d')
+        except ValueError:
+            deleted_dt = now
+
+    expires_dt = deleted_dt + datetime.timedelta(days=RECYCLE_RETENTION_DAYS)
+    days_left = max(0, (expires_dt.date() - now.date()).days)
+    return expires_dt.strftime('%Y-%m-%d'), days_left
+
+
+def purge_expired_recycle_records(cursor=None, days: int = RECYCLE_RETENTION_DAYS) -> int:
+    """Automatically delete records older than `days` (default 30) from both recycle bin tables."""
+    cutoff = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime('%Y-%m-%d %H:%M:%S')
+
+    def _run(cur):
+        cur.execute("DELETE FROM income_recycle_bin WHERE substr(deleted_at, 1, 19) < ?;", (cutoff,))
+        del_inc = cur.rowcount or 0
+        cur.execute("DELETE FROM expense_recycle_bin WHERE substr(deleted_at, 1, 19) < ?;", (cutoff,))
+        del_exp = cur.rowcount or 0
+        return del_inc + del_exp
+
+    if cursor is not None:
+        return _run(cursor)
+    with get_db() as conn:
+        return _run(conn.cursor())
+
+
 def _fetch_type_counts(cursor):
     cursor.execute("SELECT COUNT(*) as cnt FROM income_recycle_bin;")
     inc_cnt = cursor.fetchone()['cnt'] or 0
@@ -156,6 +198,7 @@ def list_recycle_records(
 
     with get_db() as conn:
         cursor = conn.cursor()
+        purged_count = purge_expired_recycle_records(cursor, RECYCLE_RETENTION_DAYS)
         income_count, spending_count = _fetch_type_counts(cursor)
 
         conditions = []
@@ -197,14 +240,18 @@ def list_recycle_records(
                 page=page,
                 per_page=per_page,
             )
-            items = [
-                {
+            items = []
+            for r in rows:
+                auto_del_at, days_left = _compute_retention_meta(r['deleted_at'])
+                items.append({
                     "id": r['id'],
                     "deletion_id": r['deletion_id'],
                     "record_type": "expense",
                     "original_id": r['original_expense_id'],
                     "record_identifier": r['exp_number'],
                     "deleted_at": r['deleted_at'],
+                    "auto_delete_at": auto_del_at,
+                    "days_left": days_left,
                     "customer_or_payee": r['payee'] or 'Counter Payee',
                     "category": r['category'],
                     "description": r['description'],
@@ -212,9 +259,7 @@ def list_recycle_records(
                     "payment_method": r['payment_method'],
                     "original_date": r['expense_date'],
                     "notes": r['notes'] or '',
-                }
-                for r in rows
-            ]
+                })
         else:
             join_sql = "FROM income_recycle_bin ir LEFT JOIN customers c ON ir.customer_id = c.id"
             if search:
@@ -256,14 +301,18 @@ def list_recycle_records(
                 page=page,
                 per_page=per_page,
             )
-            items = [
-                {
+            items = []
+            for r in rows:
+                auto_del_at, days_left = _compute_retention_meta(r['deleted_at'])
+                items.append({
                     "id": r['id'],
                     "deletion_id": r['deletion_id'],
                     "record_type": "income",
                     "original_id": r['original_income_id'],
                     "record_identifier": r['tx_number'],
                     "deleted_at": r['deleted_at'],
+                    "auto_delete_at": auto_del_at,
+                    "days_left": days_left,
                     "customer_id": r['customer_id'],
                     "customer_or_payee": r['customer_name'] or 'Walk-in Customer',
                     "customer_phone": r['customer_phone'] or '',
@@ -276,9 +325,7 @@ def list_recycle_records(
                     "payment_status": r['payment_status'] or 'Paid',
                     "original_date": r['created_at'],
                     "bill_id": r['bill_id'],
-                }
-                for r in rows
-            ]
+                })
 
         return {
             "items": items,
@@ -286,6 +333,8 @@ def list_recycle_records(
             "page": safe_page,
             "per_page": safe_per_page,
             "total_pages": total_pages,
+            "retention_days": RECYCLE_RETENTION_DAYS,
+            "purged_count": purged_count,
             "counts": {
                 "income": income_count,
                 "spending": spending_count,
@@ -303,6 +352,7 @@ def get_recycle_record(recycle_id: int, record_type: str = 'income'):
             r = cursor.fetchone()
             if not r:
                 return None
+            auto_del_at, days_left = _compute_retention_meta(r['deleted_at'])
             return {
                 "id": r['id'],
                 "deletion_id": r['deletion_id'],
@@ -310,6 +360,9 @@ def get_recycle_record(recycle_id: int, record_type: str = 'income'):
                 "original_id": r['original_expense_id'],
                 "record_identifier": r['exp_number'],
                 "deleted_at": r['deleted_at'],
+                "auto_delete_at": auto_del_at,
+                "days_left": days_left,
+                "retention_days": RECYCLE_RETENTION_DAYS,
                 "customer_or_payee": r['payee'] or 'Counter Payee',
                 "category": r['category'],
                 "description": r['description'],
@@ -342,6 +395,7 @@ def get_recycle_record(recycle_id: int, record_type: str = 'income'):
         if not r:
             return None
         bill_details = _fetch_bill_details(cursor, r['bill_id'])
+        auto_del_at, days_left = _compute_retention_meta(r['deleted_at'])
         return {
             "id": r['id'],
             "deletion_id": r['deletion_id'],
@@ -349,12 +403,19 @@ def get_recycle_record(recycle_id: int, record_type: str = 'income'):
             "original_id": r['original_income_id'],
             "record_identifier": r['tx_number'],
             "deleted_at": r['deleted_at'],
+            "auto_delete_at": auto_del_at,
+            "days_left": days_left,
+            "retention_days": RECYCLE_RETENTION_DAYS,
             "customer_or_payee": r['customer_name'] or 'Walk-in Customer',
+            "customer_phone": r['customer_phone'] or '',
             "category": r['income_type_name'],
             "description": r['description'],
+            "discount": paise_to_rupees(r['discount_paise']),
             "amount": paise_to_rupees(r['amount_paise']),
             "payment_method": r['payment_method'],
+            "payment_status": r['payment_status'] or 'Paid',
             "original_date": r['created_at'],
+            "bill_id": r['bill_id'],
             "record_data": {
                 "tx_number": r['tx_number'],
                 "created_at": r['created_at'],
@@ -520,12 +581,15 @@ def empty_recycle_bin(record_type: str = None):
 
 
 def get_recycle_summary():
-    """Return counts from both dedicated recycle bin tables."""
+    """Purge expired (>30 days) records and return counts from both recycle bin tables."""
     with get_db() as conn:
         cursor = conn.cursor()
+        purged = purge_expired_recycle_records(cursor, RECYCLE_RETENTION_DAYS)
         inc, exp = _fetch_type_counts(cursor)
         return {
             "income_count": inc,
             "spending_count": exp,
             "total_count": inc + exp,
+            "retention_days": RECYCLE_RETENTION_DAYS,
+            "purged_count": purged,
         }

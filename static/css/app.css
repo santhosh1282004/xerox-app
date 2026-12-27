@@ -698,6 +698,7 @@ html.dark .bg-amber-50,
 html.dark .bg-amber-50\/50,
 html.dark .bg-amber-50\/70,
 html.dark .bg-amber-100,
+html.dark .bg-amber-100\/80,
 html.dark .bg-amber-100\/90,
 html.dark .bg-amber-200\/80 {
   background-color: rgba(245, 158, 11, 0.15) !important;
@@ -1452,6 +1453,26 @@ html.dark #kpi-profit-exact,
 html.dark #kpi-spend-exact,
 html.dark #kpi-rev-exact {
   color: #e4e4e7 !important;
+}
+
+/* Recycle Bin 30-day banner & detail modal translucent timeline cards in Dark Mode */
+html.dark .bg-amber-50\/60,
+html.dark .bg-amber-50\/80 {
+  background-color: rgba(217, 119, 6, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.32) !important;
+}
+html.dark .bg-rose-50\/60 {
+  background-color: rgba(225, 29, 72, 0.14) !important;
+  border-color: rgba(244, 63, 94, 0.32) !important;
+}
+html.dark #modal-recycle-details .text-amber-900 {
+  color: #fcd34d !important;
+}
+html.dark #modal-recycle-details .text-amber-700 {
+  color: #fbbf24 !important;
+}
+html.dark #modal-recycle-details .text-rose-700 {
+  color: #fb7185 !important;
 }
 
 /* Dedicated Thermal & Laser Print Styles */
