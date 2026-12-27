@@ -8,6 +8,7 @@ function toggleDropdown(id) {
   if (!el) return;
   const isHidden = el.classList.contains('hidden');
   document.querySelectorAll('[id^="popover-"]').forEach(p => p.classList.add('hidden'));
+  if (typeof closeCustomSelectMenu === 'function') closeCustomSelectMenu(false);
   if (isHidden) el.classList.remove('hidden');
 }
 
@@ -50,6 +51,7 @@ function openModal(id) {
 }
 
 function closeModal(id) {
+  if (typeof closeCustomSelectMenu === 'function') closeCustomSelectMenu(false);
   if (id === 'modal-add-income' || id === 'modal-edit-income' || id === 'modal-income-form') {
     closeIncomeModal();
     return;

@@ -39,8 +39,8 @@ function renderProductsDropdown() {
   const currentVal = select.value;
   select.innerHTML = '<option value="">-- Select Product / Service --</option>' +
     state.products.map(p => `
-      <option value="${p.product_code}" data-name="${p.name}" data-rate="${p.price}">
-        ${p.name} (₹${p.price.toFixed(2)}) [${p.product_code}]
+      <option value="${escapeHtml(p.product_code)}" data-name="${escapeHtml(p.name)}" data-rate="${Number(p.price)}">
+        ${escapeHtml(p.name)} (₹${Number(p.price).toFixed(2)}) [${escapeHtml(p.product_code)}]
       </option>
     `).join('');
   if (currentVal) select.value = currentVal;

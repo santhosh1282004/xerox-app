@@ -38,7 +38,7 @@ function syncMasterDropdownsAndFilters() {
     const prevVal = sel.value;
     if (source.length === 0) return;
 
-    sel.innerHTML = source.map(t => `<option value="${escapeHtml(t.name)}" data-type-id="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    sel.innerHTML = source.map(t => `<option value="${escapeHtml(t.name)}" data-type-id="${t.id}" data-color="${escapeHtml(t.color_hex)}">${escapeHtml(t.name)}</option>`).join('');
     if (prevVal && source.some(t => t.name === prevVal)) {
       sel.value = prevVal;
     }

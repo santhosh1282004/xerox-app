@@ -706,7 +706,151 @@ async function run() {
     throw new Error('Analysis visual DOM check failed: ' + JSON.stringify(analysisDom));
   }
 
-  // 5. Check Billing Modal & Print Export options
+  // 5. Check all 14 <select> elements are enhanced with shared custom dropdown menus
+  const customSelectCheck = await evalJs(`(async () => {
+    const allSelects = Array.from(document.querySelectorAll('select'));
+    const unenhanced = allSelects.filter(s => !s.classList.contains('cs-native-hidden') || !document.getElementById('cs-trigger-' + s.id)).map(s => s.id);
+    const hasDuplicateTrajArrow = !!document.querySelector('#trajectory-mode-select')?.parentElement?.parentElement?.querySelector(':scope > span.material-symbols-outlined');
+
+    // Open Add Income -> verify Income Type color dots, Pay Method icons, Status dots & selection sync
+    openModal('modal-add-income');
+    await new Promise(r => setTimeout(r, 250));
+    document.getElementById('cs-trigger-inc-form-type').click();
+    await new Promise(r => setTimeout(r, 150));
+    const typeDots = document.querySelectorAll('#custom-select-portal .cs-dot').length;
+    const typePortalVisible = !document.getElementById('custom-select-portal').classList.contains('hidden');
+
+    document.getElementById('cs-trigger-inc-form-pay').click();
+    await new Promise(r => setTimeout(r, 150));
+    const payIcons = document.querySelectorAll('#custom-select-portal .cs-icon').length;
+
+    document.getElementById('cs-trigger-inc-form-status').click();
+    await new Promise(r => setTimeout(r, 150));
+    const statusOpts = Array.from(document.querySelectorAll('#custom-select-portal .cs-option'));
+    if (statusOpts.length >= 2) statusOpts[1].click();
+    await new Promise(r => setTimeout(r, 100));
+    const statusSynced = document.getElementById('inc-form-status').value === 'Not Paid';
+    closeModal('modal-add-income');
+
+    // Open Create Bill -> verify Product search, code badge, price, selection -> ID/rate sync, Escape close
+    openModal('modal-create-bill');
+    await new Promise(r => setTimeout(r, 400));
+    document.getElementById('cs-trigger-item-product-select').click();
+    await new Promise(r => setTimeout(r, 200));
+    const searchWrap = document.querySelector('#custom-select-portal .cs-search-wrap');
+    const searchVisible = !!searchWrap && !searchWrap.classList.contains('hidden');
+    const prodCodes = document.querySelectorAll('#custom-select-portal .cs-opt-code').length;
+    const prodRates = document.querySelectorAll('#custom-select-portal .cs-opt-rate').length;
+    const searchInput = document.querySelector('#custom-select-portal .cs-search-input');
+    searchInput.value = 'spiral';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 100));
+    const filteredCount = document.querySelectorAll('#custom-select-portal .cs-option').length;
+    const firstFiltered = document.querySelector('#custom-select-portal .cs-option');
+    if (firstFiltered) firstFiltered.click();
+    await new Promise(r => setTimeout(r, 100));
+    const prodIdAfterPick = document.getElementById('item-product-id').value;
+    const prodTriggerText = document.getElementById('cs-trigger-item-product-select').textContent || '';
+
+    // Test manual ID input updates custom select button text automatically
+    const idIn = document.getElementById('item-product-id');
+    idIn.value = 'XR001';
+    onProductIdInput('XR001');
+    await new Promise(r => setTimeout(r, 80));
+    const triggerAfterManualId = document.getElementById('cs-trigger-item-product-select').textContent || '';
+
+    // Escape closes open menu
+    document.getElementById('cs-trigger-bill-payment-method').click();
+    await new Promise(r => setTimeout(r, 100));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise(r => setTimeout(r, 80));
+    const closedOnEsc = document.getElementById('custom-select-portal').classList.contains('hidden');
+    closeModal('modal-create-bill');
+
+    return {
+      totalSelects: allSelects.length,
+      unenhanced,
+      hasDuplicateTrajArrow,
+      typeDots,
+      typePortalVisible,
+      payIcons,
+      statusSynced,
+      searchVisible,
+      prodCodes,
+      prodRates,
+      filteredCount,
+      prodIdAfterPick,
+      prodTriggerText: prodTriggerText.trim(),
+      triggerAfterManualId: triggerAfterManualId.trim(),
+      closedOnEsc
+    };
+  })()`);
+  if (
+    customSelectCheck.totalSelects !== 14 ||
+    customSelectCheck.unenhanced.length > 0 ||
+    customSelectCheck.hasDuplicateTrajArrow ||
+    customSelectCheck.typeDots < 3 ||
+    !customSelectCheck.typePortalVisible ||
+    customSelectCheck.payIcons < 3 ||
+    !customSelectCheck.statusSynced ||
+    !customSelectCheck.searchVisible ||
+    customSelectCheck.prodCodes < 1 ||
+    customSelectCheck.prodRates < 1 ||
+    customSelectCheck.filteredCount < 1 ||
+    !customSelectCheck.prodIdAfterPick ||
+    !customSelectCheck.closedOnEsc
+  ) {
+    throw new Error('Custom select check failed: ' + JSON.stringify(customSelectCheck));
+  }
+
+  // Optional custom dropdown screenshots (Light & Dark)
+  if (shotDir) {
+    await evalJs(`setTheme('light'); showPage('income'); openModal('modal-add-income');`);
+    await new Promise(r => setTimeout(r, 300));
+    await evalJs(`document.getElementById('cs-trigger-inc-form-type').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('income_modal_open_type_light.png');
+    await evalJs(`closeModal('modal-add-income');`);
+
+    await evalJs(`openModal('modal-create-bill');`);
+    await new Promise(r => setTimeout(r, 400));
+    await evalJs(`document.getElementById('cs-trigger-item-product-select').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('bill_modal_product_open_light.png');
+    await evalJs(`closeModal('modal-create-bill');`);
+
+    await evalJs(`showPage('analysis');`);
+    await new Promise(r => setTimeout(r, 600));
+    await evalJs(`document.getElementById('cs-trigger-trajectory-mode-select').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('analysis_dropdown_open_light.png');
+    await evalJs(`closeCustomSelectMenu(false);`);
+
+    await evalJs(`showPage('settings');`);
+    await new Promise(r => setTimeout(r, 300));
+    await evalJs(`document.getElementById('cs-trigger-setting-language-select').scrollIntoView({block:'center'});`);
+    await new Promise(r => setTimeout(r, 150));
+    await evalJs(`document.getElementById('cs-trigger-setting-language-select').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('settings_lang_open_light.png');
+    await evalJs(`closeCustomSelectMenu(false);`);
+
+    await evalJs(`setTheme('dark'); showPage('income'); openModal('modal-add-income');`);
+    await new Promise(r => setTimeout(r, 350));
+    await evalJs(`document.getElementById('cs-trigger-inc-form-status').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('income_modal_open_status_dark.png');
+    await evalJs(`closeModal('modal-add-income');`);
+
+    await evalJs(`openModal('modal-create-bill');`);
+    await new Promise(r => setTimeout(r, 400));
+    await evalJs(`document.getElementById('cs-trigger-item-product-select').click();`);
+    await new Promise(r => setTimeout(r, 200));
+    await saveShot('bill_modal_product_open_dark.png');
+    await evalJs(`closeModal('modal-create-bill'); setTheme('light');`);
+  }
+
+  // 6. Check Billing Modal & Print Export options
   const billModalOk = await evalJs(`(async () => {
     openModal('modal-create-bill');
     await new Promise(r => setTimeout(r, 300));
@@ -723,7 +867,7 @@ async function run() {
     throw new Error('Browser console/page errors: ' + JSON.stringify({ consoleErrors, pageExceptions }));
   }
 
-  console.log('CHROMIUM E2E OK:', JSON.stringify({ navResults, darkCheck, analysisDom, billModalOk }));
+  console.log('CHROMIUM E2E OK:', JSON.stringify({ navResults, darkCheck, analysisDom, customSelectCheck, billModalOk }));
   ws.close();
 }
 
