@@ -115,30 +115,61 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function renderLedgerPagination(containerId, { total, page, totalPages, perPage, onPageFnName }) {
+function renderLedgerPagination(containerId, { total, page, totalPages, perPage, onPageFnName, onPerPageFnName = '', label = 'entries', hideWhenEmpty = false }) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const startEntry = total === 0 ? 0 : (page - 1) * perPage + 1;
-  const endEntry = Math.min(page * perPage, total);
+  if (hideWhenEmpty && total === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const safePerPage = Math.max(1, Number(perPage) || 10);
+  const safeTotalPages = Math.max(1, Number(totalPages) || 1);
+  const safePage = Math.min(Math.max(1, Number(page) || 1), safeTotalPages);
+  const startEntry = total === 0 ? 0 : (safePage - 1) * safePerPage + 1;
+  const endEntry = Math.min(safePage * safePerPage, total);
+
+  // Sliding 5-page window centered on current page
+  let winStart = Math.max(1, safePage - 2);
+  let winEnd = Math.min(safeTotalPages, winStart + 4);
+  if (winEnd - winStart < 4) winStart = Math.max(1, winEnd - 4);
 
   let pageButtons = '';
-  for (let i = 1; i <= Math.min(5, totalPages); i++) {
-    if (i === page) {
-      pageButtons += `<button class="px-3 py-1 rounded-lg bg-indigo-700 text-white font-semibold text-[12px]">${i}</button>`;
+  for (let i = winStart; i <= winEnd; i++) {
+    if (i === safePage) {
+      pageButtons += `<button type="button" class="px-3 py-1 rounded-lg bg-indigo-700 text-white font-semibold text-[12px]">${i}</button>`;
     } else {
-      pageButtons += `<button onclick="${onPageFnName}(${i})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px]">${i}</button>`;
+      pageButtons += `<button type="button" onclick="${onPageFnName}(${i})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px]">${i}</button>`;
     }
   }
 
+  const sizeOptions = [10, 25, 50, 100, 200];
+  const sizePickerHtml = onPerPageFnName ? `
+    <div class="inline-flex items-center gap-1.5 pl-3 ml-1 border-l border-slate-200">
+      <span class="text-[12px] text-slate-500">Rows:</span>
+      <select aria-label="Rows per page" onchange="${onPerPageFnName}(this.value)"
+        class="h-8 px-2.5 text-[12px] font-headline font-semibold border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:border-indigo-600 cursor-pointer">
+        ${sizeOptions.map(n => `<option value="${n}" ${safePerPage === n ? 'selected' : ''}>${n}</option>`).join('')}
+      </select>
+    </div>
+  ` : '';
+
   container.innerHTML = `
-    <span class="text-[12px] text-slate-500">Showing <strong class="text-slate-700">${startEntry} - ${endEntry}</strong> of <strong class="text-slate-700">${total}</strong> entries</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-[12px] text-slate-500">Showing <strong class="text-slate-700">${startEntry} - ${endEntry}</strong> of <strong class="text-slate-700">${total}</strong> ${escapeHtml(label)}</span>
+      ${sizePickerHtml}
+    </div>
     <div class="flex items-center gap-1">
-      <button onclick="${onPageFnName}(${page - 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page <= 1 ? 'disabled' : ''}>Previous</button>
+      <button type="button" onclick="${onPageFnName}(${safePage - 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${safePage <= 1 ? 'disabled' : ''}>Previous</button>
       ${pageButtons}
-      <button onclick="${onPageFnName}(${page + 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page >= totalPages ? 'disabled' : ''}>Next</button>
+      <button type="button" onclick="${onPageFnName}(${safePage + 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${safePage >= safeTotalPages ? 'disabled' : ''}>Next</button>
     </div>
   `;
+
+  if (typeof initCustomSelects === 'function') {
+    initCustomSelects(container);
+  }
 }
 
 function bindEnterSearch(inputId, applyFn) {

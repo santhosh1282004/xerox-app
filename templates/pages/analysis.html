@@ -61,74 +61,69 @@
         <!-- FOUR TOP KPI CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- Card 1: Total Profit -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total Profit</span>
-              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/60 group-hover:scale-105 transition-transform">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/60 group-hover:scale-105 transition-transform shrink-0">
                 <span class="material-symbols-outlined text-[20px]">trending_up</span>
               </div>
             </div>
-            <div class="mt-4">
-              <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight" id="kpi-profit">₹0</div>
-              <div class="flex items-center gap-1.5 mt-2">
-                <span id="kpi-profit-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">+0%</span>
-                <span class="text-[11px] font-mono text-slate-500">vs prior period</span>
-              </div>
+            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight truncate tabular-nums leading-tight mt-2" id="kpi-profit">₹0</div>
+            <div id="kpi-profit-exact" class="hidden text-[15px] font-mono font-bold text-slate-700 mt-1 truncate tabular-nums"></div>
+            <div class="flex items-center gap-1.5 mt-auto pt-3">
+              <span id="kpi-profit-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">+0%</span>
+              <span class="text-[11px] font-mono text-slate-500">vs prior period</span>
             </div>
           </div>
 
           <!-- Card 2: Total Spend -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 to-rose-500"></div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total Spend</span>
-              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100/60 group-hover:scale-105 transition-transform">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100/60 group-hover:scale-105 transition-transform shrink-0">
                 <span class="material-symbols-outlined text-[20px]">receipt_long</span>
               </div>
             </div>
-            <div class="mt-4">
-              <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight" id="kpi-spend">₹0</div>
-              <div class="flex items-center gap-1.5 mt-2">
-                <span id="kpi-spend-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">-0%</span>
-                <span class="text-[11px] font-mono text-slate-500">expenses logged</span>
-              </div>
+            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight truncate tabular-nums leading-tight mt-2" id="kpi-spend">₹0</div>
+            <div id="kpi-spend-exact" class="hidden text-[15px] font-mono font-bold text-slate-700 mt-1 truncate tabular-nums"></div>
+            <div class="flex items-center gap-1.5 mt-auto pt-3">
+              <span id="kpi-spend-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">-0%</span>
+              <span class="text-[11px] font-mono text-slate-500">expenses logged</span>
             </div>
           </div>
 
           <!-- Card 3: Total Revenue -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-600 to-blue-600"></div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total Revenue</span>
-              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-100/60 group-hover:scale-105 transition-transform">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100/60 group-hover:scale-105 transition-transform shrink-0">
                 <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
               </div>
             </div>
-            <div class="mt-4">
-              <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight" id="kpi-rev">₹0</div>
-              <div class="flex items-center gap-1.5 mt-2">
-                <span id="kpi-rev-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">+0%</span>
-                <span class="text-[11px] font-mono text-slate-500">run-rate target</span>
-              </div>
+            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight truncate tabular-nums leading-tight mt-2" id="kpi-rev">₹0</div>
+            <div id="kpi-rev-exact" class="hidden text-[15px] font-mono font-bold text-slate-700 mt-1 truncate tabular-nums"></div>
+            <div class="flex items-center gap-1.5 mt-auto pt-3">
+              <span id="kpi-rev-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">+0%</span>
+              <span class="text-[11px] font-mono text-slate-500">run-rate target</span>
             </div>
           </div>
 
           <!-- Card 4: Total People -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 to-fuchsia-600"></div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total People</span>
-              <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100/60 group-hover:scale-105 transition-transform">
+              <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100/60 group-hover:scale-105 transition-transform shrink-0">
                 <span class="material-symbols-outlined text-[20px]">group</span>
               </div>
             </div>
-            <div class="mt-4">
-              <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight" id="kpi-customers">0</div>
-              <div class="flex items-center gap-1.5 mt-2">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Unique</span>
-                <span class="text-[11px] font-mono text-slate-500">retail customers</span>
-              </div>
+            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-2" id="kpi-customers">0</div>
+            <div class="flex items-center gap-1.5 mt-auto pt-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Unique</span>
+              <span class="text-[11px] font-mono text-slate-500">retail customers</span>
             </div>
           </div>
         </div>

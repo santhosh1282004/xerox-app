@@ -169,12 +169,20 @@ function renderIncomePagination(total, page, totalPages) {
     totalPages,
     perPage: state.income.perPage,
     onPageFnName: 'changeIncomePage',
+    onPerPageFnName: 'changeIncomePerPage',
   });
 }
 
 function changeIncomePage(newPage) {
   if (newPage < 1) return;
   state.income.page = newPage;
+  loadIncomeRecords();
+}
+
+function changeIncomePerPage(val) {
+  const n = parseInt(val, 10);
+  state.income.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.income.page = 1;
   loadIncomeRecords();
 }
 

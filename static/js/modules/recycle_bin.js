@@ -46,6 +46,7 @@ function switchRecycleCategory(cat) {
   const spendingDot = document.getElementById('recycle-spending-active-dot');
   const catBadge = document.getElementById('recycle-category-badge');
   const emptyLabel = document.getElementById('recycle-empty-label');
+  const restoreAllLabel = document.getElementById('recycle-restore-all-label');
 
   if (cat === 'income') {
     if (incomeTab) {
@@ -61,6 +62,7 @@ function switchRecycleCategory(cat) {
       catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800";
     }
     if (emptyLabel) emptyLabel.textContent = "Income Billing";
+    if (restoreAllLabel) restoreAllLabel.textContent = "Income Billing";
   } else {
     if (incomeTab) {
       incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex items-center justify-between";
@@ -75,9 +77,96 @@ function switchRecycleCategory(cat) {
       catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
     }
     if (emptyLabel) emptyLabel.textContent = "Spending Details";
+    if (restoreAllLabel) restoreAllLabel.textContent = "Spending Details";
   }
 
+  // Toggle status filter visibility & refresh category list for the active trash tab
+  const statusWrap = document.getElementById('recycle-status-filter-wrap');
+  if (statusWrap) statusWrap.classList.toggle('hidden', cat !== 'income');
+  state.recycle.categories = [];
+  state.recycle.paymentStatus = '';
+  const allRecStatusRadio = document.querySelector('input[name="filter-rec-status"][value=""]');
+  if (allRecStatusRadio) allRecStatusRadio.checked = true;
+  syncRecycleCategoryCheckboxes();
+  updateRecycleFilterTriggerLabels();
+
   loadRecycleBinRecords();
+}
+
+function syncRecycleCategoryCheckboxes() {
+  const listEl = document.getElementById('recycle-cat-filter-list');
+  if (!listEl || typeof state === 'undefined' || !state.master) return;
+  const isExpense = state.recycle.category === 'expense';
+  const source = isExpense ? (state.master.expenseTypes || []) : (state.master.incomeTypes || []);
+  const prevSelected = new Set(state.recycle.categories || []);
+  const useAll = prevSelected.size === 0;
+  listEl.innerHTML = source.map(t => {
+    const checked = useAll || prevSelected.has(t.name) ? 'checked' : '';
+    return `
+      <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-50">
+        <input type="checkbox" value="${escapeHtml(t.name)}" ${checked} class="recycle-cat-cb rounded focus:ring-0" style="accent-color: ${t.color_hex};">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${t.color_hex};"></span>
+        <span class="truncate">${escapeHtml(t.name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function setRecycleDatePreset(preset) {
+  const startEl = document.getElementById('filter-rec-start-date');
+  const endEl = document.getElementById('filter-rec-end-date');
+  if (preset === 'all') {
+    if (startEl) startEl.value = '';
+    if (endEl) endEl.value = '';
+    return;
+  }
+  const range = computeDatePresetRange(preset);
+  if (startEl) startEl.value = range.start;
+  if (endEl) endEl.value = range.end;
+}
+
+function selectAllRecyclePaymentModes(checked) {
+  document.querySelectorAll('.recycle-pay-cb').forEach(cb => { cb.checked = Boolean(checked); });
+}
+
+function setRecycleStatusFilter(val) {
+  state.recycle.paymentStatus = val || '';
+  const radio = document.querySelector(`input[name="filter-rec-status"][value="${val || ''}"]`);
+  if (radio) radio.checked = true;
+  updateRecycleFilterTriggerLabels();
+}
+
+function updateRecycleFilterTriggerLabels() {
+  const timeLbl = document.getElementById('recycle-time-btn-label');
+  if (timeLbl) {
+    if (state.recycle.startDate && state.recycle.endDate) timeLbl.textContent = `${state.recycle.startDate} → ${state.recycle.endDate}`;
+    else if (state.recycle.startDate) timeLbl.textContent = `From ${state.recycle.startDate}`;
+    else if (state.recycle.endDate) timeLbl.textContent = `Until ${state.recycle.endDate}`;
+    else timeLbl.textContent = 'Deleted Date';
+  }
+  const amtLbl = document.getElementById('recycle-amt-btn-label');
+  if (amtLbl) {
+    if (state.recycle.minAmt && state.recycle.maxAmt) amtLbl.textContent = `₹${state.recycle.minAmt} - ₹${state.recycle.maxAmt}`;
+    else if (state.recycle.minAmt) amtLbl.textContent = `≥ ₹${state.recycle.minAmt}`;
+    else if (state.recycle.maxAmt) amtLbl.textContent = `≤ ₹${state.recycle.maxAmt}`;
+    else amtLbl.textContent = 'Amount';
+  }
+  const payLbl = document.getElementById('recycle-pay-btn-label');
+  if (payLbl) {
+    const allPay = document.querySelectorAll('.recycle-pay-cb').length || 4;
+    const len = (state.recycle.paymentMethods || []).length;
+    payLbl.textContent = (len === 0 || len === allPay) ? 'Payment' : `Payment (${len})`;
+  }
+  const statusLbl = document.getElementById('recycle-status-btn-label');
+  if (statusLbl) {
+    const st = state.recycle.paymentStatus;
+    statusLbl.textContent = !st ? 'Status' : (st === 'Not Paid' ? 'Unpaid' : st);
+  }
+  const catLbl = document.getElementById('recycle-cat-btn-label');
+  if (catLbl) {
+    const len = (state.recycle.categories || []).length;
+    catLbl.textContent = len === 0 ? 'Categories' : `Categories (${len})`;
+  }
 }
 
 async function loadRecycleBinRecords() {
@@ -117,9 +206,18 @@ async function loadRecycleBinRecords() {
   }
 
   try {
+    const allPayCbs = document.querySelectorAll('.recycle-pay-cb').length || 4;
+    const payMethods = state.recycle.paymentMethods || [];
     const params = new URLSearchParams({
       type: state.recycle.category,
       search: state.recycle.search || '',
+      start_date: state.recycle.startDate || '',
+      end_date: state.recycle.endDate || '',
+      min_amt: state.recycle.minAmt || '',
+      max_amt: state.recycle.maxAmt || '',
+      payment_methods: (payMethods.length > 0 && payMethods.length < allPayCbs) ? payMethods.join(',') : '',
+      categories: (state.recycle.categories || []).join(','),
+      payment_status: state.recycle.category === 'income' ? (state.recycle.paymentStatus || '') : '',
       page: state.recycle.page,
       per_page: state.recycle.perPage
     });
@@ -215,34 +313,23 @@ async function loadRecycleBinRecords() {
 }
 
 function renderRecyclePagination(total, page, totalPages) {
-  const container = document.getElementById('recycle-pagination');
-  if (!container) return;
+  renderLedgerPagination('recycle-pagination', {
+    total,
+    page,
+    totalPages,
+    perPage: state.recycle.perPage,
+    onPageFnName: 'changeRecyclePage',
+    onPerPageFnName: 'changeRecyclePerPage',
+    label: 'deleted entries',
+    hideWhenEmpty: true,
+  });
+}
 
-  if (total === 0) {
-    container.innerHTML = '';
-    return;
-  }
-
-  const startEntry = (page - 1) * state.recycle.perPage + 1;
-  const endEntry = Math.min(page * state.recycle.perPage, total);
-
-  let pageButtons = '';
-  for (let i = 1; i <= Math.min(5, totalPages); i++) {
-    if (i === page) {
-      pageButtons += `<button class="px-3 py-1 rounded-lg bg-indigo-700 text-white font-semibold text-[12px]">${i}</button>`;
-    } else {
-      pageButtons += `<button onclick="changeRecyclePage(${i})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px]">${i}</button>`;
-    }
-  }
-
-  container.innerHTML = `
-    <span class="text-[12px] text-slate-500">Showing <strong class="text-slate-700">${startEntry} - ${endEntry}</strong> of <strong class="text-slate-700">${total}</strong> deleted entries</span>
-    <div class="flex items-center gap-1">
-      <button onclick="changeRecyclePage(${page - 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page <= 1 ? 'disabled' : ''}>Previous</button>
-      ${pageButtons}
-      <button onclick="changeRecyclePage(${page + 1})" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] disabled:opacity-40" ${page >= totalPages ? 'disabled' : ''}>Next</button>
-    </div>
-  `;
+function changeRecyclePerPage(val) {
+  const n = parseInt(val, 10);
+  state.recycle.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.recycle.page = 1;
+  loadRecycleBinRecords();
 }
 
 function changeRecyclePage(newPage) {
@@ -253,23 +340,71 @@ function changeRecyclePage(newPage) {
 
 function handleRecycleSearchKeyup(e) {
   if (e.key === 'Enter') {
-    applyRecycleSearch();
+    applyRecycleFilters();
   }
 }
 
-function applyRecycleSearch() {
+function applyRecycleFilters() {
   const input = document.getElementById('recycle-search-input');
   state.recycle.search = input ? input.value.trim() : '';
+  state.recycle.startDate = (document.getElementById('filter-rec-start-date')?.value || '').trim();
+  state.recycle.endDate = (document.getElementById('filter-rec-end-date')?.value || '').trim();
+  state.recycle.minAmt = (document.getElementById('filter-rec-min-amt')?.value || '').trim();
+  state.recycle.maxAmt = (document.getElementById('filter-rec-max-amt')?.value || '').trim();
+
+  const payCbs = Array.from(document.querySelectorAll('.recycle-pay-cb'));
+  const checkedPay = payCbs.filter(cb => cb.checked).map(cb => cb.value);
+  state.recycle.paymentMethods = checkedPay.length > 0 ? checkedPay : [];
+
+  const catCbs = Array.from(document.querySelectorAll('#recycle-cat-filter-list input.recycle-cat-cb'));
+  const checkedCats = catCbs.filter(cb => cb.checked).map(cb => cb.value);
+  state.recycle.categories = (catCbs.length === 0 || checkedCats.length === catCbs.length) ? [] : checkedCats;
+
+  const statusRadio = document.querySelector('input[name="filter-rec-status"]:checked');
+  state.recycle.paymentStatus = statusRadio ? statusRadio.value : '';
+
+  document.querySelectorAll('[id^="popover-recycle-"]').forEach(p => p.classList.add('hidden'));
   state.recycle.page = 1;
+  updateRecycleFilterTriggerLabels();
   loadRecycleBinRecords();
 }
 
-function resetRecycleSearch() {
+function applyRecycleSearch() {
+  applyRecycleFilters();
+}
+
+function resetRecycleFilters() {
+  state.recycle.search = '';
+  state.recycle.startDate = '';
+  state.recycle.endDate = '';
+  state.recycle.minAmt = '';
+  state.recycle.maxAmt = '';
+  state.recycle.paymentMethods = ['Cash', 'UPI', 'Card', 'Bank IMPS'];
+  state.recycle.paymentStatus = '';
+  state.recycle.categories = [];
+  state.recycle.page = 1;
+  state.recycle.perPage = 10;
+
   const input = document.getElementById('recycle-search-input');
   if (input) input.value = '';
-  state.recycle.search = '';
-  state.recycle.page = 1;
+  ['filter-rec-start-date', 'filter-rec-end-date', 'filter-rec-min-amt', 'filter-rec-max-amt'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  selectAllRecyclePaymentModes(true);
+  const allRadio = document.querySelector('input[name="filter-rec-status"][value=""]');
+  if (allRadio) allRadio.checked = true;
+  document.querySelectorAll('#recycle-cat-filter-list input.recycle-cat-cb').forEach(cb => { cb.checked = true; });
+  document.querySelectorAll('[id^="popover-recycle-"]').forEach(p => p.classList.add('hidden'));
+
+  updateRecycleFilterTriggerLabels();
   loadRecycleBinRecords();
+  showToast('Recycle Bin filters reset');
+}
+
+function resetRecycleSearch() {
+  resetRecycleFilters();
 }
 
 async function openRecycleDetails(id) {
@@ -428,6 +563,45 @@ async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) 
     updateRecycleBadge();
   } catch (err) {
     showToast("Error permanently deleting record", "error");
+  }
+}
+
+async function confirmRestoreAllRecycleBin() {
+  const isIncome = state.recycle.category === 'income';
+  const catLabel = isIncome ? 'Income Billing' : 'Spending Details';
+  const countEl = document.getElementById(isIncome ? 'recycle-count-income' : 'recycle-count-spending');
+  const countVal = parseInt((countEl && countEl.textContent) || '0', 10) || 0;
+  if (countVal === 0) {
+    showToast(`No deleted records to restore in ${catLabel}.`, 'info');
+    return;
+  }
+
+  const ok = await showConfirmModal({
+    title: 'Restore All Records?',
+    badge: `${countVal} ${catLabel}`,
+    message: `Put all ${countVal} deleted record${countVal === 1 ? '' : 's'} back into your active ${catLabel} list.`,
+    confirmLabel: 'Restore All',
+    confirmIcon: 'restore_from_trash',
+    tone: 'green',
+  });
+  if (!ok) return;
+
+  try {
+    const res = await fetch(`/api/recycle-bin/restore-all?type=${encodeURIComponent(state.recycle.category)}`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to restore all records');
+    showToast(data.message || `All records restored to ${catLabel}.`);
+
+    state.recycle.page = 1;
+    loadRecycleBinRecords();
+    updateRecycleBadge();
+
+    loadTodaySummary();
+    loadIncomeRecords();
+    loadSpendingSummary();
+    loadSpendingRecords();
+  } catch (err) {
+    showToast(err.message || 'Error restoring all records', 'error');
   }
 }
 

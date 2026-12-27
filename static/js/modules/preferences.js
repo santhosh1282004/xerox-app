@@ -486,6 +486,9 @@ function applyLanguage(lang) {
     const k = el.getAttribute('data-i18n');
     if (dict[k]) el.textContent = dict[k];
   });
+  if (typeof translateDOMSubtree === 'function') {
+    translateDOMSubtree(document.body, lang);
+  }
 }
 
 function updateLanguageUI() {

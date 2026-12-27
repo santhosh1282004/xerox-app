@@ -126,9 +126,34 @@ def move_expense_to_recycle_bin(expense_id: int):
         return True, del_id
 
 
-def list_recycle_records(record_type: str = 'income', search: str = '', page: int = 1, per_page: int = 10):
-    """List deleted records from income_recycle_bin or expense_recycle_bin with search and pagination."""
+def list_recycle_records(
+    record_type: str = 'income',
+    search: str = '',
+    start_date=None,
+    end_date=None,
+    min_amt=None,
+    max_amt=None,
+    payment_methods=None,
+    categories=None,
+    payment_status=None,
+    page: int = 1,
+    per_page: int = 10,
+):
+    """List deleted records from income_recycle_bin or expense_recycle_bin with full filters and pagination."""
     is_expense = record_type == 'expense'
+    min_paise = None
+    max_paise = None
+    if min_amt is not None and str(min_amt).strip() != '':
+        try:
+            min_paise = int(round(float(min_amt) * 100))
+        except (TypeError, ValueError):
+            min_paise = None
+    if max_amt is not None and str(max_amt).strip() != '':
+        try:
+            max_paise = int(round(float(max_amt) * 100))
+        except (TypeError, ValueError):
+            max_paise = None
+
     with get_db() as conn:
         cursor = conn.cursor()
         income_count, spending_count = _fetch_type_counts(cursor)
@@ -140,6 +165,27 @@ def list_recycle_records(record_type: str = 'income', search: str = '', page: in
                 s = f"%{search.strip()}%"
                 conditions.append("(deletion_id LIKE ? OR exp_number LIKE ? OR payee LIKE ? OR description LIKE ? OR category LIKE ?)")
                 params.extend([s] * 5)
+            if start_date:
+                conditions.append("substr(deleted_at, 1, 10) >= ?")
+                params.append(start_date.strip()[:10])
+            if end_date:
+                conditions.append("substr(deleted_at, 1, 10) <= ?")
+                params.append(end_date.strip()[:10])
+            if min_paise is not None:
+                conditions.append("amount_paise >= ?")
+                params.append(min_paise)
+            if max_paise is not None:
+                conditions.append("amount_paise <= ?")
+                params.append(max_paise)
+            if payment_methods:
+                ph = ",".join("?" for _ in payment_methods)
+                conditions.append(f"payment_method IN ({ph})")
+                params.extend(payment_methods)
+            if categories:
+                ph = ",".join("?" for _ in categories)
+                conditions.append(f"category IN ({ph})")
+                params.extend(categories)
+
             where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
             rows, total_records, safe_page, safe_per_page, total_pages = paginated_fetch(
                 cursor=cursor,
@@ -175,6 +221,30 @@ def list_recycle_records(record_type: str = 'income', search: str = '', page: in
                 s = f"%{search.strip()}%"
                 conditions.append("(ir.deletion_id LIKE ? OR ir.tx_number LIKE ? OR c.name LIKE ? OR ir.description LIKE ? OR ir.income_type_name LIKE ?)")
                 params.extend([s] * 5)
+            if start_date:
+                conditions.append("substr(ir.deleted_at, 1, 10) >= ?")
+                params.append(start_date.strip()[:10])
+            if end_date:
+                conditions.append("substr(ir.deleted_at, 1, 10) <= ?")
+                params.append(end_date.strip()[:10])
+            if min_paise is not None:
+                conditions.append("ir.amount_paise >= ?")
+                params.append(min_paise)
+            if max_paise is not None:
+                conditions.append("ir.amount_paise <= ?")
+                params.append(max_paise)
+            if payment_methods:
+                ph = ",".join("?" for _ in payment_methods)
+                conditions.append(f"ir.payment_method IN ({ph})")
+                params.extend(payment_methods)
+            if categories:
+                ph = ",".join("?" for _ in categories)
+                conditions.append(f"ir.income_type_name IN ({ph})")
+                params.extend(categories)
+            if payment_status:
+                conditions.append("COALESCE(ir.payment_status, 'Paid') = ?")
+                params.append(payment_status.strip())
+
             where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
             rows, total_records, safe_page, safe_per_page, total_pages = paginated_fetch(
                 cursor=cursor,
@@ -304,6 +374,77 @@ def get_recycle_record(recycle_id: int, record_type: str = 'income'):
         }
 
 
+def _restore_expense_row(cursor, row):
+    """Insert a single expense_recycle_bin row back into expense and remove it from trash."""
+    type_id = row['expense_type_id']
+    if type_id is not None:
+        cursor.execute("SELECT id FROM expense_types WHERE id = ?;", (type_id,))
+        if not cursor.fetchone():
+            type_id = None
+
+    exp_number = row['exp_number']
+    cursor.execute("SELECT 1 FROM expense WHERE exp_number = ?;", (exp_number,))
+    if cursor.fetchone():
+        exp_number = f"{exp_number}-R{row['id']}"
+
+    cursor.execute(
+        """
+        INSERT INTO expense (
+            exp_number, expense_date, expense_type_id, category,
+            description, amount_paise, payment_method, payee, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """,
+        (
+            exp_number, row['expense_date'], type_id, row['category'],
+            row['description'], row['amount_paise'], row['payment_method'], row['payee'], row['notes'],
+        ),
+    )
+    cursor.execute("DELETE FROM expense_recycle_bin WHERE id = ?;", (row['id'],))
+    return exp_number
+
+
+def _restore_income_row(cursor, row):
+    """Insert a single income_recycle_bin row back into income and remove it from trash."""
+    cust_id = row['customer_id']
+    if cust_id is not None:
+        cursor.execute("SELECT id FROM customers WHERE id = ?;", (cust_id,))
+        if not cursor.fetchone():
+            cust_id = None
+
+    bill_id = row['bill_id']
+    if bill_id is not None:
+        cursor.execute("SELECT id FROM bill WHERE id = ?;", (bill_id,))
+        if not cursor.fetchone():
+            bill_id = None
+
+    type_id = row['income_type_id']
+    if type_id is not None:
+        cursor.execute("SELECT id FROM income_types WHERE id = ?;", (type_id,))
+        if not cursor.fetchone():
+            type_id = None
+
+    tx_number = row['tx_number']
+    cursor.execute("SELECT 1 FROM income WHERE tx_number = ?;", (tx_number,))
+    if cursor.fetchone():
+        tx_number = f"{tx_number}-R{row['id']}"
+
+    cursor.execute(
+        """
+        INSERT INTO income (
+            tx_number, created_at, customer_id, income_type_id, income_type_name,
+            description, discount_paise, amount_paise, payment_method, payment_status, bill_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """,
+        (
+            tx_number, row['created_at'], cust_id, type_id, row['income_type_name'],
+            row['description'], row['discount_paise'], row['amount_paise'],
+            row['payment_method'], row['payment_status'] or 'Paid', bill_id,
+        ),
+    )
+    cursor.execute("DELETE FROM income_recycle_bin WHERE id = ?;", (row['id'],))
+    return tx_number
+
+
 def restore_recycle_record(recycle_id: int, record_type: str = 'income'):
     """Restore a deleted record from its dedicated recycle table back to income or expense."""
     with get_db() as conn:
@@ -313,66 +454,40 @@ def restore_recycle_record(recycle_id: int, record_type: str = 'income'):
             row = cursor.fetchone()
             if not row:
                 return False, "Record not found in Expense Recycle Bin"
-
-            type_id = row['expense_type_id']
-            if type_id is not None:
-                cursor.execute("SELECT id FROM expense_types WHERE id = ?;", (type_id,))
-                if not cursor.fetchone():
-                    type_id = None
-
-            cursor.execute(
-                """
-                INSERT INTO expense (
-                    exp_number, expense_date, expense_type_id, category,
-                    description, amount_paise, payment_method, payee, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-                """,
-                (
-                    row['exp_number'], row['expense_date'], type_id, row['category'],
-                    row['description'], row['amount_paise'], row['payment_method'], row['payee'], row['notes'],
-                ),
-            )
-            cursor.execute("DELETE FROM expense_recycle_bin WHERE id = ?;", (recycle_id,))
-            return True, f"Successfully restored {row['exp_number']} ({row['deletion_id']}) to Expenses"
+            restored_ref = _restore_expense_row(cursor, row)
+            return True, f"Successfully restored {restored_ref} ({row['deletion_id']}) to Expenses"
 
         cursor.execute("SELECT * FROM income_recycle_bin WHERE id = ?;", (recycle_id,))
         row = cursor.fetchone()
         if not row:
             return False, "Record not found in Income Recycle Bin"
+        restored_ref = _restore_income_row(cursor, row)
+        return True, f"Successfully restored {restored_ref} ({row['deletion_id']}) to Income"
 
-        cust_id = row['customer_id']
-        if cust_id is not None:
-            cursor.execute("SELECT id FROM customers WHERE id = ?;", (cust_id,))
-            if not cursor.fetchone():
-                cust_id = None
 
-        bill_id = row['bill_id']
-        if bill_id is not None:
-            cursor.execute("SELECT id FROM bill WHERE id = ?;", (bill_id,))
-            if not cursor.fetchone():
-                bill_id = None
+def restore_all_recycle_records(record_type: str = 'income'):
+    """Restore every record from income_recycle_bin or expense_recycle_bin in one transaction."""
+    is_expense = record_type == 'expense'
+    table = 'expense_recycle_bin' if is_expense else 'income_recycle_bin'
+    label = 'Spending Details' if is_expense else 'Income Billing'
 
-        type_id = row['income_type_id']
-        if type_id is not None:
-            cursor.execute("SELECT id FROM income_types WHERE id = ?;", (type_id,))
-            if not cursor.fetchone():
-                type_id = None
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM {table} ORDER BY id ASC;")
+        rows = cursor.fetchall()
+        if not rows:
+            return True, 0, f"No deleted records to restore in {label}"
 
-        cursor.execute(
-            """
-            INSERT INTO income (
-                tx_number, created_at, customer_id, income_type_id, income_type_name,
-                description, discount_paise, amount_paise, payment_method, payment_status, bill_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """,
-            (
-                row['tx_number'], row['created_at'], cust_id, type_id, row['income_type_name'],
-                row['description'], row['discount_paise'], row['amount_paise'],
-                row['payment_method'], row['payment_status'] or 'Paid', bill_id,
-            ),
-        )
-        cursor.execute("DELETE FROM income_recycle_bin WHERE id = ?;", (recycle_id,))
-        return True, f"Successfully restored {row['tx_number']} ({row['deletion_id']}) to Income"
+        restored = 0
+        for row in rows:
+            if is_expense:
+                _restore_expense_row(cursor, row)
+            else:
+                _restore_income_row(cursor, row)
+            restored += 1
+
+    noun = 'record' if restored == 1 else 'records'
+    return True, restored, f"Restored all {restored} {noun} to {label}"
 
 
 def delete_recycle_record_permanent(recycle_id: int, record_type: str = 'income'):

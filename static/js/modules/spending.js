@@ -106,12 +106,20 @@ function renderSpendingPagination(total, page, totalPages) {
     totalPages,
     perPage: state.spending.perPage,
     onPageFnName: 'changeSpendingPage',
+    onPerPageFnName: 'changeSpendingPerPage',
   });
 }
 
 function changeSpendingPage(newPage) {
   if (newPage < 1) return;
   state.spending.page = newPage;
+  loadSpendingRecords();
+}
+
+function changeSpendingPerPage(val) {
+  const n = parseInt(val, 10);
+  state.spending.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.spending.page = 1;
   loadSpendingRecords();
 }
 

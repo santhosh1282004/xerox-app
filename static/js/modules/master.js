@@ -115,6 +115,7 @@ async function loadMasterTypes() {
     applyAutoSuggestedMasterColor('income', true);
     applyAutoSuggestedMasterColor('expense', true);
     if (typeof updateProductsAndTypesKpis === 'function') updateProductsAndTypesKpis();
+    if (typeof syncRecycleCategoryCheckboxes === 'function') syncRecycleCategoryCheckboxes();
   } catch (err) {
     console.error("Failed to load master types:", err);
   }

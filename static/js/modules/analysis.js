@@ -45,17 +45,46 @@ async function loadAnalysisData() {
     if (!res.ok) throw new Error("Failed to load analysis");
     const data = await res.json();
 
-    // 1. Update Top 4 KPI Cards
+    // 1. Update Top 4 KPI Cards (compact Cr/L when large + exact full value below)
+    const setAnalysisMoneyKpi = (mainEl, exactEl, rawVal) => {
+      if (!mainEl) return;
+      const val = Math.round(Number(rawVal || 0));
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : '';
+      const exactText = `${sign}₹${abs.toLocaleString('en-IN')}`;
+      mainEl.title = exactText;
+
+      if (abs >= 1e7) {
+        mainEl.textContent = `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
+        if (exactEl) {
+          exactEl.textContent = exactText;
+          exactEl.classList.remove('hidden');
+        }
+      } else if (abs >= 1e5) {
+        mainEl.textContent = `${sign}₹${(abs / 1e5).toFixed(2)} L`;
+        if (exactEl) {
+          exactEl.textContent = exactText;
+          exactEl.classList.remove('hidden');
+        }
+      } else {
+        mainEl.textContent = exactText;
+        if (exactEl) {
+          exactEl.textContent = '';
+          exactEl.classList.add('hidden');
+        }
+      }
+    };
+
     const profitEl = document.getElementById('kpi-profit');
+    const profitExactEl = document.getElementById('kpi-profit-exact');
     const profitPctEl = document.getElementById('kpi-profit-pct');
     const profitVal = Math.round(data.kpis.total_profit);
     if (profitEl) {
+      setAnalysisMoneyKpi(profitEl, profitExactEl, profitVal);
       if (profitVal < 0) {
-        profitEl.textContent = `-₹${Math.abs(profitVal).toLocaleString('en-IN')}`;
         profitEl.classList.remove('text-slate-900', 'text-emerald-600');
         profitEl.classList.add('text-rose-600');
       } else {
-        profitEl.textContent = `₹${profitVal.toLocaleString('en-IN')}`;
         profitEl.classList.remove('text-rose-600');
         profitEl.classList.add('text-slate-900');
       }
@@ -71,13 +100,15 @@ async function loadAnalysisData() {
     }
 
     const spendEl = document.getElementById('kpi-spend');
+    const spendExactEl = document.getElementById('kpi-spend-exact');
     const spendPctEl = document.getElementById('kpi-spend-pct');
-    if (spendEl) spendEl.textContent = `₹${Math.round(data.kpis.total_spend).toLocaleString('en-IN')}`;
+    setAnalysisMoneyKpi(spendEl, spendExactEl, data.kpis.total_spend);
     if (spendPctEl) spendPctEl.textContent = `${data.kpis.spend_pct > 0 ? '+' : ''}${data.kpis.spend_pct}%`;
 
     const revEl = document.getElementById('kpi-rev');
+    const revExactEl = document.getElementById('kpi-rev-exact');
     const revPctEl = document.getElementById('kpi-rev-pct');
-    if (revEl) revEl.textContent = `₹${Math.round(data.kpis.total_revenue).toLocaleString('en-IN')}`;
+    setAnalysisMoneyKpi(revEl, revExactEl, data.kpis.total_revenue);
     if (revPctEl) revPctEl.textContent = `${data.kpis.rev_pct > 0 ? '+' : ''}${data.kpis.rev_pct}%`;
 
     const custEl = document.getElementById('kpi-customers');

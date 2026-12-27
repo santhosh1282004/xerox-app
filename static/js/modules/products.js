@@ -91,6 +91,7 @@ async function loadProductsCatalog() {
 function setCatalogStatusFilter(status) {
   const val = ['all', 'active', 'hidden'].includes(status) ? status : 'all';
   state.catalogStatus = val;
+  state.catalogPage = 1;
   document.querySelectorAll('.cat-status-pill').forEach(btn => {
     const isSelected = btn.getAttribute('data-status-filter') === val;
     btn.className = isSelected
@@ -139,10 +140,26 @@ function renderCatalogTable(filterText = null) {
         </td>
       </tr>
     `;
+    renderLedgerPagination('catalog-pagination', {
+      total: 0,
+      page: 1,
+      totalPages: 1,
+      perPage: state.catalogPerPage || 10,
+      onPageFnName: 'changeCatalogPage',
+      onPerPageFnName: 'changeCatalogPerPage',
+      label: 'products',
+    });
     return;
   }
 
-  tbody.innerHTML = items.map(p => {
+  const perPage = Math.max(1, Number(state.catalogPerPage) || 10);
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const safePage = Math.min(Math.max(1, Number(state.catalogPage) || 1), totalPages);
+  state.catalogPage = safePage;
+  const pageItems = items.slice((safePage - 1) * perPage, safePage * perPage);
+
+  tbody.innerHTML = pageItems.map(p => {
     const isActive = p.is_active !== false;
     const catBadge = buildTypeBadgeHtml('income', p.category, p.income_type_color);
     return `
@@ -176,6 +193,29 @@ function renderCatalogTable(filterText = null) {
       </tr>
     `;
   }).join('');
+
+  renderLedgerPagination('catalog-pagination', {
+    total,
+    page: safePage,
+    totalPages,
+    perPage,
+    onPageFnName: 'changeCatalogPage',
+    onPerPageFnName: 'changeCatalogPerPage',
+    label: 'products',
+  });
+}
+
+function changeCatalogPage(newPage) {
+  if (newPage < 1) return;
+  state.catalogPage = newPage;
+  renderCatalogTable();
+}
+
+function changeCatalogPerPage(val) {
+  const n = parseInt(val, 10);
+  state.catalogPerPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.catalogPage = 1;
+  renderCatalogTable();
 }
 
 async function toggleProductActive(id, nextActive) {
@@ -218,6 +258,7 @@ function toggleCatalogNameSort() {
 function applyCatalogFilters() {
   const searchInput = document.getElementById('catalog-search');
   state.catalogSearch = searchInput ? searchInput.value.trim() : '';
+  state.catalogPage = 1;
 
   const catCbs = Array.from(document.querySelectorAll('#catalog-cat-filter-list input.catalog-cat-cb'));
   const checked = catCbs.filter(cb => cb.checked).map(cb => cb.value);
@@ -241,6 +282,7 @@ function resetCatalogFilters() {
   state.catalogSearch = '';
   state.catalogSort = 'default';
   state.catalogCategories = [];
+  state.catalogPage = 1;
 
   const searchInput = document.getElementById('catalog-search');
   if (searchInput) searchInput.value = '';

@@ -7,9 +7,10 @@ from services.recycle_bin_service import (
     get_recycle_record,
     get_recycle_summary,
     list_recycle_records,
+    restore_all_recycle_records,
     restore_recycle_record,
 )
-from utils.formatters import parse_positive_int
+from utils.formatters import parse_csv_list, parse_positive_int
 
 recycle_bin_bp = Blueprint('recycle_bin', __name__)
 
@@ -27,12 +28,33 @@ def api_recycle_summary():
 
 @recycle_bin_bp.route('/api/recycle-bin', methods=['GET'])
 def api_list_recycle_bin():
-    """List deleted records separated by table with search and pagination."""
+    """List deleted records separated by table with search, filters, and pagination."""
     rec_type = _resolve_rec_type(request.args.get('type'))
     search = request.args.get('search', '').strip()
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    min_amt = request.args.get('min_amt')
+    max_amt = request.args.get('max_amt')
+    payment_methods = parse_csv_list(request.args.get('payment_methods'))
+    categories = parse_csv_list(request.args.get('categories'))
+    payment_status = request.args.get('payment_status')
     page = parse_positive_int(request.args.get('page'), default=1, min_val=1)
     per_page = parse_positive_int(request.args.get('per_page'), default=10, min_val=1, max_val=200)
-    return jsonify(list_recycle_records(record_type=rec_type, search=search, page=page, per_page=per_page))
+    return jsonify(
+        list_recycle_records(
+            record_type=rec_type,
+            search=search,
+            start_date=start_date,
+            end_date=end_date,
+            min_amt=min_amt,
+            max_amt=max_amt,
+            payment_methods=payment_methods,
+            categories=categories,
+            payment_status=payment_status,
+            page=page,
+            per_page=per_page,
+        )
+    )
 
 
 @recycle_bin_bp.route('/api/recycle-bin/<int:recycle_id>', methods=['GET'])
@@ -43,6 +65,15 @@ def api_get_recycle_record(recycle_id):
     if not item:
         return jsonify({"error": "Deleted record not found"}), 404
     return jsonify(item)
+
+
+@recycle_bin_bp.route('/api/recycle-bin/restore-all', methods=['POST'])
+def api_restore_all_recycle_records():
+    """Restore every record in income_recycle_bin or expense_recycle_bin at once."""
+    body = request.get_json(silent=True) or {}
+    rec_type = _resolve_rec_type(request.args.get('type') or body.get('type'))
+    _, count, msg = restore_all_recycle_records(record_type=rec_type)
+    return jsonify({"restored_count": count, "message": msg})
 
 
 @recycle_bin_bp.route('/api/recycle-bin/<int:recycle_id>/restore', methods=['POST'])

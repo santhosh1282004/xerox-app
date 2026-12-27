@@ -56,6 +56,8 @@ const state = {
   catalogSearch: '',
   catalogCategories: [],
   catalogStatus: 'all',
+  catalogPage: 1,
+  catalogPerPage: 10,
   productsTypesTab: 'products',
   master: {
     incomeTypes: [],
@@ -71,7 +73,14 @@ const state = {
     category: 'income',
     page: 1,
     perPage: 10,
-    search: ''
+    search: '',
+    startDate: '',
+    endDate: '',
+    minAmt: '',
+    maxAmt: '',
+    paymentMethods: ['Cash', 'UPI', 'Card', 'Bank IMPS'],
+    paymentStatus: '',
+    categories: []
   }
 };
 
@@ -99,10 +108,14 @@ function showPage(pageId) {
       navEl.className = p === pageId
         ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs'
         : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
-    } else {
+    } else if (p === 'recycle') {
       navEl.className = p === pageId
         ? 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs'
         : 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+    } else {
+      navEl.className = p === pageId
+        ? 'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs'
+        : 'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
     }
   });
 
@@ -115,17 +128,28 @@ function showPage(pageId) {
 
   const headerTitle = document.getElementById('header-title');
   const headerSubtitle = document.getElementById('header-subtitle');
+  const headerIcon = document.getElementById('header-page-icon');
   const contextActions = document.getElementById('header-context-actions');
+  const pageIcons = {
+    income: 'receipt_long',
+    spending: 'account_balance_wallet',
+    analysis: 'bar_chart',
+    products: 'inventory_2',
+    settings: 'settings',
+    admin: 'tune',
+    recycle: 'delete_sweep',
+  };
+  if (headerIcon && pageIcons[pageId]) headerIcon.textContent = pageIcons[pageId];
 
   if (pageId === 'income') {
     headerTitle.textContent = 'Income & Billing';
     headerSubtitle.textContent = 'Record transactions, manage customer payments, and generate bills.';
     contextActions.innerHTML = `
-      <button onclick="openModal('modal-add-income')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98]">
+      <button onclick="openModal('modal-add-income')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98] whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">add</span>
         <span>Add Income</span>
       </button>
-      <button onclick="openModal('modal-create-bill')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98]">
+      <button onclick="openModal('modal-create-bill')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">receipt</span>
         <span>Generate Bill</span>
       </button>
@@ -185,8 +209,14 @@ function showPage(pageId) {
         <span>Refresh Bin</span>
       </button>
     `;
+    if (typeof syncRecycleCategoryCheckboxes === 'function') syncRecycleCategoryCheckboxes();
     loadRecycleBinRecords();
     updateRecycleBadge();
+  }
+
+  if (typeof translateDOMSubtree === 'function') {
+    const lang = localStorage.getItem('app_language') || 'en';
+    if (lang !== 'en') setTimeout(() => translateDOMSubtree(document.body, lang), 40);
   }
 }
 

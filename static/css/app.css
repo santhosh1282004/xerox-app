@@ -1425,6 +1425,35 @@ html.dark #new-prod-code[readonly] {
   color: #e4e4e7 !important;
 }
 
+/* Settings Theme Preview Thumbnails: ALWAYS show true Light (white) & Dark (black) previews */
+html.dark #theme-btn-light {
+  background-color: #f1f5f9 !important;
+}
+html.dark #theme-btn-light > div {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+html.dark #theme-btn-light .bg-slate-200 {
+  background-color: #cbd5e1 !important;
+}
+html.dark #theme-btn-light .bg-slate-100 {
+  background-color: #e2e8f0 !important;
+}
+html.dark #theme-btn-auto .bg-neutral-50 {
+  background-color: #f8fafc !important;
+}
+html.dark #theme-btn-auto .bg-white {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Crisp readable exact-amount line under compact Cr/L KPI numbers in Dark Mode */
+html.dark #kpi-profit-exact,
+html.dark #kpi-spend-exact,
+html.dark #kpi-rev-exact {
+  color: #e4e4e7 !important;
+}
+
 /* Dedicated Thermal & Laser Print Styles */
 @media print {
   body * {
