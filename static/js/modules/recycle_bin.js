@@ -274,7 +274,8 @@ function resetRecycleSearch() {
 
 async function openRecycleDetails(id) {
   try {
-    const res = await fetch(`/api/recycle-bin/${id}`);
+    const recType = state.recycle.category || 'income';
+    const res = await fetch(`/api/recycle-bin/${id}?type=${encodeURIComponent(recType)}`);
     if (!res.ok) throw new Error("Could not fetch deleted record details");
     const item = await res.json();
 
@@ -371,7 +372,8 @@ async function restoreDeletedRecord(id, code, delId, fromModal = false) {
   if (!confirm(`Restore record ${code} (Deletion ID: ${delId}) back to active records?`)) return;
 
   try {
-    const res = await fetch(`/api/recycle-bin/${id}/restore`, { method: 'POST' });
+    const recType = state.recycle.category || 'income';
+    const res = await fetch(`/api/recycle-bin/${id}/restore?type=${encodeURIComponent(recType)}`, { method: 'POST' });
     if (!res.ok) throw new Error("Failed to restore record");
     const data = await res.json();
     showToast(data.message || `Record ${code} successfully restored.`);
@@ -395,7 +397,8 @@ async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) 
   if (!confirm(`Permanently delete ${code} (${delId}) from the Recycle Bin?\n\nWARNING: This action cannot be undone.`)) return;
 
   try {
-    const res = await fetch(`/api/recycle-bin/${id}`, { method: 'DELETE' });
+    const recType = state.recycle.category || 'income';
+    const res = await fetch(`/api/recycle-bin/${id}?type=${encodeURIComponent(recType)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error("Failed to permanently delete record");
     const data = await res.json();
     showToast(data.message || `Record ${code} permanently deleted.`);

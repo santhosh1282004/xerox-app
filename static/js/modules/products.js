@@ -23,14 +23,14 @@ function renderCatalogTable(filterText = null) {
   if (!tbody) return;
 
   const query = (filterText !== null ? filterText : (state.catalogSearch || '')).trim().toLowerCase();
-  const allowedCats = state.catalogCategories || ['Xerox Services', 'Product Sales'];
+  const allowedCats = state.catalogCategories || [];
 
   let items = state.products.filter(p => {
     const matchesQuery = !query ||
       p.product_code.toLowerCase().includes(query) ||
       p.name.toLowerCase().includes(query) ||
       p.category.toLowerCase().includes(query);
-    const matchesCat = allowedCats.includes(p.category);
+    const matchesCat = allowedCats.length === 0 || allowedCats.includes(p.category);
     return matchesQuery && matchesCat;
   });
 
@@ -58,8 +58,7 @@ function renderCatalogTable(filterText = null) {
   }
 
   tbody.innerHTML = items.map(p => {
-    const catClass = p.category === 'Xerox Services' ? 'bg-indigo-50 text-indigo-700 border-indigo-100' :
-                     (p.category === 'Product Sales' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-amber-50 text-amber-700 border-amber-100');
+    const catBadge = buildTypeBadgeHtml('income', p.category, p.income_type_color);
     return `
       <tr class="hover:bg-slate-50/70 transition-colors">
         <td class="py-3 px-4 font-mono font-bold text-indigo-700">
@@ -67,7 +66,7 @@ function renderCatalogTable(filterText = null) {
         </td>
         <td class="py-3 px-4 font-medium text-slate-900">${p.name}</td>
         <td class="py-3 px-4">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${catClass}">${p.category}</span>
+          ${catBadge}
         </td>
         <td class="py-3 px-4 text-right font-headline font-bold text-slate-900">
           ₹${p.price.toFixed(2)}
@@ -111,20 +110,17 @@ function applyCatalogFilters() {
   const searchInput = document.getElementById('catalog-search');
   state.catalogSearch = searchInput ? searchInput.value.trim() : '';
 
-  const cats = [];
-  ['xerox', 'product'].forEach(key => {
-    const cb = document.getElementById(`cat-filter-${key}`);
-    if (cb && cb.checked) cats.push(cb.value);
-  });
-  state.catalogCategories = cats.length > 0 ? cats : ['Xerox Services', 'Product Sales'];
+  const catCbs = Array.from(document.querySelectorAll('#catalog-cat-filter-list input.catalog-cat-cb'));
+  const checked = catCbs.filter(cb => cb.checked).map(cb => cb.value);
+  state.catalogCategories = (checked.length === catCbs.length) ? [] : checked;
 
   const pop = document.getElementById('popover-catalog-cat');
   if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
 
   const catBtnLabel = document.getElementById('catalog-cat-btn-label');
   if (catBtnLabel) {
-    if (state.catalogCategories.length === 2) catBtnLabel.textContent = 'Categories: All';
-    else catBtnLabel.textContent = `Categories (${state.catalogCategories.length})`;
+    if (catCbs.length === 0 || checked.length === catCbs.length) catBtnLabel.textContent = 'Categories: All';
+    else catBtnLabel.textContent = `Categories (${checked.length})`;
   }
 
   syncCatalogSortUI();
@@ -135,14 +131,13 @@ function applyCatalogFilters() {
 function resetCatalogFilters() {
   state.catalogSearch = '';
   state.catalogSort = 'default';
-  state.catalogCategories = ['Xerox Services', 'Product Sales'];
+  state.catalogCategories = [];
 
   const searchInput = document.getElementById('catalog-search');
   if (searchInput) searchInput.value = '';
 
-  ['xerox', 'product'].forEach(key => {
-    const cb = document.getElementById(`cat-filter-${key}`);
-    if (cb) cb.checked = true;
+  document.querySelectorAll('#catalog-cat-filter-list input.catalog-cat-cb').forEach(cb => {
+    cb.checked = true;
   });
 
   const catBtnLabel = document.getElementById('catalog-cat-btn-label');

@@ -42,6 +42,18 @@ function applyShopSettingsToUI() {
   if (prevPhone && s.phone) {
     prevPhone.textContent = `Ph: ${s.phone}${s.gst_number ? ' | GST: ' + s.gst_number : ''}`;
   }
+
+  // 3. Sync Terminal ID & Printer Model on Admin card & page badge
+  const navAdminLabel = document.querySelector('#nav-admin p.font-semibold');
+  if (navAdminLabel && s.terminal_id) navAdminLabel.textContent = s.terminal_id;
+  const adminTitle = document.getElementById('admin-page-title');
+  if (adminTitle && s.terminal_id) adminTitle.textContent = s.terminal_id;
+  const adminBadge = document.getElementById('admin-terminal-badge');
+  if (adminBadge && s.printer_model) adminBadge.textContent = `v2.4.0 • ${s.printer_model}`;
+  if (state.currentPage === 'admin' && s.terminal_id) {
+    const headerTitle = document.getElementById('header-title');
+    if (headerTitle) headerTitle.textContent = s.terminal_id;
+  }
 }
 
 
@@ -50,14 +62,17 @@ async function loadSettingsPage() {
     const res = await fetch('/api/settings');
     if (res.ok) {
       const s = await res.json();
+      state.settings = s;
       const nameEl = document.getElementById('page-set-shop-name');
       const tagEl = document.getElementById('page-set-shop-tagline');
       const addrEl = document.getElementById('page-set-shop-addr');
       const phoneEl = document.getElementById('page-set-shop-phone');
       const prefixEl = document.getElementById('page-set-bill-prefix');
       const gstEl = document.getElementById('page-set-gst-number');
-      const xeroxEl = document.getElementById('page-set-default-xerox-rate') || document.getElementById('page-set-xerox-rate');
-      const bindEl = document.getElementById('page-set-default-binding-rate') || document.getElementById('page-set-binding-rate');
+      const printerEl = document.getElementById('page-set-printer-model');
+      const termEl = document.getElementById('page-set-terminal-id');
+      const titleEl = document.getElementById('admin-page-title');
+      const badgeEl = document.getElementById('admin-terminal-badge');
 
       if (nameEl) nameEl.value = s.shop_name || '';
       if (tagEl) tagEl.value = s.tagline || '';
@@ -65,8 +80,14 @@ async function loadSettingsPage() {
       if (phoneEl) phoneEl.value = s.phone || '';
       if (prefixEl) prefixEl.value = s.bill_prefix || 'BL';
       if (gstEl) gstEl.value = s.gst_number || '';
-      if (xeroxEl) xeroxEl.value = s.default_xerox_rate != null ? s.default_xerox_rate : 1.5;
-      if (bindEl) bindEl.value = s.default_binding_rate != null ? s.default_binding_rate : 60;
+      if (printerEl) printerEl.value = s.printer_model || 'PrimeLink C9070';
+      if (termEl) termEl.value = s.terminal_id || 'Admin Terminal #04';
+      if (titleEl && s.terminal_id) titleEl.textContent = s.terminal_id;
+      if (badgeEl && s.printer_model) badgeEl.textContent = `v2.4.0 • ${s.printer_model}`;
+      if (state.currentPage === 'admin' && s.terminal_id) {
+        const headerTitle = document.getElementById('header-title');
+        if (headerTitle) headerTitle.textContent = s.terminal_id;
+      }
     }
   } catch (err) {
     console.error("Could not load settings:", err);
@@ -179,13 +200,10 @@ async function handleSettingsPageSubmit(e) {
     address: document.getElementById('page-set-shop-addr')?.value.trim() || '',
     phone: document.getElementById('page-set-shop-phone')?.value.trim() || '',
     bill_prefix: document.getElementById('page-set-bill-prefix')?.value.trim() || 'BL',
-    gst_number: document.getElementById('page-set-gst-number')?.value.trim() || ''
+    gst_number: document.getElementById('page-set-gst-number')?.value.trim() || '',
+    printer_model: document.getElementById('page-set-printer-model')?.value.trim() || 'PrimeLink C9070',
+    terminal_id: document.getElementById('page-set-terminal-id')?.value.trim() || 'Admin Terminal #04'
   };
-
-  const xeroxEl = document.getElementById('page-set-default-xerox-rate') || document.getElementById('page-set-xerox-rate');
-  if (xeroxEl && xeroxEl.value) payload.default_xerox_rate = parseFloat(xeroxEl.value) || 1.5;
-  const bindEl = document.getElementById('page-set-default-binding-rate') || document.getElementById('page-set-binding-rate');
-  if (bindEl && bindEl.value) payload.default_binding_rate = parseFloat(bindEl.value) || 60;
 
   try {
     const res = await fetch('/api/settings', {
@@ -194,8 +212,9 @@ async function handleSettingsPageSubmit(e) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error("Failed to save settings");
-    showToast("Shop settings saved successfully!");
+    showToast("Admin shop settings saved!");
     await loadShopSettings();
+    await loadSettingsPage();
   } catch (err) {
     showToast("Error updating shop settings", "error");
   }
@@ -222,8 +241,6 @@ async function loadSettingsIntoModal() {
     if (phoneEl) phoneEl.value = s.phone || '';
     if (prefixEl) prefixEl.value = s.bill_prefix || 'BL';
     if (gstEl) gstEl.value = s.gst_number || '';
-    if (xeroxEl) xeroxEl.value = s.default_xerox_rate || 1.5;
-    if (bindEl) bindEl.value = s.default_binding_rate || 50;
   } catch (e) {
     console.error("Could not load settings", e);
   }
@@ -239,11 +256,6 @@ async function handleSettingsSubmit(e) {
     bill_prefix: document.getElementById('set-bill-prefix')?.value || 'BL',
     gst_number: document.getElementById('set-gst-number')?.value || ''
   };
-
-  const xeroxEl = document.getElementById('set-xerox-rate');
-  if (xeroxEl) data.default_xerox_rate = parseFloat(xeroxEl.value) || 1.5;
-  const bindEl = document.getElementById('set-binding-rate');
-  if (bindEl) data.default_binding_rate = parseFloat(bindEl.value) || 50;
 
   try {
     const res = await fetch('/api/settings', {

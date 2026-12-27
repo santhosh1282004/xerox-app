@@ -1,6 +1,7 @@
 import datetime
 from repositories import get_db, find_or_create_customer, next_prefixed_sequence
 from services.income_service import generate_tx_number
+from services.master_service import resolve_type_ref
 from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetime_str
 
 
@@ -8,10 +9,10 @@ def generate_bill_number(conn):
     """Generate next sequential bill number like BL-YYYY-1083."""
     year = datetime.datetime.now().strftime('%Y')
     cursor = conn.cursor()
-    cursor.execute("SELECT bill_prefix FROM settings WHERE id = 1;")
+    cursor.execute("SELECT bill_prefix FROM admin_settings WHERE id = 1;")
     s_row = cursor.fetchone()
     prefix = s_row['bill_prefix'] if s_row and s_row['bill_prefix'] else 'BL'
-    return next_prefixed_sequence(cursor, 'bills', 'bill_number', f"{prefix}-{year}-", min_seq=1082)
+    return next_prefixed_sequence(cursor, 'bill', 'bill_number', f"{prefix}-{year}-", min_seq=1082)
 
 
 def get_next_bill_number():
@@ -22,8 +23,8 @@ def get_next_bill_number():
 
 def create_bill(data):
     """
-    Create a bill with its line items and automatically record the corresponding
-    income transaction linked to the bill in an atomic transaction.
+    Create a bill with its line items and automatically record the matching
+    income row linked via bill_id and customer_id in one atomic transaction.
     """
     with get_db() as conn:
         cursor = conn.cursor()
@@ -65,16 +66,16 @@ def create_bill(data):
 
         cursor.execute(
             """
-            INSERT INTO bills (
+            INSERT INTO bill (
                 bill_number, customer_id, customer_name, customer_phone, customer_email,
                 created_at, subtotal_paise, discount_paise, extra_charges_paise,
-                total_paise, payment_method, payment_status, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?);
+                total_paise, payment_method, payment_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID');
             """,
             (
                 bill_number, cust_id, cust_name, cust_phone, cust_email,
                 created_at, subtotal_paise, disc_paise, extra_paise,
-                total_paise, payment_method, data.get('notes'),
+                total_paise, payment_method,
             ),
         )
         bill_id = cursor.lastrowid
@@ -88,11 +89,13 @@ def create_bill(data):
         )
 
         if has_xerox and has_product:
-            cat = 'Combo Services'
+            raw_cat = 'Combo Services'
         elif has_product:
-            cat = 'Product Sales'
+            raw_cat = 'Product Sales'
         else:
-            cat = 'Xerox Services'
+            raw_cat = 'Xerox Services'
+
+        type_id, type_name = resolve_type_ref(cursor, 'income', type_name=raw_cat, default_name='Xerox Services')
 
         next_tx = generate_tx_number(conn)
         item_names = [f"{it.get('qty', 1)}x {it.get('name')}" for it in items[:2]]
@@ -100,21 +103,16 @@ def create_bill(data):
         if len(items) > 2:
             desc_summary += f" (+{len(items) - 2} more)"
 
-        total_qty = sum(int(it.get('qty', 1)) for it in items)
-        unit_rate_paise = (subtotal_paise // max(1, total_qty)) if total_qty > 0 else 0
-
         cursor.execute(
             """
-            INSERT INTO income_transactions (
-                tx_number, created_at, customer_id, customer_name, customer_phone,
-                category, description, quantity, unit_rate_paise, discount_paise,
-                amount_paise, payment_method, payment_status, bill_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Paid', ?);
+            INSERT INTO income (
+                tx_number, created_at, customer_id, income_type_id, income_type_name,
+                description, discount_paise, amount_paise, payment_method, payment_status, bill_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Paid', ?);
             """,
             (
-                next_tx, created_at, cust_id, cust_name, cust_phone,
-                cat, desc_summary, total_qty, unit_rate_paise, disc_paise,
-                total_paise, payment_method, bill_id,
+                next_tx, created_at, cust_id, type_id, type_name,
+                desc_summary, disc_paise, total_paise, payment_method, bill_id,
             ),
         )
 
@@ -129,10 +127,10 @@ def create_bill(data):
 
 
 def get_bill(bill_id):
-    """Retrieve full bill details with items and shop settings for printing/export."""
+    """Retrieve full bill details with items and admin shop settings for printing/export."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM bills WHERE id = ? OR bill_number = ?;", (bill_id, bill_id))
+        cursor.execute("SELECT * FROM bill WHERE id = ? OR bill_number = ?;", (bill_id, bill_id))
         bill = cursor.fetchone()
         if not bill:
             return None
@@ -140,7 +138,7 @@ def get_bill(bill_id):
         cursor.execute("SELECT * FROM bill_items WHERE bill_id = ? ORDER BY id ASC;", (bill['id'],))
         items_rows = cursor.fetchall()
 
-        cursor.execute("SELECT * FROM settings WHERE id = 1;")
+        cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
         settings = cursor.fetchone()
 
         items = [
@@ -155,13 +153,12 @@ def get_bill(bill_id):
             for it in items_rows
         ]
 
-        cust_email = bill['customer_email'] if 'customer_email' in bill.keys() else ''
         return {
             "id": bill['id'],
             "bill_number": bill['bill_number'],
             "customer_name": bill['customer_name'],
             "customer_phone": bill['customer_phone'] or '',
-            "customer_email": cust_email or '',
+            "customer_email": bill['customer_email'] or '',
             "created_at": bill['created_at'],
             "subtotal": paise_to_rupees(bill['subtotal_paise']),
             "discount": paise_to_rupees(bill['discount_paise']),

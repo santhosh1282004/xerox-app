@@ -1,19 +1,23 @@
 import datetime
 from repositories import get_db, next_prefixed_sequence, paginated_fetch
+from services.master_service import resolve_type_ref
 from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetime_str
 
 
 def generate_exp_number(conn):
     """Generate next expense number like EXP-089."""
     cursor = conn.cursor()
-    return next_prefixed_sequence(cursor, 'expenses', 'exp_number', 'EXP-', min_seq=88, pad=3)
+    return next_prefixed_sequence(cursor, 'expense', 'exp_number', 'EXP-', min_seq=88, pad=3)
 
 
 def _serialize_expense(r):
+    row_keys = r.keys()
     return {
         "id": r['id'],
         "exp_number": r['exp_number'],
         "expense_date": r['expense_date'],
+        "expense_type_id": r['expense_type_id'],
+        "expense_type_color": (r['expense_type_color'] if 'expense_type_color' in row_keys else None) or '#6366F1',
         "category": r['category'],
         "description": r['description'],
         "amount": paise_to_rupees(r['amount_paise']),
@@ -43,44 +47,49 @@ def list_expenses(
         params = []
 
         if search:
-            search_pat = f"%{search.strip()}%"
-            conditions.append("(exp_number LIKE ? OR description LIKE ? OR payee LIKE ? OR category LIKE ?)")
-            params.extend([search_pat] * 4)
+            pat = f"%{search.strip()}%"
+            conditions.append("(e.exp_number LIKE ? OR e.description LIKE ? OR e.payee LIKE ? OR e.category LIKE ?)")
+            params.extend([pat] * 4)
 
         if categories:
             placeholders = ",".join(["?"] * len(categories))
-            conditions.append(f"category IN ({placeholders})")
+            conditions.append(f"e.category IN ({placeholders})")
             params.extend(categories)
 
         if payment_methods:
             placeholders = ",".join(["?"] * len(payment_methods))
-            conditions.append(f"payment_method IN ({placeholders})")
+            conditions.append(f"e.payment_method IN ({placeholders})")
             params.extend(payment_methods)
 
         if start_date:
-            conditions.append("expense_date >= ?")
+            conditions.append("e.expense_date >= ?")
             params.append(f"{start_date} 00:00:00")
 
         if end_date:
-            conditions.append("expense_date <= ?")
+            conditions.append("e.expense_date <= ?")
             params.append(f"{end_date} 23:59:59")
 
         if min_amt is not None and min_amt != '':
-            conditions.append("amount_paise >= ?")
+            conditions.append("e.amount_paise >= ?")
             params.append(rupees_to_paise(min_amt))
 
         if max_amt is not None and max_amt != '':
-            conditions.append("amount_paise <= ?")
+            conditions.append("e.amount_paise <= ?")
             params.append(rupees_to_paise(max_amt))
 
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
-        order_clause = f"ORDER BY amount_paise {direction}, id {direction}" if sort_by == 'amount' else f"ORDER BY expense_date {direction}, id {direction}"
+        order_clause = (
+            f"ORDER BY e.amount_paise {direction}, e.id {direction}"
+            if sort_by == 'amount'
+            else f"ORDER BY e.expense_date {direction}, e.id {direction}"
+        )
 
+        join_sql = "FROM expense e LEFT JOIN expense_types et ON e.expense_type_id = et.id"
         rows, total_records, safe_page, _, total_pages = paginated_fetch(
             cursor=cursor,
-            count_sql="SELECT COUNT(*) as total FROM expenses",
-            select_sql="SELECT * FROM expenses",
+            count_sql=f"SELECT COUNT(*) as total {join_sql}",
+            select_sql=f"SELECT e.*, et.color_hex AS expense_type_color {join_sql}",
             where_clause=where_clause,
             params=params,
             order_clause=order_clause,
@@ -98,12 +107,16 @@ def list_expenses(
 
 
 def create_expense(data):
-    """Record a new shop expense."""
+    """Record a new shop expense linked to expense_types(id) + snapshot category."""
     with get_db() as conn:
         cursor = conn.cursor()
         exp_number = generate_exp_number(conn)
         exp_date = normalize_datetime_str(data.get('expense_date')) or datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
-        category = data.get('category') or 'Paper'
+
+        raw_tid = data.get('expense_type_id')
+        raw_cat = data.get('category') or 'Paper'
+        type_id, cat_name = resolve_type_ref(cursor, 'expense', type_id=raw_tid, type_name=raw_cat, default_name='Paper')
+
         description = (data.get('description') or '').strip()
         amount_paise = rupees_to_paise(data.get('amount', 0))
         payment_method = data.get('payment_method') or 'Cash'
@@ -111,21 +124,25 @@ def create_expense(data):
 
         cursor.execute(
             """
-            INSERT INTO expenses (exp_number, expense_date, category, description, amount_paise, payment_method, payee, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            INSERT INTO expense (
+                exp_number, expense_date, expense_type_id, category,
+                description, amount_paise, payment_method, payee, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
-            (exp_number, exp_date, category, description, amount_paise, payment_method, payee, data.get('notes')),
+            (exp_number, exp_date, type_id, cat_name, description, amount_paise, payment_method, payee, data.get('notes')),
         )
 
         return {
             "id": cursor.lastrowid,
             "exp_number": exp_number,
+            "expense_type_id": type_id,
+            "category": cat_name,
             "amount": paise_to_rupees(amount_paise),
         }
 
 
 def delete_expense(expense_id):
-    """Move an expense record to the Recycle Bin preserving complete original data."""
+    """Move an expense row to expense_recycle_bin."""
     from services.recycle_bin_service import move_expense_to_recycle_bin
     success, res = move_expense_to_recycle_bin(expense_id)
     if success:
@@ -137,7 +154,15 @@ def get_expense(expense_id):
     """Retrieve a single expense by ID."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM expenses WHERE id = ?;", (expense_id,))
+        cursor.execute(
+            """
+            SELECT e.*, et.color_hex AS expense_type_color
+            FROM expense e
+            LEFT JOIN expense_types et ON e.expense_type_id = et.id
+            WHERE e.id = ?;
+            """,
+            (expense_id,),
+        )
         r = cursor.fetchone()
         return _serialize_expense(r) if r else None
 
@@ -146,13 +171,21 @@ def update_expense(expense_id, data):
     """Update an existing expense record."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM expenses WHERE id = ?;", (expense_id,))
+        cursor.execute("SELECT * FROM expense WHERE id = ?;", (expense_id,))
         existing = cursor.fetchone()
         if not existing:
             return False, "Expense not found."
 
         expense_date = normalize_datetime_str(data.get('expense_date')) or existing['expense_date']
-        category = data.get('category') or existing['category']
+
+        if 'expense_type_id' in data or 'category' in data:
+            raw_tid = data.get('expense_type_id')
+            raw_cat = data.get('category') or existing['category']
+            type_id, cat_name = resolve_type_ref(cursor, 'expense', type_id=raw_tid, type_name=raw_cat, default_name=existing['category'])
+        else:
+            type_id = existing['expense_type_id']
+            cat_name = existing['category']
+
         description = (data.get('description') if data.get('description') is not None else existing['description']).strip()
         payee = (data.get('payee') if data.get('payee') is not None else existing['payee'] or '').strip()
         payment_method = data.get('payment_method') or existing['payment_method']
@@ -165,17 +198,19 @@ def update_expense(expense_id, data):
 
         cursor.execute(
             """
-            UPDATE expenses
-            SET expense_date = ?, category = ?, description = ?,
+            UPDATE expense
+            SET expense_date = ?, expense_type_id = ?, category = ?, description = ?,
                 amount_paise = ?, payment_method = ?, payee = ?, notes = ?
             WHERE id = ?;
             """,
-            (expense_date, category, description, amount_paise, payment_method, payee, notes, expense_id),
+            (expense_date, type_id, cat_name, description, amount_paise, payment_method, payee, notes, expense_id),
         )
 
         return True, {
             "id": expense_id,
             "exp_number": existing['exp_number'],
+            "expense_type_id": type_id,
+            "category": cat_name,
             "amount": paise_to_rupees(amount_paise),
         }
 
@@ -194,9 +229,8 @@ def get_spending_summary():
 
     with get_db() as conn:
         cursor = conn.cursor()
-
         cursor.execute(
-            "SELECT description FROM expenses WHERE expense_date >= ? AND expense_date <= ? ORDER BY id DESC LIMIT 1;",
+            "SELECT description FROM expense WHERE expense_date >= ? AND expense_date <= ? ORDER BY id DESC LIMIT 1;",
             (today_str, this_month_end),
         )
         row = cursor.fetchone()
@@ -210,7 +244,7 @@ def get_spending_summary():
                 COALESCE(SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN amount_paise ELSE 0 END), 0) as this_month_spend,
                 SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN 1 ELSE 0 END) as month_count,
                 COALESCE(SUM(CASE WHEN expense_date >= ? AND expense_date <= ? THEN amount_paise ELSE 0 END), 0) as last_month_spend
-            FROM expenses
+            FROM expense
             WHERE expense_date >= ?;
             """,
             (

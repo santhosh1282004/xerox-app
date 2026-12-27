@@ -84,24 +84,63 @@ class BackendArchitectureTestCase(unittest.TestCase):
             cur.execute("PRAGMA busy_timeout;")
             self.assertGreaterEqual(cur.fetchone()[0], 5000)
 
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
+            tables = {row[0] for row in cur.fetchall()}
+            expected_tables = {
+                'income_types',
+                'expense_types',
+                'customers',
+                'bill',
+                'bill_items',
+                'product',
+                'income',
+                'expense',
+                'income_recycle_bin',
+                'expense_recycle_bin',
+                'ui_settings',
+                'admin_settings',
+            }
+            self.assertEqual(tables, expected_tables)
+
+            def table_cols(t):
+                cur.execute(f"PRAGMA table_info({t});")
+                return {r[1] for r in cur.fetchall()}
+
+            self.assertFalse(table_cols('income') & {'customer_name', 'customer_phone', 'quantity', 'unit_rate_paise', 'notes'})
+            self.assertNotIn('address', table_cols('customers'))
+            self.assertNotIn('notes', table_cols('bill'))
+            self.assertFalse(table_cols('admin_settings') & {'default_xerox_rate_paise', 'default_binding_rate_paise', 'app_theme'})
+            self.assertNotIn('record_data_json', table_cols('income_recycle_bin'))
+            self.assertNotIn('record_data_json', table_cols('expense_recycle_bin'))
+            self.assertNotIn('sort_order', table_cols('income_types'))
+            self.assertNotIn('sort_order', table_cols('expense_types'))
+
             cur.execute("SELECT name FROM sqlite_master WHERE type = 'index';")
             indexes = {row[0] for row in cur.fetchall()}
-            expected = {
+            expected_indexes = {
                 'idx_income_created_at',
-                'idx_income_cat_created',
+                'idx_income_type_id',
+                'idx_income_type_name',
+                'idx_income_type_created',
                 'idx_income_pay_status',
-                'idx_expenses_date',
-                'idx_expenses_category',
-                'idx_bills_customer_id',
+                'idx_income_customer_id',
+                'idx_income_bill_id',
+                'idx_expense_date',
+                'idx_expense_type_id',
+                'idx_expense_category',
+                'idx_bill_customer_id',
+                'idx_bill_items_bill_id',
                 'idx_customers_email',
-                'idx_recycle_type',
-                'idx_recycle_deleted_at',
+                'idx_customers_phone',
+                'idx_product_code',
+                'idx_inc_bin_deleted_at',
+                'idx_exp_bin_deleted_at',
             }
-            self.assertTrue(expected.issubset(indexes), f"Missing indexes: {expected - indexes}")
+            self.assertTrue(expected_indexes.issubset(indexes), f"Missing indexes: {expected_indexes - indexes}")
 
             # Verify query plan uses range index for spool activity instead of full table scan
             cur.execute(
-                "EXPLAIN QUERY PLAN SELECT created_at, amount_paise FROM income_transactions "
+                "EXPLAIN QUERY PLAN SELECT created_at, amount_paise FROM income "
                 "WHERE created_at >= '2026-01-01 00:00' AND created_at <= '2026-12-31 23:59';"
             )
             plan_text = ' '.join(str(r[3]) for r in cur.fetchall())
@@ -112,8 +151,10 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('id="page-income"', html)
+        self.assertIn('id="page-master"', html)
         self.assertIn('id="page-settings"', html)
         self.assertIn('static/js/modules/ui.js', html)
+        self.assertIn('static/js/modules/master.js', html)
 
         not_found = self.client.get('/api/does-not-exist')
         self.assertEqual(not_found.status_code, 404)
@@ -151,15 +192,67 @@ class BackendArchitectureTestCase(unittest.TestCase):
         del_resp = self.client.delete(f'/api/products/{prod_id}')
         self.assertEqual(del_resp.status_code, 200)
 
-    def test_04_income_expense_and_recycle_bin_lifecycle(self):
-        # Create income -> update -> delete (soft delete to recycle bin) -> restore -> delete -> permanent purge
+    def test_04_master_types_crud_and_snapshot_safety(self):
+        # Create custom income type -> create income -> delete type -> snapshot name stays intact!
+        it_resp = self.client.post('/api/master/income-types', json={
+            'name': 'Lamination Test',
+            'color_hex': '#10b981',
+            'is_active': True,
+        })
+        self.assertEqual(it_resp.status_code, 201)
+        it_obj = it_resp.get_json()
+        it_id = it_obj['id']
+        self.assertEqual(it_obj['color_hex'], '#10B981')
+
+        dup_resp = self.client.post('/api/master/income-types', json={'name': 'lamination test'})
+        self.assertEqual(dup_resp.status_code, 400)
+
+        inc_resp = self.client.post('/api/income', json={
+            'customer_name': 'Master Type Tester',
+            'customer_phone': '9000099999',
+            'description': 'A4 Lamination Job',
+            'income_type_id': it_id,
+            'amount': 60.0,
+            'payment_method': 'Cash',
+            'payment_status': 'Paid',
+        })
+        self.assertEqual(inc_resp.status_code, 201)
+        inc_id = inc_resp.get_json()['id']
+
+        del_type = self.client.delete(f'/api/master/income-types/{it_id}')
+        self.assertEqual(del_type.status_code, 200)
+
+        inc_after = self.client.get(f'/api/income/{inc_id}').get_json()
+        self.assertIsNone(inc_after['income_type_id'])
+        self.assertEqual(inc_after['income_type_name'], 'Lamination Test')
+
+        # Expense type CRUD
+        et_resp = self.client.post('/api/master/expense-types', json={
+            'name': 'Internet Test',
+            'color_hex': '#0ea5e9',
+        })
+        self.assertEqual(et_resp.status_code, 201)
+        et_id = et_resp.get_json()['id']
+
+        et_upd = self.client.put(f'/api/master/expense-types/{et_id}', json={
+            'name': 'Fiber Bill Test',
+            'is_active': False,
+        })
+        self.assertEqual(et_upd.status_code, 200)
+        self.assertFalse(et_upd.get_json()['is_active'])
+
+        et_del = self.client.delete(f'/api/master/expense-types/{et_id}')
+        self.assertEqual(et_del.status_code, 200)
+
+    def test_05_income_expense_and_separate_recycle_bins(self):
+        # Create income -> update -> delete (income_recycle_bin) -> inspect native columns -> restore
         inc_resp = self.client.post('/api/income', json={
             'customer_name': 'Suite Test Customer',
             'customer_phone': '9000012345',
             'description': 'Architecture Test Print',
-            'category': 'Xerox Services',
-            'qty': 10,
-            'rate': 2.5,
+            'income_type_name': 'Xerox Services',
+            'amount': 25.0,
+            'discount': 5.0,
             'payment_method': 'UPI',
             'payment_status': 'Paid',
         })
@@ -172,7 +265,7 @@ class BackendArchitectureTestCase(unittest.TestCase):
 
         upd_resp = self.client.put(f'/api/income/{inc_id}', json={
             'payment_status': 'Not Paid',
-            'notes': 'Pending collection',
+            'description': 'Architecture Test Print - Pending',
         })
         self.assertEqual(upd_resp.status_code, 200)
         self.assertEqual(upd_resp.get_json()['payment_status'], 'Not Paid')
@@ -186,10 +279,15 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertTrue(len(rec_items) >= 1)
         rec_id = rec_items[0]['id']
 
-        restored = self.client.post(f'/api/recycle-bin/{rec_id}/restore')
+        rec_detail = self.client.get(f'/api/recycle-bin/{rec_id}?type=income').get_json()
+        self.assertNotIn('record_data_json', rec_detail)
+        self.assertEqual(rec_detail['category'], 'Xerox Services')
+        self.assertEqual(rec_detail['record_data']['income_type_name'], 'Xerox Services')
+
+        restored = self.client.post(f'/api/recycle-bin/{rec_id}/restore?type=income')
         self.assertEqual(restored.status_code, 200)
 
-        # Expense CRUD
+        # Expense CRUD -> soft delete to expense_recycle_bin -> restore -> permanent delete
         exp_resp = self.client.post('/api/expenses', json={
             'description': 'Test Paper Ream Bundle',
             'category': 'Paper',
@@ -207,7 +305,13 @@ class BackendArchitectureTestCase(unittest.TestCase):
         exp_del = self.client.delete(f'/api/expenses/{exp_id}')
         self.assertEqual(exp_del.status_code, 200)
 
-    def test_05_billing_image_pdf_env_and_smtp_flow(self):
+        exp_rec = self.client.get('/api/recycle-bin?type=expense&search=Test+Paper+Ream+Bundle').get_json()['items']
+        self.assertTrue(len(exp_rec) >= 1)
+        exp_rec_id = exp_rec[0]['id']
+        exp_perm = self.client.delete(f'/api/recycle-bin/{exp_rec_id}?type=expense')
+        self.assertEqual(exp_perm.status_code, 200)
+
+    def test_06_billing_image_pdf_env_and_smtp_flow(self):
         # 1. Save mail settings to .env via POST /api/settings/mail
         mail_save = self.client.post('/api/settings/mail', json={
             'mail_email': 'shoptest@example.com',
@@ -220,6 +324,12 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertEqual(mail_get['mail_email'], 'shoptest@example.com')
         self.assertTrue(mail_get['has_password'])
         self.assertNotIn('mail_password', mail_get)  # Password must never be exposed in GET
+
+        admin_meta = self.client.get('/api/settings').get_json()
+        self.assertEqual(admin_meta['mail_email'], 'shoptest@example.com')
+        self.assertEqual(admin_meta['smtp_host'], 'smtp.gmail.com')
+        self.assertEqual(admin_meta['smtp_port'], 587)
+        self.assertNotIn('mail_password', admin_meta)
 
         # 2. Create Bill -> Render Image PNG -> Convert Image to PDF -> Mock SMTP Send
         bill_resp = self.client.post('/api/bills', json={
@@ -260,7 +370,19 @@ class BackendArchitectureTestCase(unittest.TestCase):
             mock_smtp_instance.login.assert_called_once_with('shoptest@example.com', 'test_app_password_1234')
             mock_smtp_instance.send_message.assert_called_once()
 
-    def test_06_analysis_spool_settings_and_csv(self):
+        # 3. Soft-delete billed income and confirm linked bill & items remain viewable live
+        inc_items = self.client.get('/api/income?search=PDF+Mail+Tester').get_json()['items']
+        self.assertTrue(len(inc_items) >= 1)
+        billed_inc_id = inc_items[0]['id']
+        self.assertEqual(self.client.delete(f'/api/income/{billed_inc_id}').status_code, 200)
+        rec_items = self.client.get('/api/recycle-bin?type=income&search=PDF+Mail+Tester').get_json()['items']
+        self.assertTrue(len(rec_items) >= 1)
+        rec_detail = self.client.get(f"/api/recycle-bin/{rec_items[0]['id']}?type=income").get_json()
+        bill_details = rec_detail.get('record_data', {}).get('bill_details')
+        self.assertIsNotNone(bill_details)
+        self.assertEqual(len(bill_details['items']), 2)
+
+    def test_07_analysis_spool_settings_ui_and_csv(self):
         ana = self.client.get('/api/analysis?preset=month&trajectory_mode=weekly')
         self.assertEqual(ana.status_code, 200)
         ana_json = ana.get_json()
@@ -277,9 +399,43 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertEqual(csv_resp.status_code, 200)
         self.assertIn('text/csv', csv_resp.mimetype)
 
+        # Admin settings (no default Xerox/Binding rates, has printer_model & terminal_id)
         shop_set = self.client.get('/api/settings')
         self.assertEqual(shop_set.status_code, 200)
-        self.assertIn('shop_name', shop_set.get_json())
+        shop_json = shop_set.get_json()
+        self.assertIn('shop_name', shop_json)
+        self.assertIn('printer_model', shop_json)
+        self.assertIn('terminal_id', shop_json)
+        self.assertNotIn('default_xerox_rate', shop_json)
+        self.assertNotIn('default_binding_rate', shop_json)
+
+        upd_shop = self.client.post('/api/settings', json={
+            'printer_model': 'Test Printer 9000',
+            'terminal_id': 'Counter #02',
+        })
+        self.assertEqual(upd_shop.status_code, 200)
+        self.assertEqual(upd_shop.get_json()['settings']['printer_model'], 'Test Printer 9000')
+        self.assertEqual(upd_shop.get_json()['settings']['terminal_id'], 'Counter #02')
+
+        # UI settings persistence + validation clamping
+        ui_upd = self.client.put('/api/settings/ui', json={
+            'font_family': 'lato',
+            'text_size': 'lg',
+            'text_spacing': 99,
+            'ui_mode': 'dark',
+            'accent_color': 'emerald',
+            'high_contrast': True,
+            'language': 'ta',
+        })
+        self.assertEqual(ui_upd.status_code, 200)
+        ui_get = self.client.get('/api/settings/ui').get_json()
+        self.assertEqual(ui_get['font_family'], 'lato')
+        self.assertEqual(ui_get['text_size'], 'lg')
+        self.assertEqual(ui_get['text_spacing'], 7)
+        self.assertEqual(ui_get['ui_mode'], 'dark')
+        self.assertEqual(ui_get['accent_color'], 'emerald')
+        self.assertTrue(ui_get['high_contrast'])
+        self.assertEqual(ui_get['language'], 'ta')
 
 
 def _free_port():
@@ -346,6 +502,9 @@ def run_browser_e2e_checks():
         node_script = r"""
 const wsUrl = process.argv[1];
 const appUrl = process.argv[2];
+const shotDir = process.argv[3] || '';
+const fs = require('fs');
+const path = require('path');
 
 async function run() {
   const ws = new WebSocket(wsUrl);
@@ -377,6 +536,13 @@ async function run() {
     });
   }
 
+  async function saveShot(name) {
+    if (!shotDir) return;
+    fs.mkdirSync(shotDir, { recursive: true });
+    const res = await cdp('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(shotDir, name), Buffer.from(res.data, 'base64'));
+  }
+
   async function evalJs(expr) {
     const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) {
@@ -392,25 +558,97 @@ async function run() {
   await cdp('Page.navigate', { url: appUrl });
   await new Promise(r => setTimeout(r, 1400));
 
-  // 1. Check all pages switch cleanly & products catalog is decoupled from settings
+  // Reset UI preferences cleanly before visual checks in case previous test mutated DB
+  await evalJs(`(async () => {
+    await fetch('/api/settings/ui', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ font_family: 'default', text_size: 'md', text_spacing: 2, ui_mode: 'light', accent_color: 'blue', high_contrast: false, language: 'en' })
+    });
+    await loadUiSettingsFromServer();
+  })()`);
+  await new Promise(r => setTimeout(r, 250));
+
+  // 1. Check top nav holds 6 core items (with Master Types, no Settings), bottom holds Settings & Admin, all 8 pages switch cleanly
   const navResults = await evalJs(`(async () => {
-    const pages = ['income', 'spending', 'analysis', 'products', 'settings', 'recycle'];
+    const topButtons = Array.from(document.querySelectorAll('#nav-container > button')).map(b => b.id);
+    const expectedTop = ['nav-income', 'nav-spending', 'nav-analysis', 'nav-products', 'nav-master', 'nav-recycle'];
+    const hasExpectedTop = topButtons.length === 6 && expectedTop.every(id => topButtons.includes(id)) && !topButtons.includes('nav-settings');
+    const noScaleLabel = !document.getElementById('header-font-scale-label');
+
+    // Click top bar gear button -> navigates to settings (without shop/mail forms)
+    document.getElementById('header-settings-btn').click();
+    await new Promise(r => setTimeout(r, 250));
+    const settingsOnlyUi = !document.getElementById('page-settings').classList.contains('hidden')
+      && !document.getElementById('page-settings').querySelector('#page-set-mail-email');
+
+    // Click bottom Admin Terminal card -> navigates to admin (with printer model & terminal id, no default rate fields)
+    document.getElementById('nav-admin').click();
+    await new Promise(r => setTimeout(r, 350));
+    const adminPage = document.getElementById('page-admin');
+    const adminHasConfig = !adminPage.classList.contains('hidden')
+      && !!adminPage.querySelector('#page-set-mail-email')
+      && !!adminPage.querySelector('#page-set-shop-name')
+      && !!adminPage.querySelector('#page-set-printer-model')
+      && !!adminPage.querySelector('#page-set-terminal-id')
+      && !adminPage.querySelector('#page-set-xerox-rate')
+      && !adminPage.querySelector('#page-set-binding-rate');
+
+    const pages = ['income', 'spending', 'analysis', 'products', 'master', 'settings', 'admin', 'recycle'];
     const shown = {};
     for (const p of pages) {
       showPage(p);
-      await new Promise(r => setTimeout(r, 350));
+      await new Promise(r => setTimeout(r, 300));
       const el = document.getElementById('page-' + p);
       shown[p] = !!el && !el.classList.contains('hidden');
     }
-    return shown;
+
+    // Check Master Types tables & dynamic form/filter population
+    const incRows = document.querySelectorAll('#master-income-tbody tr').length;
+    const expRows = document.querySelectorAll('#master-expense-tbody tr').length;
+    const incSelectOpts = document.querySelectorAll('#inc-form-type option').length;
+    const incFilterCbs = document.querySelectorAll('#income-cat-filter-list .income-cat-cb').length;
+    const noIncNotes = !document.getElementById('inc-form-notes');
+
+    return { topButtons, hasExpectedTop, noScaleLabel, settingsOnlyUi, adminHasConfig, shown, incRows, expRows, incSelectOpts, incFilterCbs, noIncNotes };
   })()`);
-  for (const [p, ok] of Object.entries(navResults)) {
+  if (!navResults.hasExpectedTop || !navResults.noScaleLabel || !navResults.settingsOnlyUi || !navResults.adminHasConfig) {
+    throw new Error('Navigation/Settings split check failed: ' + JSON.stringify(navResults));
+  }
+  if (navResults.incRows < 3 || navResults.expRows < 8 || navResults.incSelectOpts < 3 || navResults.incFilterCbs < 3 || !navResults.noIncNotes) {
+    throw new Error('Master Types / Income Modal dynamic check failed: ' + JSON.stringify(navResults));
+  }
+  for (const [p, ok] of Object.entries(navResults.shown)) {
     if (!ok) throw new Error('Page failed to activate: ' + p);
   }
 
-  // 2. Check Dark Mode is neutral grey/black & persists across reload via localStorage
+  // Optional screenshots in light mode
+  if (shotDir) {
+    await evalJs(`showPage('master');`);
+    await new Promise(r => setTimeout(r, 350));
+    await saveShot('master_light.png');
+
+    await evalJs(`showPage('admin');`);
+    await new Promise(r => setTimeout(r, 350));
+    await saveShot('admin_light.png');
+
+    await evalJs(`showPage('settings');`);
+    await new Promise(r => setTimeout(r, 350));
+    await saveShot('settings_light.png');
+
+    await evalJs(`showPage('income'); openModal('modal-add-income');`);
+    await new Promise(r => setTimeout(r, 350));
+    await saveShot('income_modal_light.png');
+    await evalJs(`closeModal('modal-add-income');`);
+  }
+
+  // 2. Check Dark Mode is neutral grey/black & persists across reload via localStorage + ui_settings DB
   await evalJs(`setTheme('dark');`);
-  await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 450));
+  const dbMode = await evalJs(`(async () => (await (await fetch('/api/settings/ui')).json()).ui_mode)()`);
+  if (dbMode !== 'dark') {
+    throw new Error('ui_settings DB did not persist dark mode: ' + dbMode);
+  }
   await cdp('Page.reload');
   await new Promise(r => setTimeout(r, 1200));
 
@@ -427,6 +665,11 @@ async function run() {
   if (!darkCheck.isDarkClass || !darkCheck.isNeutralGrey) {
     throw new Error('Dark mode persistence or neutral color failed: ' + JSON.stringify(darkCheck));
   }
+  if (shotDir) {
+    await evalJs(`showPage('master');`);
+    await new Promise(r => setTimeout(r, 350));
+    await saveShot('master_dark.png');
+  }
 
   // 3. Check Font Scaling updates root CSS / class
   const fontScaleVal = await evalJs(`(() => {
@@ -440,6 +683,7 @@ async function run() {
     throw new Error('Font scale class missing on <html>: ' + JSON.stringify(fontScaleVal));
   }
   await evalJs(`setTheme('light'); setTextSize('medium');`);
+  await new Promise(r => setTimeout(r, 300));
 
   // 4. Check Analysis Callout Donut bezier paths & Heatmap full-width responsiveness
   const analysisDom = await evalJs(`(async () => {
@@ -485,11 +729,12 @@ async function run() {
 
 run().catch(err => { console.error(err); process.exit(1); });
 """
+        shot_dir = os.environ.get('SCREENSHOT_DIR', '')
         proc = subprocess.run(
-            ['node', '-e', node_script, ws_url, f'http://127.0.0.1:{port}/'],
+            ['node', '-e', node_script, ws_url, f'http://127.0.0.1:{port}/', shot_dir],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=45,
         )
         print(proc.stdout.strip())
         if proc.returncode != 0:

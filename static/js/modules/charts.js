@@ -776,15 +776,15 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
  * Render Revenue by Product Donut Chart using the reference callout design
  */
 function renderDonutChart(streamYield, totalRev, totalPeople) {
-  const xerox = streamYield['Xerox Services'] || { amount: 0, customers: 0, pct: 0 };
-  const prod = streamYield['Product Sales'] || { amount: 0, customers: 0, pct: 0 };
-  const combo = streamYield['Combo Services'] || { amount: 0, customers: 0, pct: 0 };
-
-  const items = [
-    { name: 'Xerox Services', amount: xerox.amount || 0, pct: xerox.pct || 0, color: '#4338CA', customers: xerox.customers || 0 },
-    { name: 'Combo Bundles', amount: combo.amount || 0, pct: combo.pct || 0, color: '#F59E0B', customers: combo.customers || 0 },
-    { name: 'Product Sales', amount: prod.amount || 0, pct: prod.pct || 0, color: '#059669', customers: prod.customers || 0 }
-  ];
+  const palette = ['#4338CA', '#059669', '#F59E0B', '#0284C7', '#DC2626', '#7C3AED', '#0D9488'];
+  const entries = Object.entries(streamYield || {});
+  const items = entries.map(([name, info], idx) => ({
+    name: name,
+    amount: (info && info.amount) || 0,
+    pct: (info && info.pct) || 0,
+    color: (info && info.color) || palette[idx % palette.length],
+    customers: (info && info.customers) || 0
+  }));
 
   const svgEl = document.getElementById('donut-svg-ring');
   renderCalloutDonutSVG(svgEl, items, totalRev, 'GROSS REVENUE', 'rev-pie-shadow', 'NO REVENUE');

@@ -34,10 +34,10 @@
           <span data-i18n="nav_products">Products Catalog</span>
         </button>
 
-        <!-- 5. Settings (Dedicated View) -->
-        <button id="nav-settings" onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
-          <span class="material-symbols-outlined text-[20px]">settings</span>
-          <span data-i18n="nav_settings">Settings</span>
+        <!-- 5. Master Types (Dynamic Income & Expense Types) -->
+        <button id="nav-master" onclick="showPage('master')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">category</span>
+          <span data-i18n="nav_master">Master Types</span>
         </button>
 
         <!-- 6. Recycle Bin -->
@@ -52,32 +52,22 @@
     </div>
 
     <!-- Bottom Sidebar Controls -->
-    <div class="space-y-4 pt-4 border-t border-slate-100">
-      <div class="space-y-1">
-        <button onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-body text-[12px] font-medium transition-colors">
-          <span class="material-symbols-outlined text-slate-400 text-[18px]">settings</span>
-          <span>Shop Settings</span>
-        </button>
-        <div class="flex items-center justify-between px-3 py-2 text-slate-600 font-body text-[12px]">
-          <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-slate-400 text-[18px]">dns</span>
-            <span>System Status</span>
-          </div>
-          <span class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Local SQLite
-          </span>
-        </div>
-      </div>
+    <div class="space-y-2.5 pt-4 border-t border-slate-100">
+      <button id="nav-settings" onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+        <span class="material-symbols-outlined text-[19px]">settings</span>
+        <span data-i18n="nav_settings">Settings</span>
+      </button>
 
-      <!-- Shop Terminal Badge / Version -->
-      <div class="p-3 bg-slate-50 rounded-xl flex items-center gap-3 border border-slate-100">
-        <div class="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center font-bold text-indigo-700 font-headline text-[12px]">
+      <!-- Admin Terminal (Shop Info, Bill Config & .env Email Setup) -->
+      <button type="button" id="nav-admin" onclick="showPage('admin')" title="Open Shop Information, Bill &amp; Email Configuration" class="w-full p-3 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center gap-3 border border-slate-100 hover:border-slate-300 text-left transition-all cursor-pointer group">
+        <div class="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center font-bold text-indigo-700 font-headline text-[12px] shrink-0">
           T1
         </div>
         <div class="overflow-hidden flex-1">
           <p class="text-[12px] font-headline font-semibold text-slate-900 truncate">Admin Terminal #04</p>
-          <p class="text-[10px] font-mono text-slate-500 truncate">v2.4.0 • PrimeLink C9070</p>
+          <p class="text-[10px] font-mono text-slate-500 truncate">Shop, Bill &amp; Mail Config</p>
         </div>
-      </div>
+        <span class="material-symbols-outlined text-[16px] text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">tune</span>
+      </button>
     </div>
   </aside>

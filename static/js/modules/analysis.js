@@ -223,8 +223,8 @@ function applyAnalysisFilters() {
   state.analysis.endDate = end;
   state.analysis.preset = (start || end) ? 'custom' : 'month';
 
-  // Always include all streams (stream filter removed from UI)
-  state.analysis.streams = ['Xerox Services', 'Product Sales', 'Combo Services'];
+  // Empty array includes every income type dynamically from income_types master table
+  state.analysis.streams = [];
 
   loadAnalysisData();
   showToast("Analysis filters applied");
@@ -235,15 +235,15 @@ function resetAnalysisFilters() {
   state.analysis.startDate = def.start;
   state.analysis.endDate = def.end;
   state.analysis.preset = 'custom';
-  state.analysis.streams = ['Xerox Services', 'Product Sales', 'Combo Services'];
+  state.analysis.streams = [];
 
   const s = document.getElementById('analysis-start-date');
   const e = document.getElementById('analysis-end-date');
   if (s) s.value = def.start;
   if (e) e.value = def.end;
 
-  // Always include all streams (stream filter removed from UI)
-  state.analysis.streams = ['Xerox Services', 'Product Sales', 'Combo Services'];
+  // Empty array includes every income type dynamically from income_types master table
+  state.analysis.streams = [];
 
   loadAnalysisData();
   showToast("Analysis filters reset");

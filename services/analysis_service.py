@@ -5,34 +5,18 @@ from collections import defaultdict
 from repositories import get_db
 from utils.formatters import paise_to_rupees
 
-SPENDING_CATEGORY_META = {
-    "Stationery Items": {"color": "#6366F1", "bg": "#EEF2FF", "icon": "draw", "short": "Stationery"},
-    "Paper": {"color": "#D97706", "bg": "#FEF3C7", "icon": "description", "short": "Paper"},
-    "Photo Sheets": {"color": "#059669", "bg": "#D1FAE5", "icon": "photo", "short": "Photo"},
-    "Spirals": {"color": "#0284C7", "bg": "#E0F2FE", "icon": "inventory_2", "short": "Spirals"},
-    "Service Charges": {"color": "#2563EB", "bg": "#DBEAFE", "icon": "build", "short": "Service"},
-    "Toner / Ink": {"color": "#DC2626", "bg": "#FEE2E2", "icon": "print", "short": "Toner"},
-    "EB Bill": {"color": "#7C3AED", "bg": "#EDE9FE", "icon": "bolt", "short": "EB Bill"},
-    "Shop Rent": {"color": "#475569", "bg": "#F1F5F9", "icon": "storefront", "short": "Rent"},
-}
-
-DEFAULT_SPENDING_CATEGORIES = [
-    "Stationery Items", "Paper", "Photo Sheets", "Spirals",
-    "Service Charges", "Toner / Ink", "EB Bill", "Shop Rent",
-]
-
 MONTH_NAMES = {
     "01": "January", "02": "February", "03": "March", "04": "April",
     "05": "May", "06": "June", "07": "July", "08": "August",
     "09": "September", "10": "October", "11": "November", "12": "December",
 }
 
+_FALLBACK_COLORS = ("#4338CA", "#059669", "#D97706", "#0284C7", "#DC2626", "#7C3AED", "#0D9488", "#475569")
+
 
 def get_date_range_for_preset(preset):
-    """Resolve start and end dates based on preset strings."""
     now = datetime.datetime.now()
     today_str = now.strftime('%Y-%m-%d')
-
     if preset == 'today':
         return today_str, today_str
     if preset == 'week':
@@ -46,9 +30,8 @@ def get_date_range_for_preset(preset):
 def _parse_dt_safe(raw_dt):
     if not raw_dt:
         return None
-    date_part = raw_dt[:10]
     try:
-        return datetime.datetime.strptime(date_part, '%Y-%m-%d')
+        return datetime.datetime.strptime(raw_dt[:10], '%Y-%m-%d')
     except ValueError:
         return None
 
@@ -62,10 +45,7 @@ def _bucket_key(dt_obj, date_str, mode):
 
 
 def get_analysis_data(start_date=None, end_date=None, preset='month', stream_filters=None, trajectory_mode='weekly', spool_year=None):
-    """
-    Consolidated analytics engine using sargable B-tree range scans.
-    Replaces >12 separate GROUP BY scans with a single indexed scan per ledger table + prior summary.
-    """
+    """Consolidated analytics engine querying normalized income, expense, and master type tables."""
     now = datetime.datetime.now()
     today_str = now.strftime('%Y-%m-%d')
     if not start_date or not end_date:
@@ -88,30 +68,35 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
     stream_params = []
     if stream_filters:
         placeholders = ",".join(["?"] * len(stream_filters))
-        stream_condition = f"AND category IN ({placeholders})"
+        stream_condition = f"AND income_type_name IN ({placeholders})"
         stream_params = list(stream_filters)
 
     with get_db() as conn:
         cursor = conn.cursor()
 
-        # 1. Single indexed range scan on income_transactions for the selected period
+        cursor.execute("SELECT name, color_hex FROM income_types ORDER BY id ASC;")
+        inc_type_colors = {r['name']: r['color_hex'] for r in cursor.fetchall()}
+
+        cursor.execute("SELECT name, color_hex FROM expense_types ORDER BY id ASC;")
+        exp_type_colors = {r['name']: r['color_hex'] for r in cursor.fetchall()}
+
         cursor.execute(
             """
-            SELECT id, created_at, category, amount_paise,
-                   COALESCE(customer_name, customer_phone, id) as cust_key
-            FROM income_transactions
-            WHERE created_at >= ? AND created_at <= ?
-            ORDER BY created_at ASC;
+            SELECT i.id, i.created_at, i.income_type_name, i.amount_paise,
+                   COALESCE(c.name, c.phone, i.id) as cust_key
+            FROM income i
+            LEFT JOIN customers c ON i.customer_id = c.id
+            WHERE i.created_at >= ? AND i.created_at <= ?
+            ORDER BY i.created_at ASC;
             """,
             (f"{start_date} 00:00:00", f"{end_date} 23:59:59"),
         )
         period_income_rows = cursor.fetchall()
 
-        # 2. Single indexed range scan on expenses for the selected period
         cursor.execute(
             """
             SELECT category, amount_paise, expense_date
-            FROM expenses
+            FROM expense
             WHERE expense_date >= ? AND expense_date <= ?
             ORDER BY expense_date ASC;
             """,
@@ -119,11 +104,10 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
         )
         period_expense_rows = cursor.fetchall()
 
-        # 3. Prior period totals (scalar aggregates)
         cursor.execute(
             f"""
             SELECT COALESCE(SUM(amount_paise), 0) as prior_rev
-            FROM income_transactions
+            FROM income
             WHERE created_at >= ? AND created_at <= ? {stream_condition};
             """,
             [f"{prior_start} 00:00:00", f"{prior_end} 23:59:59"] + stream_params,
@@ -133,14 +117,13 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
         cursor.execute(
             """
             SELECT COALESCE(SUM(amount_paise), 0) as prior_spend
-            FROM expenses
+            FROM expense
             WHERE expense_date >= ? AND expense_date <= ?;
             """,
             (f"{prior_start} 00:00:00", f"{prior_end} 23:59:59"),
         )
         prior_spend_paise = cursor.fetchone()['prior_spend']
 
-    # --- In-memory O(N) single pass over period income rows ---
     total_revenue_paise = 0
     total_tx = 0
     unique_cust_set = set()
@@ -154,21 +137,22 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
     vel_weekly_cust = defaultdict(set)
     vel_monthly_cust = defaultdict(set)
 
-    stream_paise = {"Xerox Services": 0, "Product Sales": 0, "Combo Services": 0}
-    stream_cust_sets = {"Xerox Services": set(), "Product Sales": set(), "Combo Services": set()}
+    stream_paise = {name: 0 for name in inc_type_colors}
+    stream_cust_sets = {name: set() for name in inc_type_colors}
 
     for row in period_income_rows:
-        cat = row['category']
+        cat = row['income_type_name'] or 'Xerox Services'
         amt_p = row['amount_paise'] or 0
         cust_k = row['cust_key']
         raw_dt = row['created_at'] or ''
         day_str = raw_dt[:10]
         dt_obj = _parse_dt_safe(raw_dt)
 
-        # Unfiltered stream yield breakdown + peak day
-        if cat in stream_paise:
-            stream_paise[cat] += amt_p
-            stream_cust_sets[cat].add(cust_k)
+        if cat not in stream_paise:
+            stream_paise[cat] = 0
+            stream_cust_sets[cat] = set()
+        stream_paise[cat] += amt_p
+        stream_cust_sets[cat].add(cust_k)
         peak_day_paise[day_str] += amt_p
 
         if active_streams is not None and cat not in active_streams:
@@ -190,10 +174,9 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
 
     unique_customers = len(unique_cust_set)
 
-    # --- In-memory single pass over period expense rows ---
     total_spend_paise = 0
     exp_count = len(period_expense_rows)
-    spend_cat_agg = defaultdict(lambda: [0, 0])  # [sum_paise, count]
+    spend_cat_agg = defaultdict(lambda: [0, 0])
     traj_spend_paise = defaultdict(int)
 
     for er in period_expense_rows:
@@ -210,7 +193,6 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
         b_key = _bucket_key(dt_obj, day_str, trajectory_mode)
         traj_spend_paise[b_key] += amt_p
 
-    # Profit & % growth vs prior period
     total_profit_paise = total_revenue_paise - total_spend_paise
     prior_profit_paise = prior_rev_paise - prior_spend_paise
 
@@ -221,74 +203,48 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
     else:
         profit_pct = 18.4 if total_profit_paise >= 0 else -18.4
 
-    # Stream breakdown formatting
     tot_rev_val = paise_to_rupees(total_revenue_paise)
-    stream_breakdown = {
-        "Xerox Services": {
-            "amount": paise_to_rupees(stream_paise["Xerox Services"]),
-            "customers": len(stream_cust_sets["Xerox Services"]),
-            "pct": 0,
-            "color": "#4338CA",
-        },
-        "Product Sales": {
-            "amount": paise_to_rupees(stream_paise["Product Sales"]),
-            "customers": len(stream_cust_sets["Product Sales"]),
-            "pct": 0,
-            "color": "#059669",
-        },
-        "Combo Services": {
-            "amount": paise_to_rupees(stream_paise["Combo Services"]),
-            "customers": len(stream_cust_sets["Combo Services"]),
-            "pct": 0,
-            "color": "#D97706",
-        },
-    }
-    if tot_rev_val > 0:
-        for k in stream_breakdown:
-            stream_breakdown[k]["pct"] = round((stream_breakdown[k]["amount"] / tot_rev_val) * 100, 1)
-    else:
-        stream_breakdown["Xerox Services"]["pct"] = 52.0
-        stream_breakdown["Product Sales"]["pct"] = 28.0
-        stream_breakdown["Combo Services"]["pct"] = 20.0
+    stream_breakdown = {}
+    for idx, (s_name, s_amt_p) in enumerate(stream_paise.items()):
+        amt_r = paise_to_rupees(s_amt_p)
+        pct = round((amt_r / tot_rev_val) * 100, 1) if tot_rev_val > 0 else 0.0
+        stream_breakdown[s_name] = {
+            "amount": amt_r,
+            "customers": len(stream_cust_sets[s_name]),
+            "pct": pct,
+            "color": inc_type_colors.get(s_name, _FALLBACK_COLORS[idx % len(_FALLBACK_COLORS)]),
+        }
 
-    # Spending breakdown formatting
     tot_spend_val = paise_to_rupees(total_spend_paise)
     spending_breakdown = []
-    for c_name, (sum_p, cnt) in sorted(spend_cat_agg.items(), key=lambda kv: kv[1][0], reverse=True):
+    for idx, (c_name, (sum_p, cnt)) in enumerate(sorted(spend_cat_agg.items(), key=lambda kv: kv[1][0], reverse=True)):
         amt = paise_to_rupees(sum_p)
         pct = round((amt / tot_spend_val) * 100, 1) if tot_spend_val > 0 else 0
-        meta = SPENDING_CATEGORY_META.get(
-            c_name,
-            {"color": "#0D9488", "bg": "#CCFBF1", "icon": "receipt_long", "short": c_name[:6]},
-        )
+        color = exp_type_colors.get(c_name, _FALLBACK_COLORS[idx % len(_FALLBACK_COLORS)])
         spending_breakdown.append({
             "category": c_name,
             "amount": amt,
             "count": cnt,
             "pct": pct,
-            "color": meta["color"],
-            "bg": meta["bg"],
-            "icon": meta["icon"],
-            "short": meta["short"],
+            "color": color,
+            "icon": "receipt_long",
+            "short": c_name[:8],
         })
 
     if not spending_breakdown:
-        for dc in DEFAULT_SPENDING_CATEGORIES:
-            meta = SPENDING_CATEGORY_META[dc]
+        for idx, (dc, color) in enumerate(exp_type_colors.items()):
             spending_breakdown.append({
                 "category": dc,
                 "amount": 0,
                 "count": 0,
                 "pct": 0,
-                "color": meta["color"],
-                "bg": meta["bg"],
-                "icon": meta["icon"],
-                "short": meta["short"],
+                "color": color,
+                "icon": "receipt_long",
+                "short": dc[:8],
             })
 
     top_spend = spending_breakdown[0] if spending_breakdown and spending_breakdown[0]["amount"] > 0 else None
 
-    # Build chronological trajectory buckets & period counts (daily, weekly, monthly)
     all_buckets = []
     bucket_labels = {}
     days_count_iter = 0
@@ -322,7 +278,6 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
                 seen_buckets.add(m_str)
                 all_buckets.append(m_str)
                 bucket_labels[m_str] = curr.strftime('%b %Y')
-
         curr += datetime.timedelta(days=1)
 
     if not all_buckets:
@@ -447,16 +402,12 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
 
 
 def get_spool_activity_data(year=None):
-    """
-    Retrieve print spool activity telemetry, heatmap matrix, and activity log records
-    using a sargable indexed year range scan (single query for heatmap + summary + activities).
-    """
+    """Retrieve spool telemetry and heatmap matrix using indexed year bounds."""
     with get_db() as conn:
         cursor = conn.cursor()
-
         cursor.execute("""
             SELECT DISTINCT substr(created_at, 1, 4) as yr
-            FROM income_transactions
+            FROM income
             WHERE created_at IS NOT NULL AND length(created_at) >= 4
             ORDER BY yr DESC;
         """)
@@ -464,29 +415,25 @@ def get_spool_activity_data(year=None):
         now_year = str(datetime.datetime.now().year)
         available_years = sorted(set(db_years + [now_year, "2025", "2024"]), reverse=True)
 
-        if not year or str(year) not in available_years:
-            selected_year = available_years[0] if available_years else now_year
-        else:
-            selected_year = str(year)
-
+        selected_year = str(year) if year and str(year) in available_years else (available_years[0] if available_years else now_year)
         year_start = f"{selected_year}-01-01"
         year_end = f"{selected_year}-12-31 23:59:59"
 
-        # Single indexed B-tree scan on idx_income_created_at
         cursor.execute(
             """
-            SELECT id, tx_number, created_at, customer_name, customer_phone,
-                   category, description, quantity, unit_rate_paise, discount_paise,
-                   amount_paise, payment_method, payment_status, bill_id
-            FROM income_transactions
-            WHERE created_at >= ? AND created_at <= ?
-            ORDER BY created_at DESC;
+            SELECT i.id, i.tx_number, i.created_at, c.name AS customer_name, c.phone AS customer_phone,
+                   i.income_type_name, i.description, i.discount_paise, i.amount_paise,
+                   i.payment_method, i.payment_status, i.bill_id
+            FROM income i
+            LEFT JOIN customers c ON i.customer_id = c.id
+            WHERE i.created_at >= ? AND i.created_at <= ?
+            ORDER BY i.created_at DESC;
             """,
             (year_start, year_end),
         )
         activity_rows = cursor.fetchall()
 
-    day_agg = defaultdict(lambda: [0, 0])  # date_str -> [count, amount_paise]
+    day_agg = defaultdict(lambda: [0, 0])
     month_counts = defaultdict(int)
     total_jobs = len(activity_rows)
     total_volume_paise = 0
@@ -512,10 +459,8 @@ def get_spool_activity_data(year=None):
             "time_only": time_part,
             "customer_name": row['customer_name'] or 'Walk-in Customer',
             "customer_phone": row['customer_phone'] or '',
-            "category": row['category'],
+            "category": row['income_type_name'],
             "description": row['description'],
-            "quantity": row['quantity'],
-            "unit_rate": paise_to_rupees(row['unit_rate_paise']),
             "discount": paise_to_rupees(row['discount_paise']),
             "amount": paise_to_rupees(amt_p),
             "payment_method": row['payment_method'],
@@ -553,19 +498,20 @@ def get_spool_activity_data(year=None):
 
 
 def export_fiscal_csv():
-    """Generate CSV telemetry ledger directly from SQLite."""
+    """Generate CSV ledger directly from income and expense tables."""
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT 'Income' as entry_type, tx_number as ref_code, created_at as record_date,
-                   category, description, customer_name, payment_method,
-                   amount_paise / 100.0 as amount_rupees
-            FROM income_transactions
+            SELECT 'Income' as entry_type, i.tx_number as ref_code, i.created_at as record_date,
+                   i.income_type_name as category, i.description, c.name as party, i.payment_method,
+                   i.amount_paise / 100.0 as amount_rupees
+            FROM income i
+            LEFT JOIN customers c ON i.customer_id = c.id
             UNION ALL
-            SELECT 'Expense' as entry_type, exp_number as ref_code, expense_date as record_date,
-                   category, description, payee as customer_name, payment_method,
-                   (amount_paise / 100.0) * -1 as amount_rupees
-            FROM expenses
+            SELECT 'Expense' as entry_type, e.exp_number as ref_code, e.expense_date as record_date,
+                   e.category, e.description, e.payee as party, e.payment_method,
+                   (e.amount_paise / 100.0) * -1 as amount_rupees
+            FROM expense e
             ORDER BY record_date DESC;
         """)
         rows = cursor.fetchall()
@@ -580,7 +526,7 @@ def export_fiscal_csv():
             r['record_date'],
             r['category'],
             r['description'],
-            r['customer_name'] or '',
+            r['party'] or '',
             r['payment_method'],
             f"{r['amount_rupees']:.2f}",
         ])

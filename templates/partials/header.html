@@ -11,15 +11,14 @@
       </div>
 
       <div class="flex items-center gap-4">
-        <!-- Quick Theme & Font Scale Toolbar -->
+        <!-- Quick Theme & Settings Toolbar -->
         <div class="flex items-center gap-1 p-1 bg-slate-100/80 rounded-xl border border-slate-200">
           <button type="button" onclick="toggleTheme()" id="header-theme-toggle" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-white transition-all" title="Toggle Light / Dark Mode">
             <span id="header-theme-icon" class="material-symbols-outlined text-[18px]">dark_mode</span>
           </button>
           <div class="w-px h-4 bg-slate-200"></div>
-          <button type="button" onclick="showPage('settings')" class="px-2 h-8 rounded-lg flex items-center gap-1 text-[11px] font-headline font-semibold text-slate-600 hover:text-indigo-600 hover:bg-white transition-all" title="Adjust Typography Scale in Settings">
-            <span class="material-symbols-outlined text-[16px]">format_size</span>
-            <span id="header-font-scale-label">Scale</span>
+          <button type="button" id="header-settings-btn" onclick="showPage('settings')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-white transition-all" title="Open Settings &amp; UI Preferences">
+            <span class="material-symbols-outlined text-[18px]">settings</span>
           </button>
         </div>
 

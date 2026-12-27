@@ -98,8 +98,7 @@ async function loadIncomeRecords() {
     }
 
     tbody.innerHTML = data.items.map(item => {
-      const catClass = item.category === 'Xerox Services' ? 'bg-indigo-50 text-indigo-700' :
-                       (item.category === 'Product Sales' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700');
+      const catBadge = buildTypeBadgeHtml('income', item.income_type_name || item.category, item.income_type_color);
       const payClass = item.payment_method === 'UPI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                        (item.payment_method === 'Card' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700');
       const isPaid = (item.payment_status || 'Paid') === 'Paid';
@@ -115,8 +114,8 @@ async function loadIncomeRecords() {
             ${item.bill_number ? `<button onclick="viewPrintBill('${item.bill_id}')" class="hover:underline">${item.bill_number}</button>` : '<span class="text-slate-400 font-normal">—</span>'}
           </td>
           <td class="py-3.5 px-4">
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${catClass}">${item.category}</span>
-            <div class="text-[11px] text-slate-500 truncate max-w-[200px] mt-0.5" title="${item.description}">${item.description}</div>
+            ${catBadge}
+            <div class="text-[11px] text-slate-500 truncate max-w-[200px] mt-0.5" title="${escapeHtml(item.description)}">${escapeHtml(item.description)}</div>
           </td>
           <td class="py-3.5 px-4 text-right font-headline font-bold text-slate-900">₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
           <td class="py-3.5 px-4">
@@ -216,8 +215,6 @@ function openAddIncome() {
   if (statusEl) statusEl.value = 'Paid';
   const descEl = document.getElementById('inc-form-desc');
   if (descEl) descEl.value = '';
-  const notesEl = document.getElementById('inc-form-notes');
-  if (notesEl) notesEl.value = '';
 
   calcIncomeFormTotal();
 
@@ -255,7 +252,16 @@ async function openEditIncome(id) {
     if (dateInput) dateInput.value = toDatetimeLocal(item.created_at);
 
     const typeEl = document.getElementById('inc-form-type');
-    if (typeEl) typeEl.value = item.category || 'Xerox Services';
+    if (typeEl) {
+      const targetName = item.income_type_name || item.category || 'Xerox Services';
+      if (!Array.from(typeEl.options).some(o => o.value === targetName)) {
+        const opt = document.createElement('option');
+        opt.value = targetName;
+        opt.textContent = targetName;
+        typeEl.appendChild(opt);
+      }
+      typeEl.value = targetName;
+    }
 
     const descEl = document.getElementById('inc-form-desc');
     if (descEl) descEl.value = item.description || '';
@@ -274,9 +280,6 @@ async function openEditIncome(id) {
     const statusEl = document.getElementById('inc-form-status');
     if (statusEl) statusEl.value = item.payment_status || 'Paid';
 
-    const notesEl = document.getElementById('inc-form-notes');
-    if (notesEl) notesEl.value = item.notes || '';
-
     calcIncomeFormTotal();
 
     const modal = document.getElementById('modal-income-form');
@@ -291,25 +294,27 @@ async function handleIncomeFormSubmit(e) {
   const id = document.getElementById('inc-form-id').value;
   const isEdit = !!id;
 
-  const category = document.getElementById('inc-form-type')?.value || 'Xerox Services';
+  const typeSelect = document.getElementById('inc-form-type');
+  const category = typeSelect?.value || 'Xerox Services';
+  const selectedOpt = typeSelect?.options?.[typeSelect.selectedIndex];
+  const incomeTypeId = selectedOpt?.getAttribute('data-type-id') ? parseInt(selectedOpt.getAttribute('data-type-id'), 10) : null;
   const description = document.getElementById('inc-form-desc')?.value.trim() || category;
   const discount = parseFloat(document.getElementById('inc-form-disc')?.value) || 0;
   const netAmount = calcIncomeFormTotal();
   const paymentMethod = document.getElementById('inc-form-pay')?.value || 'Cash';
   const paymentStatus = document.getElementById('inc-form-status')?.value || 'Paid';
-  const notes = document.getElementById('inc-form-notes')?.value.trim() || '';
   const createdAt = document.getElementById('inc-form-date')?.value;
 
   const data = {
     created_at: createdAt,
+    income_type_id: incomeTypeId,
+    income_type_name: category,
     category: category,
     description: description,
-    unit_rate: netAmount + discount,
     discount: discount,
     amount: netAmount,
     payment_method: paymentMethod,
-    payment_status: paymentStatus,
-    notes: notes
+    payment_status: paymentStatus
   };
 
   try {
@@ -501,18 +506,10 @@ function applyIncomeFilters() {
   const statusRadio = document.querySelector('input[name="filter-inc-status"]:checked');
   state.income.paymentStatus = statusRadio ? statusRadio.value : '';
 
-  // 5. Categories
-  const catChecks = [
-    { id: 'filter-inc-cat-xerox', val: 'Xerox Services' },
-    { id: 'filter-inc-cat-prod', val: 'Product Sales' },
-    { id: 'filter-inc-cat-combo', val: 'Combo Services' }
-  ];
-  const cats = [];
-  catChecks.forEach(c => {
-    const el = document.getElementById(c.id);
-    if (el && el.checked) cats.push(c.val);
-  });
-  state.income.categories = cats.length > 0 ? cats : ['Xerox Services', 'Product Sales', 'Combo Services'];
+  // 5. Categories (dynamic from income_types master table)
+  const catCbs = Array.from(document.querySelectorAll('#income-cat-filter-list input.income-cat-cb'));
+  const checkedCats = catCbs.filter(cb => cb.checked).map(cb => cb.value);
+  state.income.categories = (checkedCats.length === catCbs.length) ? [] : checkedCats;
 
   // Close open popovers
   ['popover-income-time', 'popover-income-amount', 'popover-income-pay', 'popover-income-status', 'popover-income-type'].forEach(id => {
@@ -606,14 +603,11 @@ function updateIncomeFilterTriggerLabels() {
 
   const catLabel = document.getElementById('income-cat-btn-label');
   if (catLabel) {
-    const cats = [];
-    ['filter-inc-cat-xerox', 'filter-inc-cat-prod', 'filter-inc-cat-combo'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && el.checked) cats.push(el.value);
-    });
-    if (cats.length === 3) catLabel.textContent = 'Categories';
-    else if (cats.length === 0) catLabel.textContent = 'Categories: None';
-    else catLabel.textContent = `Categories (${cats.length})`;
+    const cbs = Array.from(document.querySelectorAll('#income-cat-filter-list input.income-cat-cb'));
+    const checked = cbs.filter(c => c.checked);
+    if (cbs.length === 0 || checked.length === cbs.length) catLabel.textContent = 'Categories';
+    else if (checked.length === 0) catLabel.textContent = 'Categories: None';
+    else catLabel.textContent = `Categories (${checked.length})`;
   }
 }
 
@@ -652,7 +646,7 @@ function resetIncomeFilters() {
     sortOrder: 'desc',
     paymentMethods: ['Cash', 'UPI', 'Card'],
     paymentStatus: '',
-    categories: ['Xerox Services', 'Product Sales', 'Combo Services']
+    categories: []
   };
 
   const searchInput = document.getElementById('income-search');
@@ -671,9 +665,8 @@ function resetIncomeFilters() {
   const allStatusRadio = document.querySelector('input[name="filter-inc-status"][value=""]');
   if (allStatusRadio) allStatusRadio.checked = true;
 
-  ['filter-inc-cat-xerox', 'filter-inc-cat-prod', 'filter-inc-cat-combo'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.checked = true;
+  document.querySelectorAll('#income-cat-filter-list input.income-cat-cb').forEach(el => {
+    el.checked = true;
   });
 
   updateIncomeFilterTriggerLabels();

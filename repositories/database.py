@@ -1,9 +1,30 @@
-import sqlite3
+import datetime
+import json
 import os
+import sqlite3
 from contextlib import contextmanager
-from config import DATA_DIR, DB_PATH
+from config import DATA_DIR, DB_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
 
 DB_DIR = DATA_DIR
+
+DEFAULT_INCOME_TYPES = [
+    ("Xerox Services", "#4338CA"),
+    ("Product Sales", "#059669"),
+    ("Combo Services", "#D97706"),
+]
+
+DEFAULT_EXPENSE_TYPES = [
+    ("Stationery Items", "#6366F1"),
+    ("Paper", "#D97706"),
+    ("Photo Sheets", "#059669"),
+    ("Spirals", "#0284C7"),
+    ("Service Charges", "#2563EB"),
+    ("Toner / Ink", "#DC2626"),
+    ("EB Bill", "#7C3AED"),
+    ("Shop Rent", "#475569"),
+]
+
+LEGACY_TABLES = ("income_transactions", "expenses", "products", "bills", "settings", "recycle_bin")
 
 
 def get_db_connection():
@@ -32,69 +53,379 @@ def get_db():
         conn.close()
 
 
-def init_db():
-    """Initialize database tables, WAL journal mode, migrations, indexes, and initial data."""
-    os.makedirs(DB_DIR, exist_ok=True)
-    with get_db() as conn:
-        cursor = conn.cursor()
-        # Persistent WAL mode stored in SQLite header (no need to re-acquire WAL lock per request)
-        cursor.execute("PRAGMA journal_mode = WAL;")
+def _create_v2_tables(cursor):
+    """Create the 12-table relational schema."""
+    # 1. Income Types Master Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS income_types (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            color_hex TEXT NOT NULL DEFAULT '#4338CA',
+            is_active BOOLEAN NOT NULL DEFAULT 1,
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        );
+    """)
 
-        # 1. Settings Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS settings (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                shop_name TEXT NOT NULL DEFAULT 'Sri Sakthi Xerox',
-                tagline TEXT DEFAULT 'Precision Xerox & Digital Printing Services',
-                address TEXT DEFAULT 'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002',
-                phone TEXT DEFAULT '+91 7010146966',
-                bill_prefix TEXT DEFAULT 'BL',
-                tax_invoiced INTEGER DEFAULT 1,
-                gst_number TEXT DEFAULT '29ABCDE1234F1Z5',
-                default_xerox_rate_paise INTEGER DEFAULT 150,
-                default_binding_rate_paise INTEGER DEFAULT 6000,
-                printer_model TEXT DEFAULT 'PrimeLink C9070',
-                terminal_id TEXT DEFAULT 'Admin Terminal #04'
-            );
-        """)
+    # 2. Expense Types Master Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS expense_types (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            color_hex TEXT NOT NULL DEFAULT '#D97706',
+            is_active BOOLEAN NOT NULL DEFAULT 1,
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        );
+    """)
 
-        # 2. Customers Table
+    # 3. Customers Table (no address column)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS customers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            phone TEXT,
+            email TEXT,
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        );
+    """)
+
+    # 4. Bill Table (invoice header, no notes column)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS bill (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bill_number TEXT UNIQUE NOT NULL,
+            customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+            customer_name TEXT NOT NULL,
+            customer_phone TEXT,
+            customer_email TEXT,
+            created_at TEXT NOT NULL,
+            subtotal_paise INTEGER NOT NULL,
+            discount_paise INTEGER NOT NULL DEFAULT 0,
+            extra_charges_paise INTEGER NOT NULL DEFAULT 0,
+            total_paise INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'Cash',
+            payment_status TEXT NOT NULL DEFAULT 'PAID'
+        );
+    """)
+
+    # 5. Bill Items Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS bill_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bill_id INTEGER NOT NULL REFERENCES bill(id) ON DELETE CASCADE,
+            product_code TEXT,
+            item_name TEXT NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 1,
+            rate_paise INTEGER NOT NULL,
+            line_total_paise INTEGER NOT NULL
+        );
+    """)
+
+    # 6. Product Table (catalog)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS product (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_code TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            price_paise INTEGER NOT NULL,
+            income_type_id INTEGER REFERENCES income_types(id) ON DELETE SET NULL,
+            category TEXT NOT NULL DEFAULT 'Xerox Services',
+            created_at TEXT DEFAULT (datetime('now', 'localtime'))
+        );
+    """)
+
+    # 7. Income Table (customer_id only, income_type_id + income_type_name snapshot, description only)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS income (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tx_number TEXT UNIQUE NOT NULL,
+            created_at TEXT NOT NULL,
+            customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+            income_type_id INTEGER REFERENCES income_types(id) ON DELETE SET NULL,
+            income_type_name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            discount_paise INTEGER NOT NULL DEFAULT 0,
+            amount_paise INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'Cash',
+            payment_status TEXT NOT NULL DEFAULT 'Paid',
+            bill_id INTEGER REFERENCES bill(id) ON DELETE SET NULL
+        );
+    """)
+
+    # 8. Expense Table (keeps all fields + expense_type_id link)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS expense (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            exp_number TEXT UNIQUE NOT NULL,
+            expense_date TEXT NOT NULL,
+            expense_type_id INTEGER REFERENCES expense_types(id) ON DELETE SET NULL,
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            amount_paise INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'Cash',
+            payee TEXT,
+            notes TEXT
+        );
+    """)
+
+    # 9. Income Recycle Bin Table (exact real columns matching income + deletion metadata)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS income_recycle_bin (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            deletion_id TEXT UNIQUE NOT NULL,
+            original_income_id INTEGER NOT NULL,
+            deleted_at TEXT NOT NULL,
+            tx_number TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            customer_id INTEGER,
+            income_type_id INTEGER,
+            income_type_name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            discount_paise INTEGER NOT NULL DEFAULT 0,
+            amount_paise INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'Cash',
+            payment_status TEXT NOT NULL DEFAULT 'Paid',
+            bill_id INTEGER
+        );
+    """)
+
+    # 10. Expense Recycle Bin Table (exact real columns matching expense + deletion metadata)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS expense_recycle_bin (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            deletion_id TEXT UNIQUE NOT NULL,
+            original_expense_id INTEGER NOT NULL,
+            deleted_at TEXT NOT NULL,
+            exp_number TEXT NOT NULL,
+            expense_date TEXT NOT NULL,
+            expense_type_id INTEGER,
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            amount_paise INTEGER NOT NULL,
+            payment_method TEXT NOT NULL DEFAULT 'Cash',
+            payee TEXT,
+            notes TEXT
+        );
+    """)
+
+    # 11. UI Settings Table (Settings page controls — singleton row id=1)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ui_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            font_family TEXT NOT NULL DEFAULT 'default',
+            text_size TEXT NOT NULL DEFAULT 'md',
+            text_spacing INTEGER NOT NULL DEFAULT 2,
+            ui_mode TEXT NOT NULL DEFAULT 'light',
+            accent_color TEXT NOT NULL DEFAULT 'blue',
+            high_contrast BOOLEAN NOT NULL DEFAULT 0,
+            language TEXT NOT NULL DEFAULT 'en',
+            updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+        );
+    """)
+
+    # 12. Admin Settings Table (Admin Terminal shop/bill/mail config — singleton row id=1)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS admin_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            shop_name TEXT NOT NULL DEFAULT 'Sri Sakthi Xerox',
+            tagline TEXT DEFAULT 'Precision Xerox & Digital Printing Services',
+            address TEXT DEFAULT 'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002',
+            phone TEXT DEFAULT '+91 7010146966',
+            bill_prefix TEXT DEFAULT 'BL',
+            tax_invoiced BOOLEAN DEFAULT 1,
+            gst_number TEXT DEFAULT '',
+            printer_model TEXT DEFAULT 'PrimeLink C9070',
+            terminal_id TEXT DEFAULT 'Admin Terminal #04',
+            mail_email TEXT DEFAULT '',
+            smtp_host TEXT DEFAULT 'smtp.gmail.com',
+            smtp_port INTEGER DEFAULT 587
+        );
+    """)
+
+
+def _create_indexes(cursor):
+    """Create B-tree performance indexes across all active tables."""
+    indexes = [
+        "CREATE INDEX IF NOT EXISTS idx_income_created_at ON income(created_at);",
+        "CREATE INDEX IF NOT EXISTS idx_income_type_id ON income(income_type_id);",
+        "CREATE INDEX IF NOT EXISTS idx_income_type_name ON income(income_type_name);",
+        "CREATE INDEX IF NOT EXISTS idx_income_type_created ON income(income_type_name, created_at);",
+        "CREATE INDEX IF NOT EXISTS idx_income_pay_status ON income(payment_status);",
+        "CREATE INDEX IF NOT EXISTS idx_income_customer_id ON income(customer_id);",
+        "CREATE INDEX IF NOT EXISTS idx_income_bill_id ON income(bill_id);",
+        "CREATE INDEX IF NOT EXISTS idx_bill_number ON bill(bill_number);",
+        "CREATE INDEX IF NOT EXISTS idx_bill_created_at ON bill(created_at);",
+        "CREATE INDEX IF NOT EXISTS idx_bill_customer ON bill(customer_name);",
+        "CREATE INDEX IF NOT EXISTS idx_bill_customer_id ON bill(customer_id);",
+        "CREATE INDEX IF NOT EXISTS idx_bill_items_bill_id ON bill_items(bill_id);",
+        "CREATE INDEX IF NOT EXISTS idx_expense_date ON expense(expense_date);",
+        "CREATE INDEX IF NOT EXISTS idx_expense_type_id ON expense(expense_type_id);",
+        "CREATE INDEX IF NOT EXISTS idx_expense_category ON expense(category);",
+        "CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);",
+        "CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);",
+        "CREATE INDEX IF NOT EXISTS idx_product_code ON product(product_code);",
+        "CREATE INDEX IF NOT EXISTS idx_product_name ON product(name);",
+        "CREATE INDEX IF NOT EXISTS idx_product_type_id ON product(income_type_id);",
+        "CREATE INDEX IF NOT EXISTS idx_inc_bin_del_id ON income_recycle_bin(deletion_id);",
+        "CREATE INDEX IF NOT EXISTS idx_inc_bin_deleted_at ON income_recycle_bin(deleted_at);",
+        "CREATE INDEX IF NOT EXISTS idx_exp_bin_del_id ON expense_recycle_bin(deletion_id);",
+        "CREATE INDEX IF NOT EXISTS idx_exp_bin_deleted_at ON expense_recycle_bin(deleted_at);",
+    ]
+    for idx_sql in indexes:
+        cursor.execute(idx_sql)
+
+
+def seed_default_types(cursor):
+    """Ensure baseline income and expense types exist in master tables."""
+    now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    for name, color in DEFAULT_INCOME_TYPES:
+        cursor.execute(
+            "INSERT OR IGNORE INTO income_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
+            (name, color, now_str),
+        )
+    for name, color in DEFAULT_EXPENSE_TYPES:
+        cursor.execute(
+            "INSERT OR IGNORE INTO expense_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
+            (name, color, now_str),
+        )
+
+
+def _get_or_create_type_id(cursor, table, name, default_color='#0D9488'):
+    clean = (name or '').strip()
+    if not clean:
+        return None
+    cursor.execute(f"SELECT id FROM {table} WHERE name = ?;", (clean,))
+    row = cursor.fetchone()
+    if row:
+        return row['id']
+    now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    cursor.execute(
+        f"INSERT INTO {table} (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
+        (clean, default_color, now_str),
+    )
+    return cursor.lastrowid
+
+
+def _table_has_column(cursor, table_name, col_name):
+    cursor.execute(f"PRAGMA table_info({table_name});")
+    return any(row['name'] == col_name for row in cursor.fetchall())
+
+
+def _table_exists(cursor, table_name):
+    cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?;", (table_name,))
+    return cursor.fetchone() is not None
+
+
+def _migrate_legacy_schema_if_needed(conn):
+    """
+    Safely migrate from the legacy 8-table schema into the 12-table schema without data loss.
+    Runs only if legacy table names or old columns exist.
+    """
+    cursor = conn.cursor()
+    existing_legacy = [t for t in LEGACY_TABLES if _table_exists(cursor, t)]
+    has_old_customers = _table_exists(cursor, 'customers') and _table_has_column(cursor, 'customers', 'address')
+    has_old_bill_items_fk = False
+    if _table_exists(cursor, 'bill_items'):
+        cursor.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='bill_items';")
+        bi_sql_row = cursor.fetchone()
+        if bi_sql_row and bi_sql_row['sql'] and 'REFERENCES bills(' in bi_sql_row['sql']:
+            has_old_bill_items_fk = True
+
+    if not existing_legacy and not has_old_customers and not has_old_bill_items_fk:
+        return
+
+    from services.env_service import get_mail_settings
+
+    mail_cfg = get_mail_settings()
+    mail_email = mail_cfg.get('mail_email') or ''
+    smtp_host = mail_cfg.get('smtp_host') or DEFAULT_SMTP_HOST
+    smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
+
+    cursor.execute("PRAGMA foreign_keys = OFF;")
+
+    # Ensure new target tables exist cleanly before copying
+    _create_v2_tables(cursor)
+    seed_default_types(cursor)
+
+    # 1. Migrate customers (strip address)
+    if has_old_customers:
+        cursor.execute("SELECT id, name, phone, email, created_at FROM customers ORDER BY id ASC;")
+        old_custs = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("DROP TABLE customers;")
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS customers (
+            CREATE TABLE customers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 phone TEXT,
                 email TEXT,
-                address TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT DEFAULT (datetime('now', 'localtime'))
             );
         """)
+        for c in old_custs:
+            cursor.execute(
+                "INSERT INTO customers (id, name, phone, email, created_at) VALUES (?, ?, ?, ?, ?);",
+                (c['id'], c['name'], c['phone'], c.get('email'), c['created_at']),
+            )
 
-        # 3. Bills Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS bills (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                bill_number TEXT UNIQUE NOT NULL,
-                customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
-                customer_name TEXT NOT NULL,
-                customer_phone TEXT,
-                customer_email TEXT,
-                created_at TEXT NOT NULL,
-                subtotal_paise INTEGER NOT NULL,
-                discount_paise INTEGER NOT NULL DEFAULT 0,
-                extra_charges_paise INTEGER NOT NULL DEFAULT 0,
-                total_paise INTEGER NOT NULL,
-                payment_method TEXT NOT NULL DEFAULT 'Cash',
-                payment_status TEXT NOT NULL DEFAULT 'PAID',
-                notes TEXT
-            );
-        """)
+    # 2. Migrate settings -> admin_settings (drop default rates & app_theme) + ui_settings
+    if _table_exists(cursor, 'settings'):
+        cursor.execute("SELECT * FROM settings WHERE id = 1;")
+        old_s = cursor.fetchone()
+        cursor.execute("SELECT COUNT(*) as cnt FROM admin_settings;")
+        if cursor.fetchone()['cnt'] == 0 and old_s:
+            s_keys = old_s.keys()
+            cursor.execute(
+                """
+                INSERT INTO admin_settings (
+                    id, shop_name, tagline, address, phone, bill_prefix, tax_invoiced,
+                    gst_number, printer_model, terminal_id, mail_email, smtp_host, smtp_port
+                ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    old_s['shop_name'],
+                    old_s['tagline'],
+                    old_s['address'],
+                    old_s['phone'],
+                    old_s['bill_prefix'] or 'BL',
+                    1 if old_s['tax_invoiced'] else 0,
+                    old_s['gst_number'] or '',
+                    old_s['printer_model'] if 'printer_model' in s_keys else 'PrimeLink C9070',
+                    old_s['terminal_id'] if 'terminal_id' in s_keys else 'Admin Terminal #04',
+                    mail_email,
+                    smtp_host,
+                    smtp_port,
+                ),
+            )
 
-        # 4. Bill Items Table
+    # 3. Migrate bills -> bill (strip notes)
+    if _table_exists(cursor, 'bills'):
+        cursor.execute("SELECT * FROM bills ORDER BY id ASC;")
+        for b in cursor.fetchall():
+            b_keys = b.keys()
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO bill (
+                    id, bill_number, customer_id, customer_name, customer_phone, customer_email,
+                    created_at, subtotal_paise, discount_paise, extra_charges_paise,
+                    total_paise, payment_method, payment_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    b['id'], b['bill_number'], b['customer_id'], b['customer_name'],
+                    b['customer_phone'], b['customer_email'] if 'customer_email' in b_keys else None,
+                    b['created_at'], b['subtotal_paise'], b['discount_paise'],
+                    b['extra_charges_paise'], b['total_paise'], b['payment_method'], b['payment_status'],
+                ),
+            )
+
+    # 4. Rebuild bill_items so its FK references bill(id) instead of bills(id)
+    if has_old_bill_items_fk:
+        cursor.execute("SELECT id, bill_id, product_code, item_name, quantity, rate_paise, line_total_paise FROM bill_items ORDER BY id ASC;")
+        old_bi = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("DROP TABLE bill_items;")
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS bill_items (
+            CREATE TABLE bill_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
+                bill_id INTEGER NOT NULL REFERENCES bill(id) ON DELETE CASCADE,
                 product_code TEXT,
                 item_name TEXT NOT NULL,
                 quantity INTEGER NOT NULL DEFAULT 1,
@@ -102,131 +433,227 @@ def init_db():
                 line_total_paise INTEGER NOT NULL
             );
         """)
+        for bi in old_bi:
+            cursor.execute(
+                """
+                INSERT INTO bill_items (id, bill_id, product_code, item_name, quantity, rate_paise, line_total_paise)
+                VALUES (?, ?, ?, ?, ?, ?, ?);
+                """,
+                (bi['id'], bi['bill_id'], bi['product_code'], bi['item_name'], bi['quantity'], bi['rate_paise'], bi['line_total_paise']),
+            )
 
-        # 5. Income Transactions Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS income_transactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tx_number TEXT UNIQUE NOT NULL,
-                created_at TEXT NOT NULL,
-                customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
-                customer_name TEXT,
-                customer_phone TEXT,
-                category TEXT NOT NULL,
-                description TEXT NOT NULL,
-                quantity INTEGER NOT NULL DEFAULT 1,
-                unit_rate_paise INTEGER NOT NULL,
-                discount_paise INTEGER NOT NULL DEFAULT 0,
-                amount_paise INTEGER NOT NULL,
-                payment_method TEXT NOT NULL DEFAULT 'Cash',
-                payment_status TEXT NOT NULL DEFAULT 'Paid',
-                bill_id INTEGER REFERENCES bills(id) ON DELETE SET NULL,
-                notes TEXT
-            );
-        """)
+    # 5. Migrate products -> product (link income_type_id)
+    if _table_exists(cursor, 'products'):
+        cursor.execute("SELECT * FROM products ORDER BY id ASC;")
+        for p in cursor.fetchall():
+            cat = (p['category'] or 'Xerox Services').strip()
+            type_id = _get_or_create_type_id(cursor, 'income_types', cat, '#4338CA')
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO product (id, product_code, name, price_paise, income_type_id, category, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?);
+                """,
+                (p['id'], p['product_code'], p['name'], p['price_paise'], type_id, cat, p['created_at']),
+            )
 
-        # 6. Expenses Table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS expenses (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                exp_number TEXT UNIQUE NOT NULL,
-                expense_date TEXT NOT NULL,
-                category TEXT NOT NULL,
-                description TEXT NOT NULL,
-                amount_paise INTEGER NOT NULL,
-                payment_method TEXT NOT NULL DEFAULT 'Cash',
-                payee TEXT,
-                notes TEXT
-            );
-        """)
+    # 6. Migrate income_transactions -> income (link customer_id & income_type_id, preserve type name & notes text)
+    if _table_exists(cursor, 'income_transactions'):
+        from repositories.common import find_or_create_customer
 
-        # 7. Products Table (Product & Service Catalog)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS products (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                product_code TEXT UNIQUE NOT NULL,
-                name TEXT NOT NULL,
-                price_paise INTEGER NOT NULL,
-                category TEXT DEFAULT 'Xerox Services',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
+        cursor.execute("SELECT * FROM income_transactions ORDER BY id ASC;")
+        for row in cursor.fetchall():
+            r_keys = row.keys()
+            cust_id = row['customer_id']
+            c_name = (row['customer_name'] or '').strip() if 'customer_name' in r_keys else ''
+            c_phone = (row['customer_phone'] or '').strip() if 'customer_phone' in r_keys else ''
+            if cust_id is None and (c_name or c_phone):
+                cust_id = find_or_create_customer(cursor, c_name, c_phone)
 
-        # Backward-compatible schema migrations for older SQLite DBs
-        _ensure_column(cursor, 'bill_items', 'product_code', 'TEXT')
-        _ensure_column(cursor, 'income_transactions', 'payment_status', "TEXT NOT NULL DEFAULT 'Paid'")
-        _ensure_column(cursor, 'customers', 'email', 'TEXT')
-        _ensure_column(cursor, 'bills', 'customer_email', 'TEXT')
+            type_name = (row['category'] or 'Xerox Services').strip()
+            type_id = _get_or_create_type_id(cursor, 'income_types', type_name, '#4338CA')
 
-        # 8. Recycle Bin Table (Preserves full original data, deletion timestamp, and fixed deletion ID)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS recycle_bin (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                deletion_id TEXT UNIQUE NOT NULL,
-                record_type TEXT NOT NULL,
-                original_id INTEGER NOT NULL,
-                record_identifier TEXT NOT NULL,
-                deleted_at TEXT NOT NULL,
-                customer_or_payee TEXT,
-                category TEXT NOT NULL,
-                description TEXT NOT NULL,
-                amount_paise INTEGER NOT NULL,
-                payment_method TEXT NOT NULL DEFAULT 'Cash',
-                original_date TEXT NOT NULL,
-                record_data_json TEXT NOT NULL
-            );
-        """)
+            desc = (row['description'] or '').strip()
+            notes = (row['notes'] or '').strip() if 'notes' in r_keys else ''
+            if notes and notes not in desc:
+                desc = f"{desc} | {notes}" if desc else notes
+            if not desc:
+                desc = type_name
 
-        # Performance indexes (covering date range scans, status checks, FK joins, and lookups)
-        indexes = [
-            "CREATE INDEX IF NOT EXISTS idx_income_created_at ON income_transactions(created_at);",
-            "CREATE INDEX IF NOT EXISTS idx_income_category ON income_transactions(category);",
-            "CREATE INDEX IF NOT EXISTS idx_income_cat_created ON income_transactions(category, created_at);",
-            "CREATE INDEX IF NOT EXISTS idx_income_pay_status ON income_transactions(payment_status);",
-            "CREATE INDEX IF NOT EXISTS idx_income_bill_id ON income_transactions(bill_id);",
-            "CREATE INDEX IF NOT EXISTS idx_bills_number ON bills(bill_number);",
-            "CREATE INDEX IF NOT EXISTS idx_bills_created_at ON bills(created_at);",
-            "CREATE INDEX IF NOT EXISTS idx_bills_customer ON bills(customer_name);",
-            "CREATE INDEX IF NOT EXISTS idx_bills_customer_id ON bills(customer_id);",
-            "CREATE INDEX IF NOT EXISTS idx_bill_items_bill_id ON bill_items(bill_id);",
-            "CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);",
-            "CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);",
-            "CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);",
-            "CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);",
-            "CREATE INDEX IF NOT EXISTS idx_products_code ON products(product_code);",
-            "CREATE INDEX IF NOT EXISTS idx_products_name ON products(name);",
-            "CREATE INDEX IF NOT EXISTS idx_recycle_type ON recycle_bin(record_type);",
-            "CREATE INDEX IF NOT EXISTS idx_recycle_del_id ON recycle_bin(deletion_id);",
-            "CREATE INDEX IF NOT EXISTS idx_recycle_deleted_at ON recycle_bin(deleted_at);",
-        ]
-        for idx_sql in indexes:
-            cursor.execute(idx_sql)
+            pay_status = row['payment_status'] if 'payment_status' in r_keys and row['payment_status'] else 'Paid'
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO income (
+                    id, tx_number, created_at, customer_id, income_type_id, income_type_name,
+                    description, discount_paise, amount_paise, payment_method, payment_status, bill_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    row['id'], row['tx_number'], row['created_at'], cust_id, type_id, type_name,
+                    desc, row['discount_paise'] or 0, row['amount_paise'], row['payment_method'],
+                    pay_status, row['bill_id'],
+                ),
+            )
 
-        # Ensure default settings row exists
-        cursor.execute("SELECT COUNT(*) as count FROM settings;")
+    # 7. Migrate expenses -> expense (link expense_type_id)
+    if _table_exists(cursor, 'expenses'):
+        cursor.execute("SELECT * FROM expenses ORDER BY id ASC;")
+        for e in cursor.fetchall():
+            cat = (e['category'] or 'Paper').strip()
+            type_id = _get_or_create_type_id(cursor, 'expense_types', cat, '#D97706')
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO expense (
+                    id, exp_number, expense_date, expense_type_id, category,
+                    description, amount_paise, payment_method, payee, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    e['id'], e['exp_number'], e['expense_date'], type_id, cat,
+                    e['description'], e['amount_paise'], e['payment_method'], e['payee'], e['notes'],
+                ),
+            )
+
+    # 8. Split recycle_bin -> income_recycle_bin & expense_recycle_bin (real columns, zero JSON blob!)
+    if _table_exists(cursor, 'recycle_bin'):
+        from repositories.common import find_or_create_customer
+
+        cursor.execute("SELECT * FROM recycle_bin ORDER BY id ASC;")
+        for r in cursor.fetchall():
+            try:
+                parsed = json.loads(r['record_data_json'])
+            except Exception:
+                parsed = {}
+
+            if r['record_type'] == 'income':
+                cust_id = parsed.get('customer_id')
+                c_name = (parsed.get('customer_name') or r['customer_or_payee'] or '').strip()
+                c_phone = (parsed.get('customer_phone') or '').strip()
+                if cust_id is None and (c_name and c_name.lower() != 'walk-in customer' or c_phone):
+                    cust_id = find_or_create_customer(cursor, c_name, c_phone)
+
+                type_name = (parsed.get('category') or r['category'] or 'Xerox Services').strip()
+                type_id = _get_or_create_type_id(cursor, 'income_types', type_name, '#4338CA')
+
+                desc = (parsed.get('description') or r['description'] or '').strip()
+                notes = (parsed.get('notes') or '').strip()
+                if notes and notes not in desc:
+                    desc = f"{desc} | {notes}" if desc else notes
+                if not desc:
+                    desc = type_name
+
+                cursor.execute(
+                    """
+                    INSERT OR IGNORE INTO income_recycle_bin (
+                        deletion_id, original_income_id, deleted_at, tx_number, created_at,
+                        customer_id, income_type_id, income_type_name, description,
+                        discount_paise, amount_paise, payment_method, payment_status, bill_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        r['deletion_id'],
+                        r['original_id'],
+                        r['deleted_at'],
+                        parsed.get('tx_number') or r['record_identifier'],
+                        parsed.get('created_at') or r['original_date'],
+                        cust_id,
+                        type_id,
+                        type_name,
+                        desc,
+                        parsed.get('discount_paise') or 0,
+                        parsed.get('amount_paise') if parsed.get('amount_paise') is not None else r['amount_paise'],
+                        parsed.get('payment_method') or r['payment_method'],
+                        parsed.get('payment_status') or 'Paid',
+                        parsed.get('bill_id'),
+                    ),
+                )
+            elif r['record_type'] == 'expense':
+                cat = (parsed.get('category') or r['category'] or 'Paper').strip()
+                type_id = _get_or_create_type_id(cursor, 'expense_types', cat, '#D97706')
+                cursor.execute(
+                    """
+                    INSERT OR IGNORE INTO expense_recycle_bin (
+                        deletion_id, original_expense_id, deleted_at, exp_number, expense_date,
+                        expense_type_id, category, description, amount_paise, payment_method, payee, notes
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        r['deletion_id'],
+                        r['original_id'],
+                        r['deleted_at'],
+                        parsed.get('exp_number') or r['record_identifier'],
+                        parsed.get('expense_date') or r['original_date'],
+                        type_id,
+                        cat,
+                        parsed.get('description') or r['description'],
+                        parsed.get('amount_paise') if parsed.get('amount_paise') is not None else r['amount_paise'],
+                        parsed.get('payment_method') or r['payment_method'],
+                        parsed.get('payee') or r['customer_or_payee'] or '',
+                        parsed.get('notes'),
+                    ),
+                )
+
+    # 9. Drop legacy tables now that all data lives in the 12 new tables
+    for old_tbl in ("recycle_bin", "income_transactions", "expenses", "products", "bills", "settings"):
+        cursor.execute(f"DROP TABLE IF EXISTS {old_tbl};")
+
+    cursor.close()
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = ON;")
+
+
+def init_db():
+    """Initialize 12-table database schema, WAL journal mode, migration, indexes, and initial data."""
+    os.makedirs(DB_DIR, exist_ok=True)
+    with get_db() as conn:
+        cursor = conn.cursor()
+        # Persistent WAL mode stored in SQLite header (consume result so no cursor stays open!)
+        cursor.execute("PRAGMA journal_mode = WAL;").fetchall()
+        cursor.close()
+        conn.commit()
+
+        _migrate_legacy_schema_if_needed(conn)
+
+        cursor = conn.cursor()
+        _create_v2_tables(cursor)
+        _create_indexes(cursor)
+
+        seed_default_types(cursor)
+
+        # Ensure singleton admin_settings row exists
+        cursor.execute("SELECT COUNT(*) as count FROM admin_settings;")
         if cursor.fetchone()['count'] == 0:
-            cursor.execute("""
-                INSERT INTO settings (id, shop_name, tagline, address, phone, bill_prefix, tax_invoiced, gst_number)
-                VALUES (1, 'Sri Sakthi Xerox', 'Precision Xerox & Digital Printing Services', 'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002', '+91 7010146966', 'BL', 1, '');
-            """)
+            cursor.execute(
+                """
+                INSERT INTO admin_settings (
+                    id, shop_name, tagline, address, phone, bill_prefix, tax_invoiced,
+                    gst_number, printer_model, terminal_id, mail_email, smtp_host, smtp_port
+                ) VALUES (1, 'Sri Sakthi Xerox', 'Precision Xerox & Digital Printing Services',
+                          'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002',
+                          '+91 7010146966', 'BL', 1, '', 'PrimeLink C9070', 'Admin Terminal #04', '', ?, ?);
+                """,
+                (DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT),
+            )
 
-        # Ensure seed products exist
-        cursor.execute("SELECT COUNT(*) as count FROM products;")
+        # Ensure singleton ui_settings row exists
+        cursor.execute("SELECT COUNT(*) as count FROM ui_settings;")
+        if cursor.fetchone()['count'] == 0:
+            cursor.execute(
+                """
+                INSERT INTO ui_settings (id, font_family, text_size, text_spacing, ui_mode, accent_color, high_contrast, language)
+                VALUES (1, 'default', 'md', 2, 'light', 'blue', 0, 'en');
+                """
+            )
+
+        # Seed products if empty
+        cursor.execute("SELECT COUNT(*) as count FROM product;")
         if cursor.fetchone()['count'] == 0:
             seed_products(conn)
 
-        # Check if seed data is needed
-        cursor.execute("SELECT COUNT(*) as count FROM income_transactions;")
+        # Seed sample shop data only on a brand-new empty DB
+        cursor.execute("SELECT COUNT(*) as count FROM income;")
         if cursor.fetchone()['count'] == 0:
             seed_initial_data(conn)
 
-
-def _ensure_column(cursor, table_name, col_name, col_def):
-    """Idempotently add a column to an existing SQLite table."""
-    cursor.execute(f"PRAGMA table_info({table_name});")
-    existing = {row['name'] for row in cursor.fetchall()}
-    if col_name not in existing:
-        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def};")
 
 def seed_products(conn):
     """Seed initial Xerox and printing shop product/service catalog items."""
@@ -242,35 +669,30 @@ def seed_products(conn):
     ]
     cursor = conn.cursor()
     for code, name, price, cat in products:
-        cursor.execute("""
-            INSERT OR IGNORE INTO products (product_code, name, price_paise, category)
-            VALUES (?, ?, ?, ?);
-        """, (code, name, price, cat))
+        type_id = _get_or_create_type_id(cursor, 'income_types', cat, '#4338CA')
+        cursor.execute(
+            """
+            INSERT OR IGNORE INTO product (product_code, name, price_paise, income_type_id, category)
+            VALUES (?, ?, ?, ?, ?);
+            """,
+            (code, name, price, type_id, cat),
+        )
+
 
 def seed_initial_data(conn):
-    """Seed realistic initial data for immediate usability matching the prototype design."""
-    import datetime
+    """Seed realistic initial data on a fresh empty database."""
     now = datetime.datetime.now()
     today_str = now.strftime('%Y-%m-%d')
-    today_time = now.strftime('%Y-%m-%d %H:%M')
 
-    # Seed Bills & Linked Income Transactions
     seed_bills = [
         {
             "num": "BL-2024-1082",
             "date": f"{today_str} 10:14",
             "cust_name": "Ramesh Chandra",
             "cust_phone": "+91 98765 43210",
-            "items": [
-                {"name": "B&W Xerox A4", "qty": 160, "rate": 150, "total": 24000}
-            ],
-            "subtotal": 24000,
-            "disc": 0,
-            "extra": 0,
-            "total": 24000,
-            "pay": "UPI",
-            "cat": "Xerox Services",
-            "desc": "B&W Xerox A4 (160 pages)"
+            "items": [{"name": "B&W Xerox A4", "qty": 160, "rate": 150, "total": 24000}],
+            "subtotal": 24000, "disc": 0, "extra": 0, "total": 24000,
+            "pay": "UPI", "cat": "Xerox Services", "desc": "B&W Xerox A4 (160 pages)",
         },
         {
             "num": "BL-2024-1081",
@@ -279,156 +701,76 @@ def seed_initial_data(conn):
             "cust_phone": "+91 98123 45678",
             "items": [
                 {"name": "Color Print A4", "qty": 30, "rate": 1000, "total": 30000},
-                {"name": "Spiral Binding", "qty": 2, "rate": 7500, "total": 15000}
+                {"name": "Spiral Binding", "qty": 2, "rate": 7500, "total": 15000},
             ],
-            "subtotal": 45000,
-            "disc": 0,
-            "extra": 0,
-            "total": 45000,
-            "pay": "Cash",
-            "cat": "Combo Services",
-            "desc": "Color Print A4 & Spiral Binding combo"
+            "subtotal": 45000, "disc": 0, "extra": 0, "total": 45000,
+            "pay": "Cash", "cat": "Combo Services", "desc": "Color Print A4 & Spiral Binding combo",
         },
-        {
-            "num": "BL-2024-1080",
-            "date": f"{today_str} 09:12",
-            "cust_name": "Vikram Patel",
-            "cust_phone": "+91 97234 56789",
-            "items": [
-                {"name": "Executive Project File Folder", "qty": 7, "rate": 5000, "total": 35000}
-            ],
-            "subtotal": 35000,
-            "disc": 0,
-            "extra": 0,
-            "total": 35000,
-            "pay": "UPI",
-            "cat": "Product Sales",
-            "desc": "Executive Project File Folders"
-        },
-        {
-            "num": "BL-2024-1079",
-            "date": f"{today_str} 08:50",
-            "cust_name": "Ananya Sen",
-            "cust_phone": "+91 98450 11223",
-            "items": [
-                {"name": "Legal Size Xerox", "qty": 90, "rate": 200, "total": 18000}
-            ],
-            "subtotal": 18000,
-            "disc": 0,
-            "extra": 0,
-            "total": 18000,
-            "pay": "Cash",
-            "cat": "Xerox Services",
-            "desc": "Legal Size Xerox Documentation"
-        },
-        {
-            "num": "BL-2024-1078",
-            "date": (now - datetime.timedelta(days=1)).strftime('%Y-%m-%d 19:40'),
-            "cust_name": "Tech Corp Solutions",
-            "cust_phone": "+91 99000 88877",
-            "items": [
-                {"name": "Manual Binding & Printing", "qty": 14, "rate": 8000, "total": 112000}
-            ],
-            "subtotal": 112000,
-            "disc": 0,
-            "extra": 0,
-            "total": 112000,
-            "pay": "Card",
-            "cat": "Xerox Services",
-            "desc": "Company Training Manuals"
-        }
     ]
 
     cursor = conn.cursor()
     tx_idx = 1042
     for b in seed_bills:
-        # Insert customer if not present
         cursor.execute("SELECT id FROM customers WHERE name = ? AND phone = ?;", (b["cust_name"], b["cust_phone"]))
         cust_row = cursor.fetchone()
         if cust_row:
-            cust_id = cust_row[0]
+            cust_id = cust_row['id']
         else:
             cursor.execute("INSERT INTO customers (name, phone) VALUES (?, ?);", (b["cust_name"], b["cust_phone"]))
             cust_id = cursor.lastrowid
 
-        # Insert bill
-        cursor.execute("""
-            INSERT INTO bills (bill_number, customer_id, customer_name, customer_phone, created_at, subtotal_paise, discount_paise, extra_charges_paise, total_paise, payment_method, payment_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID');
-        """, (b["num"], cust_id, b["cust_name"], b["cust_phone"], b["date"], b["subtotal"], b["disc"], b["extra"], b["total"], b["pay"]))
+        cursor.execute(
+            """
+            INSERT INTO bill (
+                bill_number, customer_id, customer_name, customer_phone, created_at,
+                subtotal_paise, discount_paise, extra_charges_paise, total_paise,
+                payment_method, payment_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID');
+            """,
+            (b["num"], cust_id, b["cust_name"], b["cust_phone"], b["date"], b["subtotal"], b["disc"], b["extra"], b["total"], b["pay"]),
+        )
         bill_id = cursor.lastrowid
 
-        # Insert bill items
         for it in b["items"]:
-            cursor.execute("""
+            cursor.execute(
+                """
                 INSERT INTO bill_items (bill_id, item_name, quantity, rate_paise, line_total_paise)
                 VALUES (?, ?, ?, ?, ?);
-            """, (bill_id, it["name"], it["qty"], it["rate"], it["total"]))
+                """,
+                (bill_id, it["name"], it["qty"], it["rate"], it["total"]),
+            )
 
-        # Insert income transaction linked to bill
-        tx_code = f"TX-{tx_idx}"
-        cursor.execute("""
-            INSERT INTO income_transactions (tx_number, created_at, customer_id, customer_name, customer_phone, category, description, quantity, unit_rate_paise, discount_paise, amount_paise, payment_method, bill_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-        """, (tx_code, b["date"], cust_id, b["cust_name"], b["cust_phone"], b["cat"], b["desc"], 1, b["total"], 0, b["total"], b["pay"], bill_id))
+        type_id = _get_or_create_type_id(cursor, 'income_types', b["cat"], '#4338CA')
+        cursor.execute(
+            """
+            INSERT INTO income (
+                tx_number, created_at, customer_id, income_type_id, income_type_name,
+                description, discount_paise, amount_paise, payment_method, payment_status, bill_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Paid', ?);
+            """,
+            (f"TX-{tx_idx}", b["date"], cust_id, type_id, b["cat"], b["desc"], 0, b["total"], b["pay"], bill_id),
+        )
         tx_idx -= 1
 
-    # Add historical income transactions across recent days for realistic analytics
-    historical_entries = [
-        # (days_ago, hour, cust, cat, desc, amount_paise, pay)
-        (2, "11:20", "Suresh Kumar", "Xerox Services", "A4 Duplex Copy (120)", 18000, "Cash"),
-        (2, "14:15", "Kavita Reddy", "Product Sales", "Lamination Pouches & Pen Set", 25000, "UPI"),
-        (3, "10:30", "Apex Academy", "Combo Services", "Student Exam Question Papers", 65000, "UPI"),
-        (3, "16:45", "Naveen Raj", "Xerox Services", "Color Print Certificate", 15000, "Cash"),
-        (4, "09:50", "Deepa Verma", "Product Sales", "Document Organizer Files", 22000, "UPI"),
-        (5, "12:10", "Srikanth G", "Xerox Services", "Project Report Spiral Binding", 38000, "Card"),
-        (6, "15:30", "Manoj Tiwari", "Combo Services", "Architectural Blueprints & Copier", 72000, "UPI"),
-        (7, "11:00", "Pooja Hegde", "Xerox Services", "Bulk Question Bank Copies", 48000, "Cash"),
-        (10, "10:20", "City College Dept", "Xerox Services", "Syllabus Copy Packets", 95000, "Card"),
-        (14, "16:00", "Alok Gupta", "Combo Services", "ID Card Printing & Lamination", 32000, "UPI"),
-        (18, "13:40", "Divya M", "Product Sales", "Spiral Wire Reams & Covers", 41000, "Cash"),
-        (22, "11:15", "Global Enterprises", "Combo Services", "Conference Brochures & Badges", 125000, "UPI"),
-        (25, "14:50", "Mahesh Iyer", "Xerox Services", "Thesis Duplex Printing (3 copies)", 84000, "UPI"),
-        (28, "17:30", "Harish K", "Product Sales", "Stationery & File Folders", 19000, "Cash"),
-    ]
-    for days_ago, h_m, cust, cat, desc, amt, pay in historical_entries:
-        date_str = (now - datetime.timedelta(days=days_ago)).strftime('%Y-%m-%d') + f" {h_m}"
-        tx_code = f"TX-{tx_idx}"
-        cursor.execute("""
-            INSERT INTO income_transactions (tx_number, created_at, customer_name, category, description, quantity, unit_rate_paise, discount_paise, amount_paise, payment_method)
-            VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?, ?);
-        """, (tx_code, date_str, cust, cat, desc, amt, amt, pay))
-        tx_idx -= 1
-
-    # Seed Expenses matching shop verticals
     seed_expenses = [
         {"exp": "EXP-088", "days_ago": 3, "time": "16:30", "cat": "Paper", "desc": "JK Copier A4 Paper (5 boxes)", "amt": 420000, "pay": "UPI", "payee": "Sri Balaji Paper Mart"},
         {"exp": "EXP-087", "days_ago": 7, "time": "14:15", "cat": "Toner / Ink", "desc": "Xerox High Yield Black Toner 006R01731", "amt": 380000, "pay": "Bank IMPS", "payee": "PrintTech Solutions"},
-        {"exp": "EXP-086", "days_ago": 11, "time": "11:00", "cat": "EB Bill", "desc": "Shop Electricity Bill - Commercial Power", "amt": 215000, "pay": "NetBanking", "payee": "State Electricity Board"},
-        {"exp": "EXP-085", "days_ago": 15, "time": "17:20", "cat": "Spirals", "desc": "Spiral Binding Coils & Covers", "amt": 85000, "pay": "Cash", "payee": "Metro Stationery Wholesale"},
-        {"exp": "EXP-084", "days_ago": 20, "time": "13:10", "cat": "Service Charges", "desc": "Drum Unit Periodic Servicing & Roller Cleaning", "amt": 150000, "pay": "UPI", "payee": "Xerox Certified Technician"},
-        {"exp": "EXP-083", "days_ago": 24, "time": "11:30", "cat": "Shop Rent", "desc": "Shop Monthly Rent", "amt": 1200000, "pay": "Bank IMPS", "payee": "Shop Owner"},
-        {"exp": "EXP-082", "days_ago": 26, "time": "15:45", "cat": "Photo Sheets", "desc": "Glossy 4x6 & A4 Photo Paper Packs", "amt": 125000, "pay": "UPI", "payee": "Kodak Paper Mart"},
-        {"exp": "EXP-081", "days_ago": 28, "time": "10:15", "cat": "Stationery Items", "desc": "Stapler Pins, Scissors, Tapes & Cutters", "amt": 65000, "pay": "Cash", "payee": "City Stationery"}
     ]
     for e in seed_expenses:
         exp_date = (now - datetime.timedelta(days=e["days_ago"])).strftime('%Y-%m-%d') + f" {e['time']}"
-        cursor.execute("""
-            INSERT INTO expenses (exp_number, expense_date, category, description, amount_paise, payment_method, payee)
-            VALUES (?, ?, ?, ?, ?, ?, ?);
-        """, (e["exp"], exp_date, e["cat"], e["desc"], e["amt"], e["pay"], e["payee"]))
+        type_id = _get_or_create_type_id(cursor, 'expense_types', e["cat"], '#D97706')
+        cursor.execute(
+            """
+            INSERT INTO expense (
+                exp_number, expense_date, expense_type_id, category,
+                description, amount_paise, payment_method, payee
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (e["exp"], exp_date, type_id, e["cat"], e["desc"], e["amt"], e["pay"], e["payee"]),
+        )
+
 
 if __name__ == '__main__':
     print("Initializing Sri Sakthi Xerox SQLite database...")
     init_db()
     print(f"Database ready at: {DB_PATH}")
-    with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
-        tables = [r['name'] for r in cursor.fetchall()]
-        print("Database Tables & Row Counts:")
-        for t in tables:
-            cursor.execute(f"SELECT COUNT(*) as cnt FROM {t};")
-            count = cursor.fetchone()['cnt']
-            print(f"  - {t:<20}: {count} records")
-

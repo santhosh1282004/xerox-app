@@ -175,15 +175,8 @@
                 </button>
                 <div id="popover-spend-cat" class="hidden absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
                   <span class="text-[11px] font-headline font-bold text-slate-800 block">Spending Verticals</span>
-                  <div class="space-y-1.5 text-[12px]">
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Stationery Items" class="rounded text-indigo-600"> Stationery Items</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Paper" class="rounded text-indigo-600"> Paper</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Photo Sheets" class="rounded text-indigo-600"> Photo Sheets</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Spirals" class="rounded text-indigo-600"> Spirals</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Service Charges" class="rounded text-indigo-600"> Service Charges</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Toner / Ink" class="rounded text-indigo-600"> Toner / Ink</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="EB Bill" class="rounded text-indigo-600"> EB Bill</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked value="Shop Rent" class="rounded text-indigo-600"> Shop Rent</label>
+                  <div id="spending-cat-filter-list" class="space-y-1.5 text-[12px] max-h-60 overflow-y-auto">
+                    <!-- Populated dynamically from expense_types master table -->
                   </div>
                   <div class="flex justify-end pt-2.5 border-t border-slate-100">
                     <button type="button" onclick="toggleDropdown('popover-spend-cat')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>

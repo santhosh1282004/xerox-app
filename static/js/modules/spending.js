@@ -68,17 +68,7 @@ async function loadSpendingRecords() {
     }
 
     tbody.innerHTML = data.items.map(item => {
-      let badgeColor = 'bg-slate-100 text-slate-700 border border-slate-200/60';
-      switch (item.category) {
-        case 'Stationery Items': badgeColor = 'bg-indigo-50 text-indigo-700 border border-indigo-200/60'; break;
-        case 'Paper': badgeColor = 'bg-amber-50 text-amber-800 border border-amber-200/60'; break;
-        case 'Photo Sheets': badgeColor = 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'; break;
-        case 'Spirals': badgeColor = 'bg-sky-50 text-sky-700 border border-sky-200/60'; break;
-        case 'Service Charges': badgeColor = 'bg-blue-50 text-blue-700 border border-blue-200/60'; break;
-        case 'Toner / Ink': badgeColor = 'bg-rose-50 text-rose-700 border border-rose-200/60'; break;
-        case 'EB Bill': badgeColor = 'bg-purple-50 text-purple-700 border border-purple-200/60'; break;
-        case 'Shop Rent': badgeColor = 'bg-slate-100 text-slate-800 border border-slate-300/60'; break;
-      }
+      const catBadge = buildTypeBadgeHtml('expense', item.category, item.expense_type_color);
 
       return `
         <tr class="hover:bg-slate-50/60 transition-colors">
@@ -86,8 +76,8 @@ async function loadSpendingRecords() {
           <td class="py-3.5 px-4 text-slate-900">${formatDateTime(item.expense_date)}</td>
           <td class="py-3.5 px-4 text-right font-headline font-bold text-rose-600">₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
           <td class="py-3.5 px-4">
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeColor}">${item.category}</span>
-            <div class="text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5" title="${item.description || item.payee || ''}">${item.description ? item.description : (item.payee ? '<span class="text-slate-400">Payee:</span> ' + item.payee : '-')}</div>
+            ${catBadge}
+            <div class="text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5" title="${escapeHtml(item.description || item.payee || '')}">${item.description ? escapeHtml(item.description) : (item.payee ? '<span class="text-slate-400">Payee:</span> ' + escapeHtml(item.payee) : '-')}</div>
           </td>
           <td class="py-3.5 px-4">
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700">${item.payment_method}</span>
@@ -320,13 +310,10 @@ function applySpendingFilters() {
   });
   state.spending.paymentMethods = payModes.length > 0 ? payModes : ['Cash', 'UPI', 'Card'];
 
-  // 5. Categories
-  const checkboxes = document.querySelectorAll('#popover-spend-cat input[type="checkbox"]');
-  const selected = [];
-  checkboxes.forEach(cb => {
-    if (cb.checked) selected.push(cb.value);
-  });
-  state.spending.categories = selected.length > 0 ? selected : ['Stationery Items', 'Paper', 'Photo Sheets', 'Spirals', 'Service Charges', 'Toner / Ink', 'EB Bill', 'Shop Rent'];
+  // 5. Categories (dynamic from expense_types master table)
+  const checkboxes = Array.from(document.querySelectorAll('#spending-cat-filter-list input[type="checkbox"]'));
+  const selected = checkboxes.filter(cb => cb.checked).map(cb => cb.value);
+  state.spending.categories = (selected.length === checkboxes.length) ? [] : selected;
 
   // Close open popovers
   ['popover-spend-time', 'popover-spend-amt', 'popover-spend-pay', 'popover-spend-cat'].forEach(id => {
@@ -397,7 +384,7 @@ function resetSpendingFilters() {
     page: 1,
     perPage: 10,
     search: '',
-    categories: ['Stationery Items', 'Paper', 'Photo Sheets', 'Spirals', 'Service Charges', 'Toner / Ink', 'EB Bill', 'Shop Rent'],
+    categories: [],
     minAmt: '',
     maxAmt: '',
     startDate: '',

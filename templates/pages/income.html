@@ -228,21 +228,10 @@
                   <span id="income-cat-btn-label">Categories</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
-                <div id="popover-income-type" class="absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
+                <div id="popover-income-type" class="absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
                   <span class="text-[11px] font-headline font-bold text-slate-800 block">Income Classification</span>
-                  <div class="space-y-1.5 text-[12px]">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" id="filter-inc-cat-xerox" checked value="Xerox Services" class="rounded text-indigo-600 focus:ring-0">
-                      <span>Xerox Services</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" id="filter-inc-cat-prod" checked value="Product Sales" class="rounded text-emerald-600 focus:ring-0">
-                      <span>Product Sales</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" id="filter-inc-cat-combo" checked value="Combo Services" class="rounded text-amber-600 focus:ring-0">
-                      <span>Combo Services</span>
-                    </label>
+                  <div id="income-cat-filter-list" class="space-y-1.5 text-[12px] max-h-56 overflow-y-auto">
+                    <!-- Populated dynamically from income_types master table -->
                   </div>
                   <div class="flex justify-end pt-2.5 border-t border-slate-100">
                     <button type="button" onclick="toggleDropdown('popover-income-type')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>

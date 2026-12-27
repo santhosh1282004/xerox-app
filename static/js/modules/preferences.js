@@ -20,6 +20,68 @@ function _applyThemeClass(mode) {
   }
 }
 
+function _persistUiSettings(patch) {
+  try {
+    fetch('/api/settings/ui', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+async function loadUiSettingsFromServer() {
+  try {
+    const res = await fetch('/api/settings/ui');
+    if (!res.ok) return;
+    const s = await res.json();
+    if (s.ui_mode) {
+      localStorage.setItem('theme', s.ui_mode);
+      _applyThemeClass(s.ui_mode);
+    }
+    if (s.font_family) {
+      ['default', 'lato', 'roboto'].forEach(k => document.documentElement.classList.remove(`font-family-${k}`));
+      document.documentElement.classList.add(`font-family-${s.font_family}`);
+      localStorage.setItem('font_family', s.font_family);
+    }
+    if (s.text_size) {
+      const factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
+      const key = factorMap[s.text_size] ? s.text_size : 'md';
+      const legacyScale = (key === 'xs' || key === 'sm') ? 'small' : ((key === 'lg' || key === 'xl') ? 'large' : 'medium');
+      ['font-scale-xs', 'font-scale-sm', 'font-scale-md', 'font-scale-lg', 'font-scale-xl', 'font-scale-small', 'font-scale-medium', 'font-scale-large'].forEach(c => {
+        document.documentElement.classList.remove(c);
+        if (document.body) document.body.classList.remove(c);
+      });
+      document.documentElement.classList.add(`font-scale-${key}`, `font-scale-${legacyScale}`);
+      if (document.body) document.body.classList.add(`font-scale-${key}`, `font-scale-${legacyScale}`);
+      document.documentElement.style.setProperty('--app-font-scale', factorMap[key]);
+      document.documentElement.style.setProperty('--font-scale', factorMap[key]);
+      localStorage.setItem('text_size', key);
+      localStorage.setItem('font_scale', legacyScale);
+    }
+    if (s.text_spacing) {
+      for (let i = 1; i <= 7; i++) document.documentElement.classList.remove(`text-spacing-${i}`);
+      document.documentElement.classList.add(`text-spacing-${s.text_spacing}`);
+      localStorage.setItem('text_spacing', String(s.text_spacing));
+    }
+    if (s.accent_color) {
+      document.documentElement.setAttribute('data-accent', s.accent_color);
+      localStorage.setItem('accent_color', s.accent_color);
+    }
+    if (typeof s.high_contrast === 'boolean') {
+      document.documentElement.classList.toggle('high-contrast', s.high_contrast);
+      localStorage.setItem('high_contrast', s.high_contrast ? 'true' : 'false');
+    }
+    if (s.language) {
+      localStorage.setItem('app_language', s.language);
+      document.documentElement.lang = s.language;
+    }
+    syncAllAppearancePreferences();
+  } catch (err) {
+    console.error("Failed to sync UI settings from DB:", err);
+  }
+}
+
 function setTheme(theme) {
   const mode = ['light', 'dark', 'auto'].includes(theme) ? theme : 'light';
   localStorage.setItem('theme', mode);
@@ -28,6 +90,7 @@ function setTheme(theme) {
   updateFontFamilyUI();
   updateFontScaleUI();
   updateTextSpacingUI();
+  _persistUiSettings({ ui_mode: mode });
 
   // Re-render SVG charts and heatmap cells so palette switches immediately without reload
   if (typeof state !== 'undefined' && state.analysis) {
@@ -119,6 +182,7 @@ function setFontFamily(fontKey) {
   document.documentElement.classList.add(`font-family-${key}`);
   localStorage.setItem('font_family', key);
   updateFontFamilyUI();
+  _persistUiSettings({ font_family: key });
 }
 
 function updateFontFamilyUI() {
@@ -158,6 +222,7 @@ function setTextSize(sizeKey) {
   localStorage.setItem('text_size', key);
   localStorage.setItem('font_scale', legacyScale);
   updateFontScaleUI();
+  _persistUiSettings({ text_size: key });
 }
 
 function setFontScale(scale) {
@@ -175,12 +240,6 @@ function updateFontScaleUI() {
   ['xs', 'sm', 'md', 'lg', 'xl'].forEach(k => {
     _setOptionActiveState(document.getElementById(`font-scale-btn-${k}`), k === currentSize);
   });
-
-  const labelMap = { xs: '90%', sm: '95%', md: '100%', lg: '106%', xl: '112%' };
-  const scaleLabel = document.getElementById('header-font-scale-label');
-  if (scaleLabel) {
-    scaleLabel.textContent = labelMap[currentSize] || '100%';
-  }
 }
 
 function setTextSpacing(level) {
@@ -191,6 +250,7 @@ function setTextSpacing(level) {
   document.documentElement.classList.add(`text-spacing-${lvl}`);
   localStorage.setItem('text_spacing', String(lvl));
   updateTextSpacingUI();
+  _persistUiSettings({ text_spacing: lvl });
 }
 
 function updateTextSpacingUI() {
@@ -206,6 +266,7 @@ function setAccentColor(colorKey) {
   document.documentElement.setAttribute('data-accent', key);
   localStorage.setItem('accent_color', key);
   updateAccentColorUI();
+  _persistUiSettings({ accent_color: key });
 }
 
 function updateAccentColorUI() {
@@ -233,6 +294,7 @@ function setContrastLevel(enabled) {
   }
   localStorage.setItem('high_contrast', on ? 'true' : 'false');
   updateContrastLevelUI();
+  _persistUiSettings({ high_contrast: on });
 }
 
 function updateContrastLevelUI() {
@@ -248,6 +310,7 @@ const I18N_DICT = {
     nav_spending: 'Spending Details',
     nav_analysis: 'Income Analysis',
     nav_products: 'Products Catalog',
+    nav_master: 'Master Types',
     nav_settings: 'Settings',
     nav_recycle: 'Recycle Bin',
     settings_text_controls: 'Text Controls',
@@ -273,6 +336,7 @@ const I18N_DICT = {
     nav_spending: 'செலவு விவரங்கள்',
     nav_analysis: 'வருமான பகுப்பாய்வு',
     nav_products: 'பொருட்கள் பட்டியல்',
+    nav_master: 'வகைகள் மேலாண்மை',
     nav_settings: 'அமைப்புகள்',
     nav_recycle: 'மறுசுழற்சி தொட்டி',
     settings_text_controls: 'எழுத்து கட்டுப்பாடுகள்',
@@ -298,6 +362,7 @@ const I18N_DICT = {
     nav_spending: 'खर्च विवरण',
     nav_analysis: 'आय विश्लेषण',
     nav_products: 'उत्पाद सूची',
+    nav_master: 'मास्टर प्रकार',
     nav_settings: 'सेटिंग्स',
     nav_recycle: 'रीसायकल बिन',
     settings_text_controls: 'टेक्स्ट नियंत्रण',
@@ -327,6 +392,7 @@ function setLanguage(lang) {
   document.documentElement.lang = key;
   applyLanguage(key);
   updateLanguageUI();
+  _persistUiSettings({ language: key });
 }
 
 function applyLanguage(lang) {

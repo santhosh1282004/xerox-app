@@ -1,5 +1,6 @@
 import datetime
 from repositories import get_db, find_or_create_customer, next_prefixed_sequence, paginated_fetch
+from services.master_service import resolve_type_ref
 from utils.formatters import (
     paise_to_rupees,
     rupees_to_paise,
@@ -12,31 +13,36 @@ from utils.formatters import (
 def generate_tx_number(conn):
     """Generate next unique TX number (e.g. TX-1043)."""
     cursor = conn.cursor()
-    return next_prefixed_sequence(cursor, 'income_transactions', 'tx_number', 'TX-', min_seq=1000)
+    return next_prefixed_sequence(cursor, 'income', 'tx_number', 'TX-', min_seq=1000)
 
 
-def _serialize_income_row(r, include_notes=False):
+def _serialize_income_row(r):
     row_keys = r.keys()
-    item = {
+    cust_name = r['customer_name'] if 'customer_name' in row_keys else None
+    cust_phone = r['customer_phone'] if 'customer_phone' in row_keys else None
+    bill_num = r['bill_number'] if 'bill_number' in row_keys else None
+    type_color = r['income_type_color'] if 'income_type_color' in row_keys else None
+    type_name = r['income_type_name'] or 'Xerox Services'
+
+    return {
         "id": r['id'],
         "tx_number": r['tx_number'],
         "created_at": r['created_at'],
-        "customer_name": r['customer_name'] or ('' if include_notes else 'Counter Walk-in'),
-        "customer_phone": r['customer_phone'] or '',
-        "category": r['category'],
+        "customer_id": r['customer_id'],
+        "customer_name": cust_name or 'Counter Walk-in',
+        "customer_phone": cust_phone or '',
+        "income_type_id": r['income_type_id'],
+        "income_type_name": type_name,
+        "income_type_color": type_color or '#4338CA',
+        "category": type_name,
         "description": r['description'],
-        "quantity": r['quantity'],
-        "unit_rate": paise_to_rupees(r['unit_rate_paise']),
         "discount": paise_to_rupees(r['discount_paise']),
         "amount": paise_to_rupees(r['amount_paise']),
         "payment_method": r['payment_method'],
-        "payment_status": r['payment_status'] if 'payment_status' in row_keys and r['payment_status'] else 'Paid',
+        "payment_status": r['payment_status'] or 'Paid',
         "bill_id": r['bill_id'],
-        "bill_number": r['bill_number'] or '' if 'bill_number' in row_keys else '',
+        "bill_number": bill_num or '',
     }
-    if include_notes:
-        item["notes"] = r['notes'] or ''
-    return item
 
 
 def list_income(
@@ -53,23 +59,23 @@ def list_income(
     sort_by='time',
     sort_order='desc',
 ):
-    """Paginated list of income transactions with SQL filtering and sorting."""
+    """Paginated list of income rows joined with customers, bill, and income_types."""
     with get_db() as conn:
         cursor = conn.cursor()
         conditions = []
         params = []
 
         if search:
-            search_pattern = f"%{search.strip()}%"
+            pat = f"%{search.strip()}%"
             conditions.append("""(
                 i.tx_number LIKE ? OR
-                i.customer_name LIKE ? OR
-                i.customer_phone LIKE ? OR
+                c.name LIKE ? OR
+                c.phone LIKE ? OR
                 i.description LIKE ? OR
-                i.category LIKE ? OR
-                i.bill_id IN (SELECT id FROM bills WHERE bill_number LIKE ?)
+                i.income_type_name LIKE ? OR
+                b.bill_number LIKE ?
             )""")
-            params.extend([search_pattern] * 6)
+            params.extend([pat] * 6)
 
         if start_date:
             conditions.append("i.created_at >= ?")
@@ -89,7 +95,7 @@ def list_income(
 
         if categories:
             placeholders = ",".join(["?"] * len(categories))
-            conditions.append(f"i.category IN ({placeholders})")
+            conditions.append(f"i.income_type_name IN ({placeholders})")
             params.extend(categories)
 
         if payment_methods:
@@ -105,17 +111,26 @@ def list_income(
                 conditions.append("i.payment_status IN ('Paid', 'paid', 'PAID')")
 
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
-
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
         if sort_by == 'amount':
             order_clause = f"ORDER BY i.amount_paise {direction}, i.id {direction}"
         else:
             order_clause = f"ORDER BY i.created_at {direction}, i.id {direction}"
 
+        join_sql = """
+            FROM income i
+            LEFT JOIN customers c ON i.customer_id = c.id
+            LEFT JOIN bill b ON i.bill_id = b.id
+            LEFT JOIN income_types it ON i.income_type_id = it.id
+        """
         rows, total_records, safe_page, _, total_pages = paginated_fetch(
             cursor=cursor,
-            count_sql="SELECT COUNT(*) as total FROM income_transactions i",
-            select_sql="SELECT i.*, b.bill_number FROM income_transactions i LEFT JOIN bills b ON i.bill_id = b.id",
+            count_sql=f"SELECT COUNT(*) as total {join_sql}",
+            select_sql=f"""
+                SELECT i.*, c.name AS customer_name, c.phone AS customer_phone,
+                       b.bill_number, it.color_hex AS income_type_color
+                {join_sql}
+            """,
             where_clause=where_clause,
             params=params,
             order_clause=order_clause,
@@ -127,7 +142,7 @@ def list_income(
 
         cursor.execute("""
             SELECT COALESCE(SUM(amount_paise), 0) as total, COUNT(*) as count
-            FROM income_transactions
+            FROM income
             WHERE payment_status IN ('Not Paid', 'Unpaid', 'not paid', 'unpaid');
         """)
         unpaid_row = cursor.fetchone()
@@ -144,31 +159,35 @@ def list_income(
 
 
 def create_income(data):
-    """Create a new income transaction and optional customer record."""
+    """Create a new income row referencing customers(id) and income_types(id) + snapshot name."""
     with get_db() as conn:
         cursor = conn.cursor()
         tx_number = generate_tx_number(conn)
         created_at = normalize_datetime_str(data.get('created_at')) or datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 
-        cust_name = (data.get('customer_name') or '').strip()
-        cust_phone = (data.get('customer_phone') or '').strip()
-        cust_id = find_or_create_customer(cursor, cust_name, cust_phone)
+        cust_id = data.get('customer_id')
+        if cust_id is None:
+            cust_name = (data.get('customer_name') or '').strip()
+            cust_phone = (data.get('customer_phone') or '').strip()
+            cust_id = find_or_create_customer(cursor, cust_name, cust_phone)
 
-        category = data.get('category') or 'Xerox Services'
-        description = (data.get('description') or category or 'Counter Xerox Print Service').strip()
-        quantity = int(data.get('quantity') or 1)
+        raw_type_id = data.get('income_type_id')
+        raw_type_name = data.get('income_type_name') or data.get('category') or 'Xerox Services'
+        type_id, type_name = resolve_type_ref(
+            cursor, 'income', type_id=raw_type_id, type_name=raw_type_name, default_name='Xerox Services'
+        )
+
+        description = (data.get('description') or type_name or 'Counter Service').strip()
+        extra_notes = (data.get('notes') or '').strip()
+        if extra_notes and extra_notes not in description:
+            description = f"{description} | {extra_notes}" if description else extra_notes
+
         discount_paise = rupees_to_paise(data.get('discount', 0))
-
         if 'amount' in data and data.get('amount') is not None:
-            amount_paise = rupees_to_paise(data.get('amount'))
-            unit_rate_paise = (
-                rupees_to_paise(data.get('unit_rate'))
-                if data.get('unit_rate')
-                else (amount_paise + discount_paise) // max(1, quantity)
-            )
+            amount_paise = max(0, rupees_to_paise(data.get('amount')))
         else:
-            unit_rate_paise = rupees_to_paise(data.get('unit_rate', 10))
-            amount_paise = max(0, (quantity * unit_rate_paise) - discount_paise)
+            gross_paise = rupees_to_paise(data.get('unit_rate', 10))
+            amount_paise = max(0, gross_paise - discount_paise)
 
         payment_method = data.get('payment_method') or 'Cash'
         payment_status = normalize_income_payment_status(data.get('payment_status'))
@@ -176,29 +195,29 @@ def create_income(data):
 
         cursor.execute(
             """
-            INSERT INTO income_transactions (
-                tx_number, created_at, customer_id, customer_name, customer_phone,
-                category, description, quantity, unit_rate_paise, discount_paise,
-                amount_paise, payment_method, payment_status, bill_id, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            INSERT INTO income (
+                tx_number, created_at, customer_id, income_type_id, income_type_name,
+                description, discount_paise, amount_paise, payment_method, payment_status, bill_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
             (
-                tx_number, created_at, cust_id, cust_name or None, cust_phone or None,
-                category, description, quantity, unit_rate_paise, discount_paise,
-                amount_paise, payment_method, payment_status, bill_id, data.get('notes'),
+                tx_number, created_at, cust_id, type_id, type_name,
+                description, discount_paise, amount_paise, payment_method, payment_status, bill_id,
             ),
         )
 
         return {
             "id": cursor.lastrowid,
             "tx_number": tx_number,
+            "income_type_id": type_id,
+            "income_type_name": type_name,
             "amount": paise_to_rupees(amount_paise),
             "payment_status": payment_status,
         }
 
 
 def delete_income(income_id):
-    """Move an income transaction to the Recycle Bin preserving complete original data."""
+    """Move an income row to income_recycle_bin."""
     from services.recycle_bin_service import move_income_to_recycle_bin
     success, res = move_income_to_recycle_bin(income_id)
     if success:
@@ -207,67 +226,82 @@ def delete_income(income_id):
 
 
 def get_income(income_id):
-    """Retrieve a single income transaction by ID."""
+    """Retrieve a single income row by ID."""
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT i.*, b.bill_number
-            FROM income_transactions i
-            LEFT JOIN bills b ON i.bill_id = b.id
+            SELECT i.*, c.name AS customer_name, c.phone AS customer_phone,
+                   b.bill_number, it.color_hex AS income_type_color
+            FROM income i
+            LEFT JOIN customers c ON i.customer_id = c.id
+            LEFT JOIN bill b ON i.bill_id = b.id
+            LEFT JOIN income_types it ON i.income_type_id = it.id
             WHERE i.id = ?;
             """,
             (income_id,),
         )
         r = cursor.fetchone()
-        return _serialize_income_row(r, include_notes=True) if r else None
+        return _serialize_income_row(r) if r else None
 
 
 def update_income(income_id, data):
-    """Update an existing income transaction and sync linked bill totals/status."""
+    """Update an existing income row and sync linked bill totals/status."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM income_transactions WHERE id = ?;", (income_id,))
+        cursor.execute("SELECT * FROM income WHERE id = ?;", (income_id,))
         existing = cursor.fetchone()
         if not existing:
             return False, "Transaction not found."
 
         created_at = normalize_datetime_str(data.get('created_at')) or existing['created_at']
-        category = data.get('category') or existing['category']
-        description = (data.get('description') if data.get('description') is not None else existing['description']).strip()
-        payment_method = data.get('payment_method') or existing['payment_method']
 
+        if 'income_type_id' in data or 'income_type_name' in data or 'category' in data:
+            raw_tid = data.get('income_type_id')
+            raw_tname = data.get('income_type_name') or data.get('category') or existing['income_type_name']
+            type_id, type_name = resolve_type_ref(
+                cursor, 'income', type_id=raw_tid, type_name=raw_tname, default_name=existing['income_type_name']
+            )
+        else:
+            type_id = existing['income_type_id']
+            type_name = existing['income_type_name']
+
+        description = (data.get('description') if data.get('description') is not None else existing['description']).strip()
+        extra_notes = (data.get('notes') or '').strip()
+        if extra_notes and extra_notes not in description:
+            description = f"{description} | {extra_notes}" if description else extra_notes
+
+        payment_method = data.get('payment_method') or existing['payment_method']
         if 'payment_status' in data and data.get('payment_status') is not None:
             payment_status = normalize_income_payment_status(data.get('payment_status'))
         else:
-            payment_status = existing['payment_status'] if 'payment_status' in existing.keys() and existing['payment_status'] else 'Paid'
+            payment_status = existing['payment_status'] or 'Paid'
 
-        notes = data.get('notes') if data.get('notes') is not None else existing['notes']
         discount_paise = (
             rupees_to_paise(data.get('discount', 0))
             if ('discount' in data and data.get('discount') is not None)
             else existing['discount_paise']
         )
         amount_paise = (
-            rupees_to_paise(data.get('amount'))
+            max(0, rupees_to_paise(data.get('amount')))
             if ('amount' in data and data.get('amount') is not None)
             else existing['amount_paise']
         )
 
         cursor.execute(
             """
-            UPDATE income_transactions
-            SET created_at = ?, category = ?, description = ?, discount_paise = ?,
-                amount_paise = ?, payment_method = ?, payment_status = ?, notes = ?
+            UPDATE income
+            SET created_at = ?, income_type_id = ?, income_type_name = ?, description = ?,
+                discount_paise = ?, amount_paise = ?, payment_method = ?, payment_status = ?
             WHERE id = ?;
             """,
-            (created_at, category, description, discount_paise, amount_paise, payment_method, payment_status, notes, income_id),
+            (created_at, type_id, type_name, description, discount_paise, amount_paise, payment_method, payment_status, income_id),
         )
 
         if existing['bill_id']:
             cursor.execute(
                 """
-                UPDATE bills
+                UPDATE bill
                 SET total_paise = ?, payment_method = ?, payment_status = ?
                 WHERE id = ?;
                 """,
@@ -277,6 +311,8 @@ def update_income(income_id, data):
         return True, {
             "id": income_id,
             "tx_number": existing['tx_number'],
+            "income_type_id": type_id,
+            "income_type_name": type_name,
             "amount": paise_to_rupees(amount_paise),
             "payment_status": payment_status,
         }
@@ -290,15 +326,13 @@ def get_today_summary():
 
     with get_db() as conn:
         cursor = conn.cursor()
-
-        # Single indexed range scan covering yesterday..today for both totals and today's payment breakdown
         cursor.execute(
             """
             SELECT
                 COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN amount_paise ELSE 0 END), 0) as today_total,
                 SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as today_count,
                 COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN amount_paise ELSE 0 END), 0) as yesterday_total
-            FROM income_transactions
+            FROM income
             WHERE created_at >= ? AND created_at <= ?;
             """,
             (
@@ -323,7 +357,7 @@ def get_today_summary():
         cursor.execute(
             """
             SELECT payment_method, COUNT(*) as count
-            FROM income_transactions
+            FROM income
             WHERE created_at >= ? AND created_at <= ?
             GROUP BY payment_method
             ORDER BY count DESC;
@@ -334,14 +368,14 @@ def get_today_summary():
         pm_summary = " • ".join(f"{r['count']} {r['payment_method']}" for r in pm_rows) if pm_rows else "0 Cash"
 
         cursor.execute(
-            "SELECT COUNT(*) as count FROM bills WHERE created_at >= ? AND created_at <= ?;",
+            "SELECT COUNT(*) as count FROM bill WHERE created_at >= ? AND created_at <= ?;",
             (today, f"{today} 23:59:59"),
         )
         today_bills_count = cursor.fetchone()['count']
 
         cursor.execute("""
             SELECT COALESCE(SUM(amount_paise), 0) as total, COUNT(*) as count
-            FROM income_transactions
+            FROM income
             WHERE payment_status IN ('Not Paid', 'Unpaid', 'not paid', 'unpaid');
         """)
         unpaid_row = cursor.fetchone()

@@ -33,29 +33,31 @@ xerox-app/
 ├── repositories/
 │   ├── __init__.py
 │   ├── common.py               # Shared customer upsert, sequence generator & pagination SQL
-│   └── database.py             # SQLite connection pool, schema, indexes & seed data
+│   └── database.py             # SQLite connection pool, 12-table schema, 24 indexes, migration & seed data
 ├── services/
 │   ├── __init__.py
 │   ├── billing_service.py      # Bill number generator, atomic invoices & line items
 │   ├── bill_export_service.py  # Bill PNG rendering, image-to-PDF conversion & SMTP mailer
 │   ├── env_service.py          # .env reader/writer for persistent SMTP credentials
+│   ├── master_service.py       # Dynamic Income Types & Expense Types CRUD & snapshot resolver
 │   ├── income_service.py       # Income entries, counter metrics & SQL search/filter
 │   ├── expense_service.py      # Shop expenses, spending summaries & categories
 │   ├── analysis_service.py     # Consolidated single-scan analytics, KPIs & CSV export
 │   ├── product_service.py      # Product catalog CRUD & manual Product ID lookup
-│   ├── recycle_bin_service.py  # Soft-delete archive, restore & permanent purge
-│   └── settings_service.py     # Shop branding & billing default persistence
+│   ├── recycle_bin_service.py  # Separate Income & Expense recycle bin archive, restore & purge
+│   └── settings_service.py     # Admin shop/terminal settings & UI appearance persistence
 ├── routes/
 │   ├── __init__.py             # Blueprint registration helper
 │   ├── common.py               # Shared ledger query-string parser
 │   ├── main_routes.py          # Root SPA route
+│   ├── master_routes.py        # Dynamic Income/Expense Master Types API endpoints
 │   ├── income_routes.py        # Income CRUD & today summary endpoints
 │   ├── billing_routes.py       # Invoice, PNG image, PDF & SMTP email endpoints
 │   ├── expense_routes.py       # Expense CRUD & spending summary endpoints
 │   ├── analysis_routes.py      # Analytics, spool heatmap & CSV export endpoints
 │   ├── product_routes.py       # Product catalog & code lookup endpoints
-│   ├── settings_routes.py      # Shop settings & .env mail credential endpoints
-│   └── recycle_bin_routes.py   # Recycle bin restore & purge endpoints
+│   ├── settings_routes.py      # Admin settings, UI preferences & .env mail credential endpoints
+│   └── recycle_bin_routes.py   # Separate income/expense recycle bin restore & purge endpoints
 ├── static/
 │   ├── css/
 │   │   ├── app.css             # Theme modes (light/neutral dark/high contrast), print CSS
@@ -69,7 +71,7 @@ xerox-app/
 ├── templates/
 │   ├── index.html              # Master page shell stitching partials, pages & modals
 │   ├── partials/               # Head, persistent sidebar & top header
-│   ├── pages/                  # Dedicated views (income, spending, analysis, products, settings, recycle)
+│   ├── pages/                  # Dedicated views (income, spending, analysis, products, master, settings, admin, recycle)
 │   └── modals/                 # Reusable modals for billing, editing, print/export & inspection
 ├── scripts/
 │   └── seed_multi_year_spool.py# Multi-year telemetry seed helper
@@ -125,8 +127,22 @@ python app.py
 - **Spool Activity & Print Ledger:** 52-week GitHub-style activity heatmap powered by actual SQLite print job telemetry.
 - **CSV Telemetry Export:** 1-click download of the complete fiscal ledger (`docuflow_fiscal_telemetry.csv`).
 
-### 4. Settings & Rates Modal
-- Configure shop name, tagline, address, phone number, GST number, bill prefix (`BL`), and default rates (e.g. A4 Xerox rate, Spiral binding rate).
+### 4. Master Types & Dynamic Categories (`Page 5`)
+- Manage **Income Types** and **Expense Types** in real SQLite tables (`income_types`, `expense_types`) with custom colors and active/inactive toggles.
+- Dropdowns, filter checkboxes, badges, and analytics donut charts update dynamically; deleting a type never breaks past rows because snapshot names are preserved.
+
+### 5. UI Settings & Admin Terminal (`Pages 6 & 7`)
+- **UI Settings (`ui_settings` table):** Font family, 5-step text size, 7-step text spacing, Light/Dark/Auto theme (neutral grey/black Dark Mode), accent color, high contrast toggle, and language selector. Synced with `localStorage` for instant zero-flash load.
+- **Admin Terminal (`admin_settings` table + `.env`):** Shop name, tagline, address, phone, bill prefix (`BL`), GST number, printer model, terminal ID, and SMTP email configuration (`MAIL_PASSWORD` stays strictly in `.env`).
+
+### 6. Separate Recycle Bins (`Page 8`)
+- Deleted income and expense records are archived with native relational columns in `income_recycle_bin` and `expense_recycle_bin` (zero JSON blobs). Linked invoices and line items remain intact and inspectable live via `bill_id`.
+
+---
+
+## 🗄️ Database Schema (12 Tables, 24 Indexes)
+
+`income_types`, `expense_types`, `customers`, `bill`, `bill_items`, `product`, `income`, `expense`, `income_recycle_bin`, `expense_recycle_bin`, `ui_settings`, `admin_settings`.
 
 ---
 

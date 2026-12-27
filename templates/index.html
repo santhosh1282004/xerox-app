@@ -20,7 +20,11 @@
 
 {% include 'pages/products.html' %}
 
+{% include 'pages/master.html' %}
+
 {% include 'pages/settings.html' %}
+
+{% include 'pages/admin.html' %}
 
 {% include 'pages/recycle_bin.html' %}
 
@@ -52,6 +56,7 @@
 
   <!-- Client Application Modules -->
   <script src="{{ url_for('static', filename='js/modules/ui.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/master.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/preferences.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/charts.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/income.js') }}"></script>

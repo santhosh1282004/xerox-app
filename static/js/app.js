@@ -17,13 +17,13 @@ const state = {
     sortOrder: 'desc',
     paymentMethods: ['Cash', 'UPI', 'Card'],
     paymentStatus: '',
-    categories: ['Xerox Services', 'Product Sales', 'Combo Services']
+    categories: []
   },
   spending: {
     page: 1,
     perPage: 10,
     search: '',
-    categories: ['Stationery Items', 'Paper', 'Photo Sheets', 'Spirals', 'Service Charges', 'Toner / Ink', 'EB Bill', 'Shop Rent'],
+    categories: [],
     minAmt: '',
     maxAmt: '',
     startDate: '',
@@ -42,7 +42,7 @@ const state = {
     spendingBarOffset: 0,
     rawTrajectory: null,
     rawSpendingBreakdown: null,
-    streams: ['Xerox Services', 'Product Sales', 'Combo Services'],
+    streams: [],
     velocityPeriod: 'daily',
     rawVelocity: null,
     spoolYear: '2026',
@@ -54,7 +54,11 @@ const state = {
   },
   catalogSort: 'default',
   catalogSearch: '',
-  catalogCategories: ['Xerox Services', 'Product Sales'],
+  catalogCategories: [],
+  master: {
+    incomeTypes: [],
+    expenseTypes: []
+  },
   settings: null,
   products: [],
   editingBillItemIndex: null,
@@ -75,20 +79,37 @@ const state = {
 // =========================================================================
 function showPage(pageId) {
   state.activePage = pageId;
-  const pages = ['income', 'spending', 'analysis', 'products', 'settings', 'recycle'];
+  const pages = ['income', 'spending', 'analysis', 'products', 'master', 'settings', 'admin', 'recycle'];
   pages.forEach(p => {
     const pageEl = document.getElementById(`page-${p}`);
+    if (pageEl) {
+      pageEl.classList.toggle('hidden', p !== pageId);
+    }
+
     const navEl = document.getElementById(`nav-${p}`);
-    if (pageEl && navEl) {
-      if (p === pageId) {
-        pageEl.classList.remove('hidden');
-        navEl.className = 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs';
-      } else {
-        pageEl.classList.add('hidden');
-        navEl.className = 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
-      }
+    if (!navEl) return;
+
+    if (p === 'admin') {
+      navEl.className = p === pageId
+        ? 'w-full p-3 bg-indigo-50 rounded-xl flex items-center gap-3 border border-indigo-200 text-left transition-all cursor-pointer group shadow-xs'
+        : 'w-full p-3 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center gap-3 border border-slate-100 hover:border-slate-300 text-left transition-all cursor-pointer group';
+    } else if (p === 'settings') {
+      navEl.className = p === pageId
+        ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs'
+        : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+    } else {
+      navEl.className = p === pageId
+        ? 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs'
+        : 'w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50';
     }
   });
+
+  const headerSettingsBtn = document.getElementById('header-settings-btn');
+  if (headerSettingsBtn) {
+    headerSettingsBtn.className = pageId === 'settings'
+      ? 'w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-50 text-indigo-700 transition-all shadow-2xs'
+      : 'w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-white transition-all';
+  }
 
   const headerTitle = document.getElementById('header-title');
   const headerSubtitle = document.getElementById('header-subtitle');
@@ -134,10 +155,21 @@ function showPage(pageId) {
     headerTitle.textContent = 'Products Catalog';
     headerSubtitle.textContent = 'Manage product catalog, Product IDs, and service pricing for billing.';
     contextActions.innerHTML = '';
+    loadMasterTypes();
     loadProductsCatalog();
+  } else if (pageId === 'master') {
+    headerTitle.textContent = 'Master Types';
+    headerSubtitle.textContent = 'Manage dynamic Income Types and Expense Types across all forms, filters, and charts.';
+    contextActions.innerHTML = '';
+    loadMasterTypes();
   } else if (pageId === 'settings') {
-    headerTitle.textContent = 'Shop Settings & Preferences';
-    headerSubtitle.textContent = 'Configure interface theme, font scaling, receipt branding, and billing defaults.';
+    headerTitle.textContent = 'UI Settings & Preferences';
+    headerSubtitle.textContent = 'Configure text controls, interface theme (Light / Dark), accent color, contrast, and language.';
+    contextActions.innerHTML = '';
+    syncAllAppearancePreferences();
+  } else if (pageId === 'admin') {
+    headerTitle.textContent = (state.settings && state.settings.terminal_id) || 'Admin Terminal #04';
+    headerSubtitle.textContent = 'Configure shop details, receipt branding, terminal details, and email credentials (.env).';
     contextActions.innerHTML = '';
     loadSettingsPage();
   } else if (pageId === 'recycle') {
@@ -160,11 +192,13 @@ function showPage(pageId) {
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
   syncAllAppearancePreferences();
+  loadUiSettingsFromServer();
   setupIncomeFilters();
   setupSpendingFilters();
   syncIncomeSortUI();
   syncSpendingSortUI();
   syncCatalogSortUI();
+  loadMasterTypes();
   loadShopSettings();
   loadTodaySummary();
   loadIncomeRecords();

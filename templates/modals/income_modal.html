@@ -25,7 +25,7 @@
           </div>
           <div>
             <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Income Type</label>
-            <select id="inc-form-type" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" required>
+            <select id="inc-form-type" data-master-select="income" class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600" required>
               <option value="Xerox Services">Xerox Services</option>
               <option value="Product Sales">Product Sales</option>
               <option value="Combo Services">Combo Services</option>
@@ -71,13 +71,7 @@
           </div>
         </div>
 
-        <!-- Row 5: Notes -->
-        <div>
-          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Notes (Optional)</label>
-          <textarea id="inc-form-notes" rows="2" placeholder="Additional notes or remarks..." class="w-full p-2.5 text-[12px] border border-slate-200 rounded-xl resize-none focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"></textarea>
-        </div>
-
-        <!-- Row 6: Calculated Total Display -->
+        <!-- Row 5: Calculated Total Display -->
         <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between border border-slate-200">
           <div>
             <span class="text-[10px] font-headline uppercase text-slate-500 font-bold tracking-wider">Total Net Amount</span>
