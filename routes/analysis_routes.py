@@ -6,6 +6,7 @@ from services.analysis_service import (
     get_analysis_data,
     get_spool_activity_data,
 )
+from services.excel_export_service import build_analysis_excel
 from utils.formatters import parse_csv_list
 
 analysis_bp = Blueprint('analysis', __name__)
@@ -47,5 +48,28 @@ def api_export_csv():
         csv_content,
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment;filename=docuflow_fiscal_telemetry.csv"},
+    )
+
+
+@analysis_bp.route('/api/export/excel')
+def api_export_excel():
+    """Stream 3-sheet Excel (.xlsx) report matching the active Income Analysis filters."""
+    preset = request.args.get('preset', 'month')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    traj_mode = request.args.get('trajectory_mode', 'weekly')
+    streams = parse_csv_list(request.args.get('streams'))
+
+    xlsx_bytes, filename = build_analysis_excel(
+        start_date=start_date,
+        end_date=end_date,
+        preset=preset,
+        stream_filters=streams,
+        trajectory_mode=traj_mode,
+    )
+    return Response(
+        xlsx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

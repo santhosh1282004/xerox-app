@@ -171,7 +171,7 @@ function showPage(pageId) {
     headerTitle.textContent = 'Income Analysis';
     headerSubtitle.textContent = 'Comprehensive revenue, expense velocity, and spool telemetry.';
     contextActions.innerHTML = `
-      <button onclick="exportFiscalCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98]">
+      <button onclick="exportAnalysisExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">download</span>
         <span>Export Analytics</span>
       </button>

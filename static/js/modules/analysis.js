@@ -78,6 +78,8 @@ async function loadAnalysisData() {
     const profitEl = document.getElementById('kpi-profit');
     const profitExactEl = document.getElementById('kpi-profit-exact');
     const profitPctEl = document.getElementById('kpi-profit-pct');
+    const profitIconBox = document.getElementById('kpi-profit-icon-box');
+    const profitIcon = document.getElementById('kpi-profit-icon');
     const profitVal = Math.round(data.kpis.total_profit);
     if (profitEl) {
       setAnalysisMoneyKpi(profitEl, profitExactEl, profitVal);
@@ -88,6 +90,13 @@ async function loadAnalysisData() {
         profitEl.classList.remove('text-rose-600');
         profitEl.classList.add('text-slate-900');
       }
+    }
+    if (profitIconBox && profitIcon) {
+      const isProfitLoss = profitVal < 0;
+      profitIconBox.className = isProfitLoss
+        ? 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 group-hover:scale-105 transition-transform shrink-0'
+        : 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/60 group-hover:scale-105 transition-transform shrink-0';
+      profitIcon.textContent = isProfitLoss ? 'trending_down' : 'trending_up';
     }
     if (profitPctEl) {
       const pctVal = data.kpis.profit_pct;
@@ -227,6 +236,15 @@ function updateVelocityUI(velocityData) {
     const isNeg = avgProfitVal < 0;
     marginEl.className = `text-[10px] font-mono mt-1 flex items-center gap-0.5 ${isNeg ? 'text-rose-600' : 'text-emerald-600'}`;
     marginEl.innerHTML = `<span class="material-symbols-outlined text-[12px]">${isNeg ? 'arrow_downward' : 'arrow_upward'}</span> ${currentMetrics.profit_margin_pct}% margin`;
+  }
+  const velProfitIconBox = document.getElementById('vel-profit-icon-box');
+  const velProfitIcon = document.getElementById('vel-profit-icon');
+  if (velProfitIconBox && velProfitIcon) {
+    const isNeg = avgProfitVal < 0;
+    velProfitIconBox.className = isNeg
+      ? 'w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0'
+      : 'w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100/60 flex items-center justify-center shrink-0';
+    velProfitIcon.textContent = isNeg ? 'trending_down' : 'trending_up';
   }
 
   // 5. Avg Spend / Cust
@@ -467,3 +485,28 @@ function exportFiscalCSV() {
   window.location.href = '/api/export/csv';
   showToast("Downloading complete fiscal telemetry CSV...");
 }
+
+function exportAnalysisExcel() {
+  initAnalysisDateInputs();
+  const startEl = document.getElementById('analysis-start-date');
+  const endEl = document.getElementById('analysis-end-date');
+  const start = (startEl && startEl.value) ? startEl.value : (state.analysis.startDate || '');
+  const end = (endEl && endEl.value) ? endEl.value : (state.analysis.endDate || '');
+  const mode = state.analysis.trajectoryMode || 'weekly';
+
+  if (start && end && start > end) {
+    showToast("Starting date cannot be later than ending date", "error");
+    return;
+  }
+
+  const params = new URLSearchParams({
+    preset: (start || end) ? 'custom' : 'month',
+    start_date: start,
+    end_date: end,
+    trajectory_mode: mode,
+    streams: (state.analysis.streams || []).join(',')
+  });
+  window.location.href = `/api/export/excel?${params.toString()}`;
+  showToast("Downloading Income Analysis Excel workbook...");
+}
+window.exportAnalysisExcel = exportAnalysisExcel;

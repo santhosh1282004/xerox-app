@@ -3,6 +3,7 @@ from .income_service import list_income, create_income, update_income, get_incom
 from .billing_service import create_bill, get_bill, generate_bill_number, get_next_bill_number
 from .expense_service import list_expenses, create_expense, update_expense, get_expense, delete_expense, get_spending_summary
 from .analysis_service import get_analysis_data, get_spool_activity_data, export_fiscal_csv
+from .excel_export_service import build_analysis_excel
 from .product_service import list_products, create_product, update_product, delete_product, get_product, get_product_by_code
 from .master_service import list_master_types, create_master_type, update_master_type, delete_master_type, resolve_type_ref
 from .recycle_bin_service import (
