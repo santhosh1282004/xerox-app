@@ -186,8 +186,7 @@ html[data-accent] .hover\:to-indigo-800:hover {
   background-image: none !important;
 }
 html[data-accent] .bg-indigo-600,
-html[data-accent] .peer:checked ~ .peer-checked\:bg-indigo-700,
-html[data-accent] .bg-blue-600 {
+html[data-accent] .peer:checked ~ .peer-checked\:bg-indigo-700 {
   background-color: var(--brand-600) !important;
 }
 html[data-accent] .bg-indigo-50,
@@ -406,10 +405,9 @@ html.dark [role="button"]:not([aria-disabled="true"]) {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* 1. Primary accent buttons (+ Add Income, Apply Filter, Save, Add — calm weight, softly brighter on hover) */
+/* 1. Primary accent buttons (+ Add Income, + Add Spending, Apply Filter, Save, Add — calm weight, softly brighter on hover) */
 html.dark[data-accent] button.bg-indigo-700,
 html.dark[data-accent] button.bg-indigo-600,
-html.dark[data-accent] button.bg-blue-600,
 html.dark[data-accent] button.from-indigo-600.to-indigo-700,
 html.dark[data-accent] a.bg-indigo-700,
 html.dark[data-accent] a.bg-indigo-600 {
@@ -421,7 +419,6 @@ html.dark[data-accent] a.bg-indigo-600 {
 }
 html.dark[data-accent] button.bg-indigo-700:hover:not(:disabled),
 html.dark[data-accent] button.bg-indigo-600:hover:not(:disabled),
-html.dark[data-accent] button.bg-blue-600:hover:not(:disabled),
 html.dark[data-accent] button.from-indigo-600.to-indigo-700:hover:not(:disabled),
 html.dark[data-accent] button.hover\:bg-indigo-800:hover:not(:disabled),
 html.dark[data-accent] button.hover\:bg-indigo-700:hover:not(:disabled),
@@ -677,6 +674,15 @@ html.dark .border-emerald-200\/60,
 html.dark .border-emerald-200\/80,
 html.dark .border-emerald-300 {
   border-color: rgba(16, 185, 129, 0.30) !important;
+}
+html.dark .ring-emerald-50 {
+  --tw-ring-color: rgba(16, 185, 129, 0.22) !important;
+}
+html.dark .border-emerald-600 {
+  border-color: rgba(16, 185, 129, 0.72) !important;
+}
+html.dark .border-rose-600 {
+  border-color: rgba(239, 68, 68, 0.72) !important;
 }
 html.dark .text-emerald-600,
 html.dark .text-emerald-700,
@@ -1301,6 +1307,123 @@ html.dark .cs-opt-rate {
 }
 html.dark .cs-status-paid { color: #34d399 !important; }
 html.dark .cs-status-unpaid { color: #fbbf24 !important; }
+
+/* =========================================================================
+   DECORATED SIDEBAR BRAND FRAME (Light & Dark Mode)
+   ========================================================================= */
+.brand-logo-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 14px 12px 12px;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.brand-logo-frame::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--brand-600, #2563eb);
+  opacity: 0.9;
+}
+.brand-logo-frame::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 13px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  pointer-events: none;
+}
+.brand-monogram {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: var(--brand-700, #2563eb);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--brand-700, #2563eb) 55%, transparent);
+  flex-shrink: 0;
+}
+html.dark .brand-logo-frame {
+  border-color: #2f2f35;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 68%),
+    linear-gradient(180deg, #1b1b20 0%, #131317 100%);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .brand-logo-frame::after {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .brand-monogram {
+  background: var(--btn-bg, #2563eb);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--btn-bg, #2563eb) 50%, transparent);
+}
+
+/* Logo crop zoom slider dark track calibration */
+.logo-crop-range {
+  height: 6px;
+  border-radius: 9999px;
+}
+html.dark .logo-crop-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #2f2f35;
+}
+html.dark .logo-crop-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--btn-bg, #2563eb);
+  border: 2px solid #f5f5f5;
+  cursor: pointer;
+}
+
+/* Products & Types 2-tab pill switcher (Light & Dark Mode) */
+.pt-tab-btn.pt-tab-active {
+  background-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(148, 163, 184, 0.25);
+}
+html.dark .pt-tabs-shell,
+html.dark .pt-status-filter {
+  background-color: #111114 !important;
+  border-color: #2c2c32 !important;
+}
+html.dark .pt-tab-btn {
+  color: #a1a1aa;
+}
+html.dark .pt-tab-btn:hover {
+  color: #f4f4f5;
+}
+html.dark .pt-tab-btn.pt-tab-active {
+  background-color: #222227 !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+html.dark #new-prod-code[readonly] {
+  background-color: #1c1c21 !important;
+  border-color: #2f2f35 !important;
+  color: #e4e4e7 !important;
+}
 
 /* Dedicated Thermal & Laser Print Styles */
 @media print {

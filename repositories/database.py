@@ -129,6 +129,7 @@ def _create_v2_tables(cursor):
             price_paise INTEGER NOT NULL,
             income_type_id INTEGER REFERENCES income_types(id) ON DELETE SET NULL,
             category TEXT NOT NULL DEFAULT 'Xerox Services',
+            is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT DEFAULT (datetime('now', 'localtime'))
         );
     """)
@@ -257,6 +258,7 @@ def _create_indexes(cursor):
         "CREATE INDEX IF NOT EXISTS idx_bill_customer ON bill(customer_name);",
         "CREATE INDEX IF NOT EXISTS idx_bill_customer_id ON bill(customer_id);",
         "CREATE INDEX IF NOT EXISTS idx_bill_items_bill_id ON bill_items(bill_id);",
+        "CREATE INDEX IF NOT EXISTS idx_product_active ON product(is_active);",
         "CREATE INDEX IF NOT EXISTS idx_expense_date ON expense(expense_date);",
         "CREATE INDEX IF NOT EXISTS idx_expense_type_id ON expense(expense_type_id);",
         "CREATE INDEX IF NOT EXISTS idx_expense_category ON expense(category);",
@@ -615,6 +617,13 @@ def init_db():
 
         cursor = conn.cursor()
         _create_v2_tables(cursor)
+
+        # Safe incremental column migration: product.is_active (Active / Hidden toggle)
+        cursor.execute("PRAGMA table_info(product);")
+        prod_cols = {r[1] for r in cursor.fetchall()}
+        if 'is_active' not in prod_cols:
+            cursor.execute("ALTER TABLE product ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;")
+
         _create_indexes(cursor)
 
         seed_default_types(cursor)

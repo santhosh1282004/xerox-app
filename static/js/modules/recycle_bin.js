@@ -49,7 +49,7 @@ function switchRecycleCategory(cat) {
 
   if (cat === 'income') {
     if (incomeTab) {
-      incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-indigo-600 shadow-sm transition-all hover:shadow-md flex items-center justify-between ring-2 ring-indigo-50";
+      incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-emerald-600 shadow-sm transition-all hover:shadow-md flex items-center justify-between ring-2 ring-emerald-50";
     }
     if (spendingTab) {
       spendingTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex items-center justify-between";
@@ -58,7 +58,7 @@ function switchRecycleCategory(cat) {
     if (spendingDot) spendingDot.classList.add('hidden');
     if (catBadge) {
       catBadge.textContent = "Income Billing Trash";
-      catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-100 text-indigo-800";
+      catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800";
     }
     if (emptyLabel) emptyLabel.textContent = "Income Billing";
   } else {

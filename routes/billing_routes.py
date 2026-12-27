@@ -6,7 +6,7 @@ from services.bill_export_service import (
     render_bill_to_image_bytes,
     send_bill_pdf_email,
 )
-from services.billing_service import create_bill, get_bill, get_next_bill_number
+from services.billing_service import cancel_bill, create_bill, get_bill, get_next_bill_number
 
 billing_bp = Blueprint('billing', __name__)
 
@@ -35,6 +35,16 @@ def api_get_bill(bill_id):
     if not bill:
         return jsonify({"error": "Bill not found"}), 404
     return jsonify(bill)
+
+
+@billing_bp.route('/api/bills/<bill_id>/cancel', methods=['POST'])
+def api_cancel_bill(bill_id):
+    """Cancel a saved bill and mark its linked income entry as Cancelled."""
+    ok, msg, bill_data = cancel_bill(bill_id)
+    if not ok:
+        status = 404 if 'not found' in msg.lower() else 400
+        return jsonify({"error": msg}), status
+    return jsonify({"message": msg, "bill": bill_data})
 
 
 @billing_bp.route('/api/bills/<bill_id>/image', methods=['GET', 'POST'])

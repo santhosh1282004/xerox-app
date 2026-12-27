@@ -256,6 +256,13 @@
                 <button type="button" id="accent-swatch-orange" onclick="setAccentColor('orange')" title="Orange" style="background-color: #e65100;" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105">
                   <span class="accent-swatch-check hidden material-symbols-outlined text-[18px]">check</span>
                 </button>
+                <div class="relative flex items-center gap-2">
+                  <button type="button" id="accent-swatch-custom" onclick="openCustomAccentPicker()" title="Custom Color" class="w-8 h-8 rounded-md flex items-center justify-center text-white shadow-2xs transition-transform hover:scale-105 border border-slate-300" style="background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);">
+                    <span id="accent-custom-icon" class="material-symbols-outlined text-[17px] drop-shadow">colorize</span>
+                  </button>
+                  <input type="color" id="accent-custom-input" value="#0d9488" oninput="setCustomAccentColor(this.value, false)" onchange="setCustomAccentColor(this.value, true)" class="sr-only" aria-label="Pick custom accent color">
+                  <span id="accent-custom-hex" class="hidden text-[11px] font-mono font-semibold text-slate-500"></span>
+                </div>
               </div>
             </div>
 

@@ -32,27 +32,36 @@
           </div>
 
           <form onsubmit="handleSettingsPageSubmit(event)" class="p-6 space-y-4">
-            <!-- Official Brand Identity Card -->
-            <div class="bg-gradient-to-r from-emerald-50/70 via-slate-50 to-indigo-50/50 p-4 rounded-xl border border-emerald-100 flex flex-col md:flex-row items-center justify-between gap-4">
-              <div class="flex items-center gap-4">
-                <div class="p-2.5 bg-white rounded-xl border border-emerald-200/80 shadow-xs flex items-center justify-center">
-                  <img src="{{ url_for('static', filename='img/sri_sakthi_logo.png') }}" alt="Sri Sakthi Xerox" class="h-20 w-auto max-w-[260px] object-contain" />
+            <!-- Company Logo Upload & Brand Identity Card -->
+            <div class="bg-gradient-to-r from-emerald-50/70 via-slate-50 to-indigo-50/50 p-4 rounded-xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex items-center gap-4 min-w-0">
+                <div id="admin-logo-preview-wrap" class="w-40 min-h-[104px] p-2.5 bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center shrink-0 overflow-hidden">
+                  <span class="text-[12px] font-headline font-bold text-slate-800 text-center leading-tight px-1">Sri Sakthi Xerox</span>
                 </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[13px] font-headline font-bold text-slate-900">Official Brand Identity</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                      <span class="material-symbols-outlined text-[12px]">verified</span> Active Brand Design
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[13px] font-headline font-bold text-slate-900">Company Logo &amp; Brand Identity</span>
+                    <span id="admin-logo-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
+                      <span class="material-symbols-outlined text-[12px]">store</span> Showing Shop Name
                     </span>
                   </div>
-                  <p class="text-[11px] text-slate-600 mt-0.5">This custom name design is applied automatically across your website, receipt previews, and all printed bills.</p>
+                  <p class="text-[11px] text-slate-600 mt-1">Upload PNG, JPG, or WEBP (max 3 MB). If no logo is uploaded, your shop name shows everywhere and on printed bills.</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ url_for('static', filename='img/sri_sakthi_logo.png') }}" target="_blank" class="px-3 py-1.5 text-[11px] font-headline font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition-all flex items-center gap-1">
-                  <span class="material-symbols-outlined text-[14px]">visibility</span>
-                  <span>View Full Logo</span>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <input type="file" id="admin-logo-file-input" accept="image/png,image/jpeg,image/webp" onchange="handleLogoFileSelected(event)" class="hidden" />
+                <button type="button" onclick="triggerLogoUpload()" class="px-3.5 py-2 text-[12px] font-headline font-semibold text-white bg-indigo-700 hover:bg-indigo-800 rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[16px]">upload</span>
+                  <span id="admin-logo-upload-label">Upload Logo</span>
+                </button>
+                <a id="admin-logo-view-link" href="/api/shop-logo" target="_blank" class="hidden px-3 py-2 text-[12px] font-headline font-semibold text-slate-700 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 transition-all flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]">visibility</span>
+                  <span>View</span>
                 </a>
+                <button type="button" id="admin-logo-remove-btn" onclick="confirmRemoveShopLogo()" class="hidden px-3 py-2 text-[12px] font-headline font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl border border-rose-200 transition-all flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]">delete</span>
+                  <span>Remove</span>
+                </button>
               </div>
             </div>
 

@@ -2,6 +2,7 @@ import datetime
 from repositories import get_db, find_or_create_customer, next_prefixed_sequence
 from services.income_service import generate_tx_number
 from services.master_service import resolve_type_ref
+from services.settings_service import get_shop_logo_meta
 from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetime_str
 
 
@@ -153,6 +154,7 @@ def get_bill(bill_id):
             for it in items_rows
         ]
 
+        logo_meta = get_shop_logo_meta()
         return {
             "id": bill['id'],
             "bill_number": bill['bill_number'],
@@ -173,5 +175,54 @@ def get_bill(bill_id):
                 "address": settings['address'] if settings else 'Sri Mariamman Building, Thuraiyur Main Road, Namakkal',
                 "phone": settings['phone'] if settings else '+91 7010146966',
                 "gst_number": settings['gst_number'] if settings else '',
+                "has_logo": logo_meta["has_logo"],
+                "logo_url": logo_meta["logo_url"],
             },
+        }
+
+
+def cancel_bill(bill_id):
+    """
+    Cancel a generated bill (Option A safe audit trail).
+    Marks bill as CANCELLED and linked income row as Cancelled without deleting items,
+    returning bill payload so the UI can pre-fill a fresh replacement bill.
+    """
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM bill WHERE id = ? OR bill_number = ?;", (bill_id, bill_id))
+        bill = cursor.fetchone()
+        if not bill:
+            return False, "Bill not found", None
+
+        if str(bill['payment_status'] or '').strip().upper() == 'CANCELLED':
+            return False, f"Bill {bill['bill_number']} is already cancelled", None
+
+        cursor.execute("UPDATE bill SET payment_status = 'CANCELLED' WHERE id = ?;", (bill['id'],))
+        cursor.execute(
+            "UPDATE income SET payment_status = 'Cancelled' WHERE bill_id = ?;",
+            (bill['id'],),
+        )
+
+        cursor.execute("SELECT * FROM bill_items WHERE bill_id = ? ORDER BY id ASC;", (bill['id'],))
+        items = [
+            {
+                "product_code": it['product_code'] or '',
+                "item_name": it['item_name'],
+                "quantity": it['quantity'],
+                "rate": paise_to_rupees(it['rate_paise']),
+                "line_total": paise_to_rupees(it['line_total_paise']),
+            }
+            for it in cursor.fetchall()
+        ]
+
+        return True, f"Bill {bill['bill_number']} cancelled", {
+            "id": bill['id'],
+            "bill_number": bill['bill_number'],
+            "customer_name": bill['customer_name'],
+            "customer_phone": bill['customer_phone'] or '',
+            "customer_email": bill['customer_email'] or '',
+            "discount": paise_to_rupees(bill['discount_paise']),
+            "extra_charges": paise_to_rupees(bill['extra_charges_paise']),
+            "payment_method": bill['payment_method'],
+            "items": items,
         }

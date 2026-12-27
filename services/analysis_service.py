@@ -87,6 +87,7 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
             FROM income i
             LEFT JOIN customers c ON i.customer_id = c.id
             WHERE i.created_at >= ? AND i.created_at <= ?
+              AND UPPER(COALESCE(i.payment_status, 'PAID')) != 'CANCELLED'
             ORDER BY i.created_at ASC;
             """,
             (f"{start_date} 00:00:00", f"{end_date} 23:59:59"),
@@ -108,7 +109,8 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
             f"""
             SELECT COALESCE(SUM(amount_paise), 0) as prior_rev
             FROM income
-            WHERE created_at >= ? AND created_at <= ? {stream_condition};
+            WHERE created_at >= ? AND created_at <= ?
+              AND UPPER(COALESCE(payment_status, 'PAID')) != 'CANCELLED' {stream_condition};
             """,
             [f"{prior_start} 00:00:00", f"{prior_end} 23:59:59"] + stream_params,
         )
@@ -427,6 +429,7 @@ def get_spool_activity_data(year=None):
             FROM income i
             LEFT JOIN customers c ON i.customer_id = c.id
             WHERE i.created_at >= ? AND i.created_at <= ?
+              AND UPPER(COALESCE(i.payment_status, 'PAID')) != 'CANCELLED'
             ORDER BY i.created_at DESC;
             """,
             (year_start, year_end),

@@ -5,54 +5,54 @@
         
         <!-- Today's Income Summary Metric Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-emerald-500"></div>
-            <div>
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Today's Total Income</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-income-val">₹0.00</div>
-              <span id="today-income-pct" class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-0.5 mt-0.5">
+            <div class="min-w-0 flex-1">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Total Income</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-income-val">₹0.00</div>
+              <span id="today-income-pct" class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-0.5 mt-0.5 truncate">
                 <span class="material-symbols-outlined text-[14px]">arrow_upward</span> +0% vs yesterday
               </span>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[26px]">payments</span>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-indigo-600"></div>
-            <div>
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Transactions Today</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-tx-count">0</div>
-              <span class="text-[11px] font-mono text-slate-500 mt-0.5" id="today-pm-summary">0 Cash</span>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-purple-600"></div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Transactions Today</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-tx-count">0</div>
+              <span class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate" id="today-pm-summary">0 Cash</span>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[26px]">point_of_sale</span>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-blue-600"></div>
-            <div>
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Bills Generated Today</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="today-bills-count">0</div>
-              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5">100% Invoiced</span>
+            <div class="min-w-0 flex-1">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Bills Generated Today</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-bills-count">0</div>
+              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5 block truncate">100% Invoiced</span>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[26px]">receipt_long</span>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
-            <div>
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Total Unpaid Bills</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1" id="unpaid-bills-val">₹0.00</div>
-              <div id="unpaid-bills-count" class="text-[11px] font-headline text-slate-500 font-medium mt-0.5 flex items-center gap-1.5">
+            <div class="min-w-0 flex-1">
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Total Unpaid Bills</span>
+              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="unpaid-bills-val">₹0.00</div>
+              <div id="unpaid-bills-count" class="text-[11px] font-headline text-slate-500 font-medium mt-0.5 flex items-center gap-1.5 truncate">
                 <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>0 unpaid bills</span>
               </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[26px]">pending_actions</span>
             </div>
           </div>
@@ -213,6 +213,15 @@
                         </span>
                       </div>
                       <span class="text-[10px] text-slate-400">Unpaid records</span>
+                    </label>
+                    <label onclick="setIncomeStatusFilter('Cancelled')" class="flex items-center justify-between p-2 rounded-xl cursor-pointer hover:bg-rose-50 transition-colors">
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="filter-inc-status" value="Cancelled" class="text-rose-600 focus:ring-0">
+                        <span class="font-semibold text-rose-600 flex items-center gap-1.5">
+                          <span class="w-2 h-2 rounded-full bg-rose-500"></span> Cancelled
+                        </span>
+                      </div>
+                      <span class="text-[10px] text-slate-400">Voided bills</span>
                     </label>
                   </div>
                   <div class="flex justify-end pt-2 border-t border-slate-100">

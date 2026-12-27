@@ -1,11 +1,14 @@
 """Admin shop profile, UI preferences (ui_settings), & .env mail configuration routes."""
 
-from flask import Blueprint, jsonify, request
-from config import DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+import os
+from flask import Blueprint, jsonify, request, send_file
+from config import DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT, SHOP_LOGO_PATH
 from services.env_service import get_mail_settings, save_mail_settings
 from services.settings_service import (
     get_shop_settings,
     get_ui_settings,
+    remove_shop_logo,
+    save_shop_logo,
     sync_mail_metadata_to_admin,
     update_shop_settings,
     update_ui_settings,
@@ -26,6 +29,33 @@ def api_update_settings():
     data = request.get_json(silent=True) or {}
     updated = update_shop_settings(data)
     return jsonify({"message": "Admin settings updated successfully", "settings": updated})
+
+
+@settings_bp.route('/api/shop-logo', methods=['GET'])
+def api_get_shop_logo():
+    """Serve the uploaded company logo image if present."""
+    if not os.path.exists(SHOP_LOGO_PATH):
+        return jsonify({"error": "No company logo uploaded"}), 404
+    resp = send_file(SHOP_LOGO_PATH, mimetype='image/png')
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+@settings_bp.route('/api/settings/logo', methods=['POST'])
+def api_upload_shop_logo():
+    """Upload or replace the company logo image."""
+    file_obj = request.files.get('logo')
+    ok, res = save_shop_logo(file_obj)
+    if not ok:
+        return jsonify({"error": res}), 400
+    return jsonify({"message": "Company logo uploaded!", **res})
+
+
+@settings_bp.route('/api/settings/logo', methods=['DELETE'])
+def api_delete_shop_logo():
+    """Remove the uploaded company logo so the shop name displays instead."""
+    meta = remove_shop_logo()
+    return jsonify({"message": "Logo removed. Shop name will show everywhere.", **meta})
 
 
 @settings_bp.route('/api/settings/ui', methods=['GET'])

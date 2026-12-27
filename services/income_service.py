@@ -109,6 +109,8 @@ def list_income(
                 conditions.append("i.payment_status IN ('Not Paid', 'Unpaid', 'not paid', 'unpaid')")
             elif ps_clean == 'paid':
                 conditions.append("i.payment_status IN ('Paid', 'paid', 'PAID')")
+            elif ps_clean == 'cancelled':
+                conditions.append("UPPER(i.payment_status) = 'CANCELLED'")
 
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         direction = 'ASC' if str(sort_order).lower() == 'asc' else 'DESC'
@@ -254,6 +256,39 @@ def update_income(income_id, data):
         if not existing:
             return False, "Transaction not found."
 
+        is_billed = bool(existing['bill_id'])
+        if is_billed:
+            cursor.execute("SELECT payment_status FROM bill WHERE id = ?;", (existing['bill_id'],))
+            bill_row = cursor.fetchone()
+            bill_st = str(bill_row['payment_status'] if bill_row else existing['payment_status'] or '').strip().upper()
+            if bill_st == 'CANCELLED' or str(existing['payment_status'] or '').strip().upper() == 'CANCELLED':
+                return False, "Cancelled bills are locked and cannot be edited."
+
+            payment_method = data.get('payment_method') or existing['payment_method']
+            if 'payment_status' in data and data.get('payment_status') is not None:
+                payment_status = normalize_income_payment_status(data.get('payment_status'))
+            else:
+                payment_status = existing['payment_status'] or 'Paid'
+
+            cursor.execute(
+                "UPDATE income SET payment_method = ?, payment_status = ? WHERE id = ?;",
+                (payment_method, payment_status, income_id),
+            )
+            cursor.execute(
+                "UPDATE bill SET payment_method = ?, payment_status = ? WHERE id = ?;",
+                (payment_method, to_bill_payment_status(payment_status), existing['bill_id']),
+            )
+            return True, {
+                "id": income_id,
+                "tx_number": existing['tx_number'],
+                "income_type_id": existing['income_type_id'],
+                "income_type_name": existing['income_type_name'],
+                "amount": paise_to_rupees(existing['amount_paise']),
+                "payment_method": payment_method,
+                "payment_status": payment_status,
+                "bill_locked": True,
+            }
+
         created_at = normalize_datetime_str(data.get('created_at')) or existing['created_at']
 
         if 'income_type_id' in data or 'income_type_name' in data or 'category' in data:
@@ -298,16 +333,6 @@ def update_income(income_id, data):
             (created_at, type_id, type_name, description, discount_paise, amount_paise, payment_method, payment_status, income_id),
         )
 
-        if existing['bill_id']:
-            cursor.execute(
-                """
-                UPDATE bill
-                SET total_paise = ?, payment_method = ?, payment_status = ?
-                WHERE id = ?;
-                """,
-                (amount_paise, payment_method, to_bill_payment_status(payment_status), existing['bill_id']),
-            )
-
         return True, {
             "id": income_id,
             "tx_number": existing['tx_number'],
@@ -315,6 +340,7 @@ def update_income(income_id, data):
             "income_type_name": type_name,
             "amount": paise_to_rupees(amount_paise),
             "payment_status": payment_status,
+            "bill_locked": False,
         }
 
 
@@ -333,7 +359,8 @@ def get_today_summary():
                 SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as today_count,
                 COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN amount_paise ELSE 0 END), 0) as yesterday_total
             FROM income
-            WHERE created_at >= ? AND created_at <= ?;
+            WHERE created_at >= ? AND created_at <= ?
+              AND UPPER(COALESCE(payment_status, 'PAID')) != 'CANCELLED';
             """,
             (
                 today, f"{today} 23:59:59",
@@ -359,6 +386,7 @@ def get_today_summary():
             SELECT payment_method, COUNT(*) as count
             FROM income
             WHERE created_at >= ? AND created_at <= ?
+              AND UPPER(COALESCE(payment_status, 'PAID')) != 'CANCELLED'
             GROUP BY payment_method
             ORDER BY count DESC;
             """,
@@ -368,7 +396,7 @@ def get_today_summary():
         pm_summary = " • ".join(f"{r['count']} {r['payment_method']}" for r in pm_rows) if pm_rows else "0 Cash"
 
         cursor.execute(
-            "SELECT COUNT(*) as count FROM bill WHERE created_at >= ? AND created_at <= ?;",
+            "SELECT COUNT(*) as count FROM bill WHERE created_at >= ? AND created_at <= ? AND UPPER(COALESCE(payment_status, 'PAID')) != 'CANCELLED';",
             (today, f"{today} 23:59:59"),
         )
         today_bills_count = cursor.fetchone()['count']

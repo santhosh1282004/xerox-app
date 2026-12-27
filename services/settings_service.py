@@ -1,13 +1,68 @@
 """Admin shop settings (admin_settings table) and UI preferences (ui_settings table)."""
 
 import datetime
-from config import DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+import io
+import os
+import re
+from PIL import Image
+from config import DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT, SHOP_LOGO_PATH, UPLOAD_DIR
 from repositories import get_db
+
+_MAX_LOGO_BYTES = 3 * 1024 * 1024
+_ALLOWED_LOGO_EXTS = {'.png', '.jpg', '.jpeg', '.webp'}
+
+
+def get_shop_logo_meta():
+    """Return whether a custom shop logo exists and its cache-busted URL."""
+    if os.path.exists(SHOP_LOGO_PATH):
+        ts = int(os.path.getmtime(SHOP_LOGO_PATH))
+        return {"has_logo": True, "logo_url": f"/api/shop-logo?v={ts}"}
+    return {"has_logo": False, "logo_url": ""}
+
+
+def save_shop_logo(file_storage):
+    """Validate, sanitize, resize if huge, and store the uploaded company logo as PNG."""
+    if not file_storage or not getattr(file_storage, 'filename', ''):
+        return False, "Please choose an image file to upload."
+
+    ext = os.path.splitext(file_storage.filename)[1].lower()
+    if ext not in _ALLOWED_LOGO_EXTS:
+        return False, "Only PNG, JPG, or WEBP logo images are supported."
+
+    raw = file_storage.read(_MAX_LOGO_BYTES + 1)
+    if not raw:
+        return False, "Uploaded file is empty."
+    if len(raw) > _MAX_LOGO_BYTES:
+        return False, "Logo file must be 3 MB or smaller."
+
+    try:
+        with Image.open(io.BytesIO(raw)) as im:
+            im.load()
+            if im.mode not in ('RGBA', 'RGB'):
+                im = im.convert('RGBA')
+            # Keep crisp quality without wasting disk space
+            max_dim = 1000
+            if im.width > max_dim or im.height > max_dim:
+                im.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+            im.save(SHOP_LOGO_PATH, format='PNG')
+    except Exception:
+        return False, "Could not read that image. Please upload a valid PNG, JPG, or WEBP file."
+
+    return True, get_shop_logo_meta()
+
+
+def remove_shop_logo():
+    """Remove the uploaded company logo so the shop name displays instead."""
+    if os.path.exists(SHOP_LOGO_PATH):
+        os.remove(SHOP_LOGO_PATH)
+    return get_shop_logo_meta()
 
 _VALID_FONTS = ('default', 'lato', 'roboto')
 _VALID_SIZES = ('xs', 'sm', 'md', 'lg', 'xl')
 _VALID_MODES = ('light', 'dark', 'auto')
 _VALID_ACCENTS = ('blue', 'crimson', 'emerald', 'amber', 'purple', 'orange')
+_HEX_ACCENT_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 _VALID_LANGS = ('en', 'ta', 'hi')
 
 
@@ -17,6 +72,7 @@ def get_shop_settings():
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
         s = cursor.fetchone()
+        logo_meta = get_shop_logo_meta()
         if not s:
             return {
                 "shop_name": "Sri Sakthi Xerox",
@@ -31,6 +87,8 @@ def get_shop_settings():
                 "mail_email": "",
                 "smtp_host": DEFAULT_SMTP_HOST,
                 "smtp_port": DEFAULT_SMTP_PORT,
+                "has_logo": logo_meta["has_logo"],
+                "logo_url": logo_meta["logo_url"],
             }
         return {
             "shop_name": s['shop_name'],
@@ -45,6 +103,8 @@ def get_shop_settings():
             "mail_email": s['mail_email'] or '',
             "smtp_host": s['smtp_host'] or DEFAULT_SMTP_HOST,
             "smtp_port": int(s['smtp_port'] or DEFAULT_SMTP_PORT),
+            "has_logo": logo_meta["has_logo"],
+            "logo_url": logo_meta["logo_url"],
         }
 
 
@@ -156,8 +216,12 @@ def update_ui_settings(data):
         if ui_mode not in _VALID_MODES:
             ui_mode = curr['ui_mode'] if curr else 'light'
 
-        accent_color = data.get('accent_color', curr['accent_color'] if curr else 'blue')
-        if accent_color not in _VALID_ACCENTS:
+        accent_raw = str(data.get('accent_color', curr['accent_color'] if curr else 'blue') or 'blue').strip()
+        if accent_raw in _VALID_ACCENTS:
+            accent_color = accent_raw
+        elif _HEX_ACCENT_RE.match(accent_raw):
+            accent_color = accent_raw.lower()
+        else:
             accent_color = curr['accent_color'] if curr else 'blue'
 
         high_contrast = (

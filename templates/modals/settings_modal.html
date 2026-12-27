@@ -11,11 +11,11 @@
       <form onsubmit="handleSettingsSubmit(event)" class="p-6 space-y-4">
         <!-- Brand Identity Banner -->
         <div class="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200/80 flex items-center gap-3.5">
-          <div class="p-1.5 bg-white rounded-lg border border-emerald-200 shadow-2xs">
-            <img src="{{ url_for('static', filename='img/sri_sakthi_logo.png') }}" alt="Sri Sakthi Xerox" class="h-16 w-auto max-w-[200px] object-contain" />
+          <div id="modal-logo-preview-wrap" class="p-2 bg-white rounded-lg border border-emerald-200 shadow-2xs min-w-[120px] h-16 flex items-center justify-center">
+            <span class="text-[12px] font-headline font-bold text-slate-800 text-center">Sri Sakthi Xerox</span>
           </div>
           <div class="text-[11px] text-slate-700">
-            <span class="font-bold text-slate-900">Sri Sakthi Xerox</span> brand identity is active and rendered across your application and bills.
+            <span id="modal-brand-shop-name" class="font-bold text-slate-900">Sri Sakthi Xerox</span> brand identity is rendered across your app and bills. Upload or remove your logo in Admin Terminal.
           </div>
         </div>
 

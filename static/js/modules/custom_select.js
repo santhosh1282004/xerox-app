@@ -20,8 +20,8 @@
     'Cash': { icon: 'payments', color: '#059669' },
     'UPI': { icon: 'qr_code_2', color: '#2563EB' },
     'Card': { icon: 'credit_card', color: '#7C3AED' },
-    'NetBanking': { icon: 'account_balance', color: '#4F46E5' },
-    'Bank IMPS': { icon: 'account_balance', color: '#4F46E5' },
+    'NetBanking': { icon: 'account_balance', color: 'var(--brand-600, #4F46E5)' },
+    'Bank IMPS': { icon: 'account_balance', color: 'var(--brand-600, #4F46E5)' },
     'Other': { icon: 'more_horiz', color: '#64748B' },
   };
 
@@ -31,9 +31,9 @@
   };
 
   const MODE_META = {
-    'daily': { icon: 'today', color: '#4F46E5' },
-    'weekly': { icon: 'date_range', color: '#4F46E5' },
-    'monthly': { icon: 'calendar_month', color: '#4F46E5' },
+    'daily': { icon: 'today', color: 'var(--brand-600, #4F46E5)' },
+    'weekly': { icon: 'date_range', color: 'var(--brand-600, #4F46E5)' },
+    'monthly': { icon: 'calendar_month', color: 'var(--brand-600, #4F46E5)' },
   };
 
   const _nativeValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
@@ -95,16 +95,16 @@
     }
 
     if (kind === 'mode') {
-      const meta = MODE_META[val] || { icon: 'tune', color: '#4F46E5' };
+      const meta = MODE_META[val] || { icon: 'tune', color: 'var(--brand-600, #4F46E5)' };
       return { kind, label: text, icon: meta.icon, iconColor: meta.color };
     }
 
     if (kind === 'year') {
-      return { kind, label: text, icon: 'calendar_month', iconColor: '#6366F1' };
+      return { kind, label: text, icon: 'calendar_month', iconColor: 'var(--brand-600, #6366F1)' };
     }
 
     if (kind === 'language') {
-      return { kind, label: text, icon: 'translate', iconColor: '#6366F1' };
+      return { kind, label: text, icon: 'translate', iconColor: 'var(--brand-600, #6366F1)' };
     }
 
     return { kind, label: text };

@@ -6,7 +6,7 @@ import smtplib
 import textwrap
 from email.message import EmailMessage
 from PIL import Image, ImageDraw, ImageFont
-from config import LOGO_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+from config import SHOP_LOGO_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
 from services.env_service import read_env_dict, get_mail_settings
 
 _FONT_REG_CANDIDATES = [
@@ -31,6 +31,48 @@ def _load_font(candidates, size):
             except Exception:
                 continue
     return ImageFont.load_default()
+
+
+def _fit_font(draw, candidates, max_size, min_size, text, max_width):
+    size = max_size
+    while size > min_size:
+        font = _load_font(candidates, size)
+        try:
+            w = draw.textlength(text, font=font)
+        except Exception:
+            w = len(text) * (size * 0.6)
+        if w <= max_width:
+            return font
+        size -= 1
+    return _load_font(candidates, min_size)
+
+
+def _format_inr(amount):
+    val = float(amount or 0)
+    neg = val < 0
+    s = f"{abs(val):.2f}"
+    whole, dec = s.split('.')
+    if len(whole) > 3:
+        last3 = whole[-3:]
+        rest = whole[:-3]
+        groups = []
+        while len(rest) > 2:
+            groups.append(rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            groups.append(rest)
+        whole = ','.join(reversed(groups)) + ',' + last3
+    return f"{'-' if neg else ''}₹{whole}.{dec}"
+
+
+def _format_bill_payment_line(bill):
+    raw_status = str(bill.get('payment_status') or 'PAID').strip().upper()
+    method = str(bill.get('payment_method') or 'Cash').strip()
+    if raw_status == 'CANCELLED':
+        return 'Status: CANCELLED', '#DC2626', True
+    if raw_status in ('NOT PAID', 'UNPAID', 'PENDING'):
+        return 'Payment Pending', '#D97706', False
+    return f"Paid by {method}", '#059669', False
 
 
 def _draw_dashed_line(draw, x1, x2, y, color='#334155', dash=8, gap=6, width=2):
@@ -78,19 +120,25 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
     addr_lines = textwrap.wrap(shop.get('address') or '', width=58) or ['']
     items = bill.get('items') or []
 
-    # Prepare wrapped item rows to compute exact dynamic height
+    # Prepare wrapped item rows to compute exact dynamic height (hard-breaks long unspaced text)
     rendered_items = []
     for it in items:
         prefix = f"[{it['product_code']}] " if it.get('product_code') else ''
         label = f"{prefix}{it.get('item_name') or 'Item'}"
-        wrapped = textwrap.wrap(label, width=28) or ['Item']
+        wrapped = textwrap.wrap(label, width=26, break_long_words=True, break_on_hyphens=True) or ['Item']
         rendered_items.append((wrapped, it))
+
+    cust_raw = f"Customer: {bill.get('customer_name') or 'Walk-in Customer'}"
+    if bill.get('customer_email'):
+        cust_raw += f" ({bill['customer_email']})"
+    cust_lines = textwrap.wrap(cust_raw, width=56, break_long_words=True, break_on_hyphens=True) or ['Customer: Walk-in Customer']
+    pay_text, pay_color, is_cancelled = _format_bill_payment_line(bill)
 
     logo_h = 0
     logo_img = None
-    if os.path.exists(LOGO_PATH):
+    if os.path.exists(SHOP_LOGO_PATH):
         try:
-            with Image.open(LOGO_PATH) as raw_logo:
+            with Image.open(SHOP_LOGO_PATH) as raw_logo:
                 ratio = 120.0 / raw_logo.height
                 new_w = min(int(raw_logo.width * ratio), 340)
                 new_h = int(raw_logo.height * (new_w / raw_logo.width))
@@ -99,10 +147,10 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
         except Exception:
             logo_img = None
 
-    est_height = 220 + logo_h + len(addr_lines) * 22
+    est_height = 240 + logo_h + len(addr_lines) * 22 + len(cust_lines) * 22 + (36 if is_cancelled else 0)
     for wrapped, _ in rendered_items:
         est_height += max(1, len(wrapped)) * 24 + 10
-    est_height += 240
+    est_height += 260
 
     img = Image.new('RGB', (width, est_height), '#FFFFFF')
     draw = ImageDraw.Draw(img)
@@ -135,7 +183,11 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
 
     y += 4
     draw.text((width // 2, y), f"TAX INVOICE: {bill.get('bill_number', '')}", fill='#312E81', font=f_title, anchor='mt')
-    y += 34
+    y += 32
+    if is_cancelled:
+        draw.rectangle([(width // 2 - 110, y), (width // 2 + 110, y + 28)], fill='#FEF2F2', outline='#DC2626', width=2)
+        draw.text((width // 2, y + 6), "CANCELLED BILL", fill='#DC2626', font=f_bold, anchor='mt')
+        y += 38
 
     _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
     y += 16
@@ -145,19 +197,18 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
     draw.text((width - pad_x, y), f"Ph: {bill.get('customer_phone') or '—'}", fill='#334155', font=f_small, anchor='rt')
     y += 24
 
-    cust_line = f"Customer: {bill.get('customer_name') or 'Walk-in Customer'}"
-    if bill.get('customer_email'):
-        cust_line += f"  ({bill['customer_email']})"
-    draw.text((pad_x, y), cust_line, fill='#0F172A', font=f_bold)
-    y += 28
+    for cline in cust_lines:
+        draw.text((pad_x, y), cline, fill='#0F172A', font=f_bold)
+        y += 22
+    y += 8
 
     draw.line([(pad_x, y), (width - pad_x, y)], fill='#CBD5E1', width=2)
     y += 14
 
     # Table Header
     col_item = pad_x
-    col_qty = pad_x + int(inner_w * 0.56)
-    col_rate = pad_x + int(inner_w * 0.76)
+    col_qty = pad_x + int(inner_w * 0.50)
+    col_rate = pad_x + int(inner_w * 0.72)
     col_total = width - pad_x
 
     draw.text((col_item, y), "ITEM", fill='#475569', font=f_bold)
@@ -168,14 +219,18 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
     _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
     y += 14
 
-    # Table Rows
+    # Table Rows (auto-shrink Rate/Total font for very large amounts)
     for wrapped, it in rendered_items:
+        rate_str = _format_inr(it.get('rate', 0))
+        tot_str = _format_inr(it.get('line_total', 0))
+        f_cell_rate = _fit_font(draw, _FONT_REG_CANDIDATES, 15, 10, rate_str, int(inner_w * 0.21))
+        f_cell_tot = _fit_font(draw, _FONT_BOLD_CANDIDATES, 15, 10, tot_str, int(inner_w * 0.26))
         for idx, line in enumerate(wrapped):
             draw.text((col_item, y), line, fill='#0F172A', font=f_reg)
             if idx == 0:
                 draw.text((col_qty, y), str(it.get('quantity', 1)), fill='#0F172A', font=f_reg, anchor='mt')
-                draw.text((col_rate, y), f"₹{float(it.get('rate', 0)):.2f}", fill='#334155', font=f_reg, anchor='rt')
-                draw.text((col_total, y), f"₹{float(it.get('line_total', 0)):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+                draw.text((col_rate, y), rate_str, fill='#334155', font=f_cell_rate, anchor='rt')
+                draw.text((col_total, y), tot_str, fill='#0F172A', font=f_cell_tot, anchor='rt')
             y += 24
         y += 8
 
@@ -183,34 +238,39 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
     _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#64748B')
     y += 16
 
-    # Totals
+    # Totals (auto-fit font so huge values never collide with label)
+    max_val_w = int(inner_w * 0.68)
+    sub_str = _format_inr(bill.get('subtotal', 0))
     draw.text((pad_x, y), "Subtotal:", fill='#475569', font=f_sub)
-    draw.text((col_total, y), f"₹{float(bill.get('subtotal', 0)):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+    draw.text((col_total, y), sub_str, fill='#0F172A', font=_fit_font(draw, _FONT_BOLD_CANDIDATES, 16, 11, sub_str, max_val_w), anchor='rt')
     y += 24
 
     if float(bill.get('discount', 0)) > 0:
+        disc_str = f"-{_format_inr(bill['discount'])}"
         draw.text((pad_x, y), "Discount:", fill='#475569', font=f_sub)
-        draw.text((col_total, y), f"-₹{float(bill['discount']):.2f}", fill='#DC2626', font=f_bold, anchor='rt')
+        draw.text((col_total, y), disc_str, fill='#DC2626', font=_fit_font(draw, _FONT_BOLD_CANDIDATES, 16, 11, disc_str, max_val_w), anchor='rt')
         y += 24
 
     if float(bill.get('extra_charges', 0)) > 0:
+        extra_str = f"+{_format_inr(bill['extra_charges'])}"
         draw.text((pad_x, y), "Extra / GST:", fill='#475569', font=f_sub)
-        draw.text((col_total, y), f"+₹{float(bill['extra_charges']):.2f}", fill='#0F172A', font=f_bold, anchor='rt')
+        draw.text((col_total, y), extra_str, fill='#0F172A', font=_fit_font(draw, _FONT_BOLD_CANDIDATES, 16, 11, extra_str, max_val_w), anchor='rt')
         y += 24
 
     y += 4
     draw.line([(pad_x, y), (width - pad_x, y)], fill='#0F172A', width=2)
     y += 14
 
+    grand_str = _format_inr(bill.get('total', 0))
+    f_grand_val = _fit_font(draw, _FONT_BOLD_CANDIDATES, 22, 12, grand_str, int(inner_w * 0.65))
     draw.text((pad_x, y), "Grand Total:", fill='#0F172A', font=f_total)
-    draw.text((col_total, y), f"₹{float(bill.get('total', 0)):.2f}", fill='#059669', font=f_total, anchor='rt')
+    draw.text((col_total, y), grand_str, fill='#DC2626' if is_cancelled else '#059669', font=f_grand_val, anchor='rt')
     y += 42
 
     _draw_dashed_line(draw, pad_x, width - pad_x, y, color='#CBD5E1')
     y += 18
 
-    pay_status = f"Status: {bill.get('payment_status', 'PAID')} ({str(bill.get('payment_method', 'Cash')).upper()})"
-    draw.text((width // 2, y), pay_status, fill='#334155', font=f_bold, anchor='mt')
+    draw.text((width // 2, y), pay_text, fill=pay_color, font=f_bold, anchor='mt')
     y += 24
     shop_display = shop.get('name') or 'Sri Sakthi Xerox'
     draw.text((width // 2, y), f"Thank you for choosing {shop_display}! Please visit again.", fill='#64748B', font=f_small, anchor='mt')

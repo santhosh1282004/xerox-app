@@ -35,6 +35,15 @@
           </div>
         </div>
 
+        <div>
+          <label class="text-[11px] font-headline font-semibold text-slate-600 block mb-1">Billing Status</label>
+          <button type="button" id="edit-prod-active-btn" onclick="toggleEditProductActiveDraft()"
+            class="w-full h-9 px-3 rounded-xl border text-[12px] font-headline font-semibold flex items-center justify-center gap-1.5 transition-colors bg-emerald-50 text-emerald-700 border-emerald-200">
+            <span id="edit-prod-active-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="edit-prod-active-label">Active</span>
+          </button>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="closeModal('modal-edit-product')" class="px-4 py-2 text-[12px] font-headline font-medium text-slate-600 hover:text-slate-900">Cancel</button>
           <button type="submit" class="px-5 py-2 bg-indigo-700 text-white text-[12px] font-headline font-semibold rounded-xl hover:bg-indigo-800 shadow-sm flex items-center gap-1.5">

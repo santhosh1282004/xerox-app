@@ -1,0 +1,56 @@
+  <!-- MODAL: COMPANY LOGO CROPPER (OFFLINE CANVAS) -->
+  <div id="modal-logo-crop" class="hidden fixed inset-0 z-[9980] flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logo-crop-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">crop</span>
+          </div>
+          <div>
+            <h3 id="logo-crop-title" class="text-[16px] font-headline font-bold text-slate-900 leading-tight">Crop Company Logo</h3>
+            <p class="text-[11px] text-slate-500 font-body">Drag to move and use zoom to fit your logo neatly.</p>
+          </div>
+        </div>
+        <button type="button" onclick="cancelLogoCrop()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors" aria-label="Close">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Crop Frame Ratio Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-headline font-semibold text-slate-600">Crop Shape</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-crop-ratio="wide" onclick="setLogoCropRatio('wide')" class="crop-ratio-btn px-2.5 py-1 rounded-lg border text-[11px] font-headline font-semibold transition-colors">Wide (2:1)</button>
+            <button type="button" data-crop-ratio="square" onclick="setLogoCropRatio('square')" class="crop-ratio-btn px-2.5 py-1 rounded-lg border text-[11px] font-headline font-semibold transition-colors">Square (1:1)</button>
+            <button type="button" data-crop-ratio="tall" onclick="setLogoCropRatio('tall')" class="crop-ratio-btn px-2.5 py-1 rounded-lg border text-[11px] font-headline font-semibold transition-colors">Card (4:3)</button>
+          </div>
+        </div>
+
+        <!-- Interactive Drag Canvas -->
+        <div class="flex justify-center">
+          <canvas id="logo-crop-canvas" width="440" height="270" class="w-full max-w-[440px] h-auto rounded-xl border border-slate-200 cursor-grab active:cursor-grabbing select-none touch-none bg-slate-100"></canvas>
+        </div>
+
+        <!-- Zoom Slider & Reset -->
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[18px] text-slate-400">zoom_out</span>
+          <input type="range" id="logo-crop-zoom" min="0.5" max="3.5" step="0.02" value="1" oninput="setLogoCropZoom(this.value)" class="flex-1 cursor-pointer logo-crop-range" style="accent-color: var(--brand-600, #2563eb);" />
+          <span class="material-symbols-outlined text-[18px] text-slate-400">zoom_in</span>
+          <span id="logo-crop-zoom-label" class="text-[11px] font-mono font-semibold text-slate-500 w-10 text-right">1.0×</span>
+          <button type="button" onclick="resetLogoCropView()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-headline font-semibold text-slate-600 transition-colors">Reset</button>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="cancelLogoCrop()" class="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-[12px] font-headline font-semibold transition-colors">
+            Cancel
+          </button>
+          <button type="button" id="btn-save-cropped-logo" onclick="applyLogoCropAndUpload()" class="px-5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[12px] font-headline font-semibold shadow-sm flex items-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-[16px]">check</span>
+            <span>Crop &amp; Upload</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>

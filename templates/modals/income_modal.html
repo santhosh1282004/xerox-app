@@ -16,6 +16,21 @@
 
       <form id="income-shared-form" onsubmit="handleIncomeFormSubmit(event)" class="p-6 space-y-4">
         <input type="hidden" id="inc-form-id">
+        <input type="hidden" id="inc-form-bill-id">
+
+        <!-- Option A Bill Lock Banner -->
+        <div id="inc-bill-lock-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-start gap-2 min-w-0">
+            <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0 mt-0.5">lock</span>
+            <p id="inc-bill-lock-text" class="text-[11.5px] font-body text-amber-900 leading-snug">
+              This bill is locked. Only Payment Method &amp; Status can be updated.
+            </p>
+          </div>
+          <button type="button" id="inc-cancel-rebill-btn" onclick="cancelAndRebillFromIncomeModal()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-headline font-semibold flex items-center gap-1 shrink-0 transition-all">
+            <span class="material-symbols-outlined text-[14px]">restart_alt</span>
+            <span>Cancel &amp; Re-bill</span>
+          </button>
+        </div>
 
         <!-- Row 1: Date & Income Type -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

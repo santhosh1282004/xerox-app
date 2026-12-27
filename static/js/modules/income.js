@@ -3,14 +3,35 @@
 // =========================================================================
 // 3. TODAY'S SUMMARY METRICS & INCOME LOGIC
 // =========================================================================
+function _setSmartMoneyKpi(el, rawVal) {
+  if (!el) return;
+  const val = Number(rawVal || 0);
+  const fullText = `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  el.title = fullText;
+  const abs = Math.abs(val);
+  let display = fullText;
+  if (abs >= 1e7) {
+    display = `${val < 0 ? '-' : ''}₹${(abs / 1e7).toFixed(2)} Cr`;
+  } else if (abs >= 1e5 && fullText.length > 13) {
+    display = `${val < 0 ? '-' : ''}₹${(abs / 1e5).toFixed(2)} L`;
+  }
+  el.textContent = display;
+  if (display.length > 12) {
+    el.style.setProperty('font-size', '20px', 'important');
+  } else if (display.length > 10) {
+    el.style.setProperty('font-size', '23px', 'important');
+  } else {
+    el.style.removeProperty('font-size');
+  }
+}
+
 async function loadTodaySummary() {
   try {
     const res = await fetch('/api/summary/today');
     if (!res.ok) return;
     const data = await res.json();
 
-    const todayIncEl = document.getElementById('today-income-val');
-    if (todayIncEl) todayIncEl.textContent = `₹${data.today_income.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    _setSmartMoneyKpi(document.getElementById('today-income-val'), data.today_income);
 
     const pctEl = document.getElementById('today-income-pct');
     if (pctEl) {
@@ -29,10 +50,7 @@ async function loadTodaySummary() {
     const billsCountEl = document.getElementById('today-bills-count');
     if (billsCountEl) billsCountEl.textContent = data.bills_count;
 
-    const unpaidValEl = document.getElementById('unpaid-bills-val');
-    if (unpaidValEl) {
-      unpaidValEl.textContent = `₹${(data.unpaid_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-    }
+    _setSmartMoneyKpi(document.getElementById('unpaid-bills-val'), data.unpaid_total || 0);
 
     const unpaidCountEl = document.getElementById('unpaid-bills-count');
     if (unpaidCountEl) {
@@ -72,10 +90,7 @@ async function loadIncomeRecords() {
 
     // Automatically update Unpaid Bills counter card if present in response
     if (data.unpaid_total !== undefined) {
-      const unpaidValEl = document.getElementById('unpaid-bills-val');
-      if (unpaidValEl) {
-        unpaidValEl.textContent = `₹${Number(data.unpaid_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-      }
+      _setSmartMoneyKpi(document.getElementById('unpaid-bills-val'), data.unpaid_total);
       const unpaidCountEl = document.getElementById('unpaid-bills-count');
       if (unpaidCountEl) {
         const count = data.unpaid_count || 0;
@@ -101,33 +116,38 @@ async function loadIncomeRecords() {
       const catBadge = buildTypeBadgeHtml('income', item.income_type_name || item.category, item.income_type_color);
       const payClass = item.payment_method === 'UPI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                        (item.payment_method === 'Card' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700');
-      const isPaid = (item.payment_status || 'Paid') === 'Paid';
-      const statusBadge = isPaid
-        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Paid</span>`
-        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Not Paid</span>`;
+      const rawStatus = String(item.payment_status || 'Paid').trim().toUpperCase();
+      const isCancelled = rawStatus === 'CANCELLED';
+      const isPaid = rawStatus === 'PAID';
+      const statusBadge = isCancelled
+        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Cancelled</span>`
+        : (isPaid
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Paid</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Not Paid</span>`);
+      const fullAmtStr = `₹${Number(item.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
       return `
-        <tr class="hover:bg-slate-50/60 transition-colors">
-          <td class="py-3.5 px-4 font-mono text-slate-500 font-medium">#${item.tx_number}</td>
-          <td class="py-3.5 px-4 text-slate-900">${formatDateTime(item.created_at)}</td>
-          <td class="py-3.5 px-4 font-mono font-semibold text-indigo-700">
-            ${item.bill_number ? `<button onclick="viewPrintBill('${item.bill_id}')" class="hover:underline">${item.bill_number}</button>` : '<span class="text-slate-400 font-normal">—</span>'}
+        <tr class="hover:bg-slate-50/60 transition-colors ${isCancelled ? 'opacity-65' : ''}">
+          <td class="py-3.5 px-4 font-mono text-slate-500 font-medium whitespace-nowrap">#${item.tx_number}</td>
+          <td class="py-3.5 px-4 text-slate-900 whitespace-nowrap">${formatDateTime(item.created_at)}</td>
+          <td class="py-3.5 px-4 font-mono font-semibold text-indigo-700 whitespace-nowrap">
+            ${item.bill_number ? `<button onclick="viewPrintBill('${item.bill_id}')" class="hover:underline inline-flex items-center gap-1 ${isCancelled ? 'line-through text-rose-600' : ''}">${item.bill_number}${!isCancelled ? '<span class="material-symbols-outlined text-[12px] text-slate-400" title="Locked bill (Option A)">lock</span>' : ''}</button>` : '<span class="text-slate-400 font-normal">—</span>'}
           </td>
           <td class="py-3.5 px-4">
             ${catBadge}
             <div class="text-[11px] text-slate-500 truncate max-w-[200px] mt-0.5" title="${escapeHtml(item.description)}">${escapeHtml(item.description)}</div>
           </td>
-          <td class="py-3.5 px-4 text-right font-headline font-bold text-slate-900">₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-          <td class="py-3.5 px-4">
+          <td class="py-3.5 px-4 text-right font-headline font-bold ${isCancelled ? 'line-through text-slate-400' : 'text-slate-900'} whitespace-nowrap tabular-nums" title="${fullAmtStr}">${fullAmtStr}</td>
+          <td class="py-3.5 px-4 whitespace-nowrap">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold ${payClass}">${item.payment_method}</span>
           </td>
-          <td class="py-3.5 px-4">
+          <td class="py-3.5 px-4 whitespace-nowrap">
             ${statusBadge}
           </td>
-          <td class="py-3.5 px-4 text-right">
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">
             <div class="inline-flex items-center gap-1">
-              ${item.bill_id ? `<button onclick="viewPrintBill('${item.bill_id}', false)" title="Print Invoice" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">print</span></button>` : ''}
-              <button onclick="openEditIncome(${item.id})" title="Edit Transaction" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+              ${item.bill_id ? `<button onclick="viewPrintBill('${item.bill_id}', false)" title="Print / View Invoice" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">print</span></button>` : ''}
+              ${!isCancelled ? `<button onclick="openEditIncome(${item.id})" title="${item.bill_id ? 'Update Payment / Cancel Bill' : 'Edit Transaction'}" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>` : ''}
               <button onclick="confirmDeleteIncome(${item.id}, '${item.tx_number}')" title="Delete" class="p-1 text-slate-400 hover:text-red-600 rounded"><span class="material-symbols-outlined text-[18px]">delete</span></button>
             </div>
           </td>
@@ -167,9 +187,29 @@ function calcIncomeFormTotal() {
   return total;
 }
 
+function _setIncomeFieldsLocked(locked, billNumber = '') {
+  ['inc-form-date', 'inc-form-type', 'inc-form-desc', 'inc-form-rate', 'inc-form-disc'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = !!locked;
+    el.classList.toggle('opacity-60', !!locked);
+    el.classList.toggle('cursor-not-allowed', !!locked);
+    if (typeof refreshCustomSelect === 'function' && el.tagName === 'SELECT') {
+      refreshCustomSelect(el);
+    }
+  });
+  const banner = document.getElementById('inc-bill-lock-banner');
+  const textEl = document.getElementById('inc-bill-lock-text');
+  if (banner) banner.classList.toggle('hidden', !locked);
+  if (textEl && billNumber) {
+    textEl.textContent = `Bill ${billNumber} is locked. Only Payment Method & Status can be updated. Need to change items? Cancel & Re-bill.`;
+  }
+}
+
 function closeIncomeModal() {
   const modal = document.getElementById('modal-income-form');
   if (modal) modal.classList.add('hidden');
+  _setIncomeFieldsLocked(false);
 }
 
 function toDatetimeLocal(str) {
@@ -182,6 +222,9 @@ function openAddIncome() {
   if (form) form.reset();
 
   document.getElementById('inc-form-id').value = '';
+  const billIdEl = document.getElementById('inc-form-bill-id');
+  if (billIdEl) billIdEl.value = '';
+  _setIncomeFieldsLocked(false);
 
   const titleEl = document.getElementById('income-modal-title');
   if (titleEl) titleEl.textContent = 'New Income Entry';
@@ -232,12 +275,15 @@ async function openEditIncome(id) {
     if (form) form.reset();
 
     document.getElementById('inc-form-id').value = item.id;
+    const billIdEl = document.getElementById('inc-form-bill-id');
+    if (billIdEl) billIdEl.value = item.bill_id || '';
+    const isBilled = !!item.bill_id;
 
     const titleEl = document.getElementById('income-modal-title');
-    if (titleEl) titleEl.textContent = 'Edit Income Entry';
+    if (titleEl) titleEl.textContent = isBilled ? 'Update Bill Payment' : 'Edit Income Entry';
 
     const iconEl = document.getElementById('income-modal-icon');
-    if (iconEl) iconEl.textContent = 'edit_note';
+    if (iconEl) iconEl.textContent = isBilled ? 'lock' : 'edit_note';
 
     const badgeEl = document.getElementById('income-modal-tx-badge');
     if (badgeEl) {
@@ -246,7 +292,7 @@ async function openEditIncome(id) {
     }
 
     const submitLabel = document.getElementById('inc-form-submit-label');
-    if (submitLabel) submitLabel.textContent = 'Update Income';
+    if (submitLabel) submitLabel.textContent = isBilled ? 'Update Payment' : 'Update Income';
 
     const dateInput = document.getElementById('inc-form-date');
     if (dateInput) dateInput.value = toDatetimeLocal(item.created_at);
@@ -281,11 +327,67 @@ async function openEditIncome(id) {
     if (statusEl) statusEl.value = item.payment_status || 'Paid';
 
     calcIncomeFormTotal();
+    _setIncomeFieldsLocked(isBilled, item.bill_number || '');
 
     const modal = document.getElementById('modal-income-form');
     if (modal) modal.classList.remove('hidden');
   } catch (err) {
     showToast("Error loading income details", "error");
+  }
+}
+
+async function cancelAndRebillFromIncomeModal() {
+  const billId = document.getElementById('inc-form-bill-id')?.value;
+  if (!billId) return;
+  const badgeText = document.getElementById('income-modal-tx-badge')?.textContent || 'this bill';
+
+  const ok = await showConfirmModal({
+    title: 'Cancel & Re-bill?',
+    badge: badgeText,
+    message: 'This marks the old bill as CANCELLED and opens a new bill with the same items so you can fix it.',
+    warning: 'Old bill stays locked as Cancelled in your records.',
+    confirmLabel: 'Cancel & Re-bill',
+    confirmIcon: 'restart_alt',
+    tone: 'red',
+  });
+  if (!ok) return;
+
+  try {
+    const res = await fetch(`/api/bills/${billId}/cancel`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not cancel bill');
+
+    showToast(data.message || 'Bill cancelled. Create the updated bill now.');
+    closeIncomeModal();
+    loadTodaySummary();
+    loadIncomeRecords();
+
+    const oldBill = data.bill || {};
+    state.billItems = (oldBill.items || []).map(it => ({
+      product_id: it.product_code || '',
+      name: it.item_name || 'Item',
+      qty: it.quantity || 1,
+      rate: Number(it.rate || 0),
+      total: Number(it.line_total || 0),
+    }));
+    openModal('modal-create-bill');
+    const cn = document.getElementById('bill-cust-name');
+    const cp = document.getElementById('bill-cust-phone');
+    const ce = document.getElementById('bill-cust-email');
+    const bd = document.getElementById('bill-discount');
+    const be = document.getElementById('bill-extra');
+    const bp = document.getElementById('bill-payment-method');
+    if (cn) cn.value = oldBill.customer_name || '';
+    if (cp) cp.value = oldBill.customer_phone || '';
+    if (ce) ce.value = oldBill.customer_email || '';
+    if (bd) bd.value = Number(oldBill.discount || 0);
+    if (be) be.value = Number(oldBill.extra_charges || 0);
+    if (bp && oldBill.payment_method) bp.value = oldBill.payment_method;
+    renderBillItemsTable();
+    calculateBillTotals();
+    updateBillPreview();
+  } catch (err) {
+    showToast(err.message || 'Error cancelling bill', 'error');
   }
 }
 

@@ -1,55 +1,96 @@
 <!-- =================================================================
-           PAGE 4: PRODUCTS CATALOG (DEDICATED VIEW)
-           ================================================================= -->
+     PAGE 4: PRODUCTS & TYPES (UNIFIED 2-TAB HUB)
+     ================================================================= -->
 <section id="page-products" class="space-y-6 hidden">
 
-  <!-- Top Header Card -->
-  <div
-    class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-    <div class="flex items-center gap-3">
-      <div
-        class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700">
-        <span class="material-symbols-outlined text-[28px]">inventory_2</span>
+  <!-- 3 KPI Summary Metric Cards (Matching Income & Spending Pages) -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Card 1: Total Products -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-blue-600"></div>
+      <div class="min-w-0 flex-1">
+        <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Total Products</span>
+        <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="kpi-products-total-val">0</div>
+        <span id="kpi-products-sub" class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate">• 0 active • 0 hidden</span>
       </div>
-      <div>
-        <h2 class="text-[20px] font-headline font-bold text-slate-900 leading-tight">Product &amp; Services Catalog</h2>
-        <p class="text-[12px] text-slate-500 mt-0.5">Manage products and services (Product ID, Name, Price) for fast
-          billing, searching, and invoicing.</p>
+      <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[26px]">inventory_2</span>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <span id="catalog-count-badge"
-        class="px-3 py-1 rounded-full text-[12px] font-headline font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-        Loading products...
-      </span>
+
+    <!-- Card 2: Total Income Types -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-emerald-500"></div>
+      <div class="min-w-0 flex-1">
+        <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Total Income Types</span>
+        <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="kpi-income-types-val">0</div>
+        <span id="kpi-income-types-sub" class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate">• 0 active • 0 hidden</span>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[26px]">payments</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Total Expense Types -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-rose-600"></div>
+      <div class="min-w-0 flex-1">
+        <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Total Expense Types</span>
+        <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="kpi-expense-types-val">0</div>
+        <span id="kpi-expense-types-sub" class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate">• 0 active • 0 hidden</span>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[26px]">account_balance_wallet</span>
+      </div>
     </div>
   </div>
 
-  <!-- Section A: Product & Service Catalog Management -->
-  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+  <!-- Clean 2-Tab Bar -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-slate-100 border border-slate-200 rounded-2xl p-1 inline-flex items-center gap-1 pt-tabs-shell" role="tablist" aria-label="Products and Types Tabs">
+      <button type="button" id="pt-tab-btn-products" role="tab" aria-selected="true" onclick="switchProductsTypesTab('products')"
+        class="pt-tab-btn pt-tab-active px-4 py-2 rounded-xl text-[13px] font-headline font-bold flex items-center gap-2 transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+        <span>Products &amp; Services</span>
+        <span id="pt-tab-products-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">0</span>
+      </button>
+      <button type="button" id="pt-tab-btn-types" role="tab" aria-selected="false" onclick="switchProductsTypesTab('types')"
+        class="pt-tab-btn px-4 py-2 rounded-xl text-[13px] font-headline font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">category</span>
+        <span>Income &amp; Expense Types</span>
+        <span id="pt-tab-types-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0</span>
+      </button>
+    </div>
+    <span class="text-[12px] text-slate-500 font-body">Manage products, auto IDs, active status, and chart-ready categories.</span>
+  </div>
+
+  <!-- =================================================================
+       TAB 1: PRODUCTS & SERVICES
+       ================================================================= -->
+  <div id="pt-tab-panel-products" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="material-symbols-outlined text-indigo-700 text-[20px]">add_box</span>
         <h3 class="text-[15px] font-headline font-bold text-slate-900">Add New Product or Service</h3>
       </div>
-      <span class="text-[11px] text-slate-500 font-body">Items added here will be immediately selectable when generating
-        bills.</span>
+      <span class="text-[11px] text-slate-500 font-body">Product ID generates automatically (1, 2, 3, 4...). Active items appear on billing.</span>
     </div>
 
     <!-- Add Product Form -->
     <form onsubmit="handleNewProductSubmit(event)" class="p-6 border-b border-slate-100 bg-white">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-        <!-- Product ID (Manual Input) -->
-        <div class="md:col-span-3">
+        <!-- Product ID (Auto-Generated Sequential Number) -->
+        <div class="md:col-span-2">
           <label class="text-[11px] font-headline font-bold text-slate-700 block mb-1">
-            Product ID <span class="text-indigo-600">*</span>
+            Product ID
           </label>
           <div class="relative">
-            <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[16px]">tag</span>
-            <input type="text" id="new-prod-code" placeholder="e.g. PRD-109, XER-A3" required
-              class="w-full h-9 pl-8 pr-3 text-[12px] font-mono border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none uppercase">
+            <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-[16px]">tag</span>
+            <input type="text" id="new-prod-code" readonly tabindex="-1" value="1"
+              class="w-full h-9 pl-8 pr-14 text-[12px] font-mono font-bold text-slate-700 border border-slate-200 rounded-xl bg-slate-100 cursor-default select-none focus:outline-none">
+            <span class="absolute right-2 top-2 px-1.5 py-0.5 rounded text-[10px] font-headline font-bold bg-blue-50 text-blue-700 border border-blue-200">Auto</span>
           </div>
-          <span class="text-[10px] text-slate-400 block mt-0.5">Unique identifier entered manually</span>
+          <span class="text-[10px] text-slate-400 block mt-0.5">Next ID auto-assigned</span>
         </div>
 
         <!-- Product Name -->
@@ -63,7 +104,7 @@
         </div>
 
         <!-- Category -->
-        <div class="md:col-span-2">
+        <div class="md:col-span-3">
           <label class="text-[11px] font-headline font-bold text-slate-700 block mb-1">
             Category
           </label>
@@ -72,6 +113,7 @@
             <option value="Xerox Services">Xerox Services</option>
             <option value="Product Sales">Product Sales</option>
           </select>
+          <span class="text-[10px] text-slate-400 block mt-0.5">Linked to active Income Types</span>
         </div>
 
         <!-- Price (₹) -->
@@ -80,11 +122,11 @@
             Price (₹) <span class="text-indigo-600">*</span>
           </label>
           <div class="relative">
-            <span
-              class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-[16px]">currency_rupee</span>
+            <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-slate-400 text-[16px]">currency_rupee</span>
             <input type="number" id="new-prod-price" placeholder="10.00" min="0" step="0.25" required
               class="w-full h-9 pl-7 pr-3 text-[12px] font-mono border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none font-bold">
           </div>
+          <span class="text-[10px] text-slate-400 block mt-0.5">Default unit rate</span>
         </div>
 
         <!-- Submit Button -->
@@ -94,21 +136,22 @@
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>Save</span>
           </button>
+          <span class="text-[10px] text-transparent block mt-0.5 select-none">.</span>
         </div>
       </div>
     </form>
 
     <!-- Products Table & Filter Toolbar -->
     <div class="p-4 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="relative min-w-[260px]">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative min-w-[240px]">
           <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
-          <input type="text" id="catalog-search" placeholder="Search catalog by ID or product name..."
+          <input type="text" id="catalog-search" placeholder="Search by ID or product name..."
             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); applyCatalogFilters(); }"
             class="w-full h-9 pl-9 pr-3 bg-white border border-slate-200 rounded-xl text-[12px] font-body text-slate-900 focus:outline-none focus:border-indigo-600">
         </div>
 
-        <!-- Category Filter Trigger Popover for Catalog -->
+        <!-- Category Filter Trigger Popover -->
         <div class="relative">
           <button type="button" onclick="toggleDropdown('popover-catalog-cat')"
             class="h-9 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
@@ -129,6 +172,15 @@
           </div>
         </div>
 
+        <!-- Status Filter Pills: All / Active / Hidden -->
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200 bg-white pt-status-filter">
+          <button type="button" data-status-filter="all" onclick="setCatalogStatusFilter('all')"
+            class="cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors bg-indigo-50 text-indigo-700">All</button>
+          <button type="button" data-status-filter="active" onclick="setCatalogStatusFilter('active')"
+            class="cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors text-slate-600 hover:text-slate-900">Active</button>
+          <button type="button" data-status-filter="hidden" onclick="setCatalogStatusFilter('hidden')"
+            class="cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors text-slate-600 hover:text-slate-900">Hidden</button>
+        </div>
 
         <button type="button" onclick="applyCatalogFilters()"
           class="h-9 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl text-[12px] font-headline font-semibold flex items-center gap-1.5 shadow-sm hover:shadow active:scale-[0.98] transition-all">
@@ -136,29 +188,26 @@
           <span>Apply Filter</span>
         </button>
 
-        <!-- Action: Reset Filters -->
         <button type="button" onclick="resetCatalogFilters()" title="Reset Filters"
           class="h-9 px-3 bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-[12px] font-headline font-medium flex items-center gap-1 transition-colors">
           <span class="material-symbols-outlined text-[16px]">restart_alt</span>
           <span>Reset</span>
         </button>
       </div>
-      <span class="text-[11px] text-slate-500 font-body">Click Apply to update catalog view.</span>
+      <span class="text-[11px] text-slate-500 font-body">Click any Active pill to show/hide from billing.</span>
     </div>
 
     <!-- Product Catalog Table -->
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse text-[13px]">
         <thead>
-          <tr
-            class="bg-slate-50 border-b border-slate-200 text-[11px] font-headline font-bold uppercase tracking-wider text-slate-500">
+          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-headline font-bold uppercase tracking-wider text-slate-500">
             <th class="py-3 px-4">Product ID</th>
             <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none"
               onclick="toggleCatalogNameSort()" title="Click to toggle Name sorting">
               <div class="inline-flex items-center gap-1">
                 <span>Product Name</span>
-                <span id="col-sort-cat-name"
-                  class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
+                <span id="col-sort-cat-name" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
               </div>
             </th>
             <th class="py-3 px-4">Category</th>
@@ -166,10 +215,10 @@
               onclick="toggleCatalogPriceSort()" title="Click to toggle Price sorting (Lowest / Highest)">
               <div class="inline-flex items-center justify-end gap-1 w-full">
                 <span>Price (₹)</span>
-                <span id="col-sort-cat-price"
-                  class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
+                <span id="col-sort-cat-price" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
               </div>
             </th>
+            <th class="py-3 px-4">Active</th>
             <th class="py-3 px-4 text-right">Actions</th>
           </tr>
         </thead>
@@ -177,6 +226,142 @@
           <!-- Dynamically loaded from /api/products -->
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       TAB 2: INCOME & EXPENSE TYPES (EXACT MASTER TYPES LAYOUT)
+       ================================================================= -->
+  <div id="pt-tab-panel-types" class="space-y-6 hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+      <!-- Income Types Master Card (Green fixed identity) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-emerald-600 text-[20px]">payments</span>
+            <h3 class="text-[15px] font-headline font-bold text-slate-900">Income Types</h3>
+          </div>
+          <span id="master-income-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0</span>
+        </div>
+
+        <form onsubmit="handleMasterTypeSubmit(event, 'income')" class="p-4 border-b border-slate-100 space-y-2">
+          <div class="flex flex-wrap sm:flex-nowrap items-end gap-2.5">
+            <div class="flex-1 min-w-[150px]">
+              <label class="text-[10px] font-headline font-bold uppercase text-slate-500 tracking-wider block mb-1">Type Name</label>
+              <input type="text" id="master-inc-name" placeholder="e.g. Lamination" required
+                class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-emerald-600 focus:outline-none">
+            </div>
+            <div class="shrink-0">
+              <label class="text-[10px] font-headline font-bold uppercase text-slate-500 tracking-wider block mb-1">Auto Color</label>
+              <div class="flex items-center gap-1">
+                <input type="color" id="master-inc-color" value="#059669" oninput="onManualMasterColorPick('income', this.value)"
+                  title="Auto-suggested distinct color — click to customize"
+                  class="h-9 w-11 p-1 rounded-xl border border-slate-200 bg-white cursor-pointer">
+                <button type="button" onclick="cycleSuggestedMasterColor('income')" title="Pick next farthest unused color"
+                  class="h-9 w-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors">
+                  <span class="material-symbols-outlined text-[17px]">refresh</span>
+                </button>
+              </div>
+            </div>
+            <button type="submit"
+              class="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-headline font-semibold rounded-xl flex items-center gap-1 shadow-sm active:scale-[0.98] transition-all shrink-0">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+              <span>Add</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[10.5px] font-mono text-slate-500">
+            <span class="inline-flex items-center gap-1.5 min-w-0">
+              <span id="master-inc-color-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#059669;"></span>
+              <span id="master-inc-rgb-hint" class="truncate">Auto-picked distinct RGB</span>
+            </span>
+            <span class="font-body text-[10px] text-slate-400 shrink-0">Maximin RGB</span>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-[12px]">
+            <thead class="bg-slate-50 text-[10px] uppercase font-headline font-bold text-slate-500 border-b border-slate-100">
+              <tr>
+                <th class="py-2.5 px-4">ID</th>
+                <th class="py-2.5 px-4">Name</th>
+                <th class="py-2.5 px-4">Active</th>
+                <th class="py-2.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="master-income-tbody" class="divide-y divide-slate-100">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Expense Types Master Card (Red fixed identity) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-rose-600 text-[20px]">account_balance_wallet</span>
+            <h3 class="text-[15px] font-headline font-bold text-slate-900">Expense Types</h3>
+          </div>
+          <span id="master-expense-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">0</span>
+        </div>
+
+        <form onsubmit="handleMasterTypeSubmit(event, 'expense')" class="p-4 border-b border-slate-100 space-y-2">
+          <div class="flex flex-wrap sm:flex-nowrap items-end gap-2.5">
+            <div class="flex-1 min-w-[150px]">
+              <label class="text-[10px] font-headline font-bold uppercase text-slate-500 tracking-wider block mb-1">Type Name</label>
+              <input type="text" id="master-exp-name" placeholder="e.g. Internet Bill" required
+                class="w-full h-9 px-3 text-[12px] border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-rose-600 focus:outline-none">
+            </div>
+            <div class="shrink-0">
+              <label class="text-[10px] font-headline font-bold uppercase text-slate-500 tracking-wider block mb-1">Auto Color</label>
+              <div class="flex items-center gap-1">
+                <input type="color" id="master-exp-color" value="#D97706" oninput="onManualMasterColorPick('expense', this.value)"
+                  title="Auto-suggested distinct color — click to customize"
+                  class="h-9 w-11 p-1 rounded-xl border border-slate-200 bg-white cursor-pointer">
+                <button type="button" onclick="cycleSuggestedMasterColor('expense')" title="Pick next farthest unused color"
+                  class="h-9 w-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors">
+                  <span class="material-symbols-outlined text-[17px]">refresh</span>
+                </button>
+              </div>
+            </div>
+            <button type="submit"
+              class="h-9 px-4 bg-rose-600 hover:bg-rose-700 text-white text-[12px] font-headline font-semibold rounded-xl flex items-center gap-1 shadow-sm active:scale-[0.98] transition-all shrink-0">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+              <span>Add</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[10.5px] font-mono text-slate-500">
+            <span class="inline-flex items-center gap-1.5 min-w-0">
+              <span id="master-exp-color-dot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#D97706;"></span>
+              <span id="master-exp-rgb-hint" class="truncate">Auto-picked distinct RGB</span>
+            </span>
+            <span class="font-body text-[10px] text-slate-400 shrink-0">Maximin RGB</span>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-[12px]">
+            <thead class="bg-slate-50 text-[10px] uppercase font-headline font-bold text-slate-500 border-b border-slate-100">
+              <tr>
+                <th class="py-2.5 px-4">ID</th>
+                <th class="py-2.5 px-4">Name</th>
+                <th class="py-2.5 px-4">Active</th>
+                <th class="py-2.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="master-expense-tbody" class="divide-y divide-slate-100">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-[12px] text-slate-600 flex items-start gap-2.5">
+      <span class="material-symbols-outlined text-indigo-600 text-[18px] mt-0.5">info</span>
+      <p>Hiding or deleting a type never breaks past sales or expenses. Old rows keep their saved text name safely in the database.</p>
     </div>
   </div>
 </section>

@@ -55,6 +55,8 @@ const state = {
   catalogSort: 'default',
   catalogSearch: '',
   catalogCategories: [],
+  catalogStatus: 'all',
+  productsTypesTab: 'products',
   master: {
     incomeTypes: [],
     expenseTypes: []
@@ -134,7 +136,7 @@ function showPage(pageId) {
     headerTitle.textContent = 'Spending Details';
     headerSubtitle.textContent = 'Track shop expenses and monitor operating costs.';
     contextActions.innerHTML = `
-      <button onclick="openModal('modal-add-spending')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 text-white font-headline text-[13px] font-semibold hover:bg-rose-700 transition-all shadow-sm active:scale-[0.98]">
+      <button onclick="openModal('modal-add-spending')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98]">
         <span class="material-symbols-outlined text-[18px]">add</span>
         <span>Add Spending</span>
       </button>
@@ -152,16 +154,18 @@ function showPage(pageId) {
     `;
     loadAnalysisData();
   } else if (pageId === 'products') {
-    headerTitle.textContent = 'Products Catalog';
-    headerSubtitle.textContent = 'Manage product catalog, Product IDs, and service pricing for billing.';
+    headerTitle.textContent = 'Products & Types';
+    headerSubtitle.textContent = 'Manage products, auto IDs, active status, and income or expense types in one place.';
     contextActions.innerHTML = '';
+    switchProductsTypesTab(state.productsTypesTab || 'products');
     loadMasterTypes();
     loadProductsCatalog();
+    loadNextProductCode();
   } else if (pageId === 'master') {
-    headerTitle.textContent = 'Master Types';
-    headerSubtitle.textContent = 'Manage dynamic Income Types and Expense Types across all forms, filters, and charts.';
-    contextActions.innerHTML = '';
-    loadMasterTypes();
+    // Legacy route redirects cleanly to Tab 2 of Products & Types
+    state.productsTypesTab = 'types';
+    showPage('products');
+    return;
   } else if (pageId === 'settings') {
     headerTitle.textContent = 'UI Settings & Preferences';
     headerSubtitle.textContent = 'Configure text controls, interface theme (Light / Dark), accent color, contrast, and language.';

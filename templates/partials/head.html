@@ -51,9 +51,26 @@
         for (var i = 1; i <= 7; i++) root.classList.remove('text-spacing-' + i);
         root.classList.add('text-spacing-' + savedSpacing);
 
-        // 5. Accent Color
+        // 5. Accent Color (preset name or custom #rrggbb hex)
         var savedAccent = localStorage.getItem('accent_color') || 'blue';
-        root.setAttribute('data-accent', savedAccent);
+        if (/^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
+          var hx = savedAccent.toLowerCase();
+          var mix = function(rgb, w) {
+            var r = parseInt(hx.slice(1,3),16), g = parseInt(hx.slice(3,5),16), b = parseInt(hx.slice(5,7),16);
+            var h = function(n) { return Math.round(n).toString(16).padStart(2,'0'); };
+            return '#' + h(r*(1-w)+rgb[0]*w) + h(g*(1-w)+rgb[1]*w) + h(b*(1-w)+rgb[2]*w);
+          };
+          root.setAttribute('data-accent', 'custom');
+          root.style.setProperty('--brand-50', mix([255,255,255], 0.90));
+          root.style.setProperty('--brand-100', mix([255,255,255], 0.78));
+          root.style.setProperty('--brand-600', mix([255,255,255], 0.14));
+          root.style.setProperty('--brand-700', hx);
+          root.style.setProperty('--brand-800', mix([0,0,0], 0.20));
+          root.style.setProperty('--btn-bg', mix([0,0,0], 0.08));
+          root.style.setProperty('--btn-hover', mix([255,255,255], 0.16));
+        } else {
+          root.setAttribute('data-accent', savedAccent);
+        }
 
         // 6. Contrast Level
         if (localStorage.getItem('high_contrast') === 'true') {

@@ -151,7 +151,8 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('id="page-income"', html)
-        self.assertIn('id="page-master"', html)
+        self.assertIn('id="pt-tab-panel-products"', html)
+        self.assertIn('id="pt-tab-panel-types"', html)
         self.assertIn('id="page-settings"', html)
         self.assertIn('static/js/modules/ui.js', html)
         self.assertIn('static/js/modules/master.js', html)
@@ -191,6 +192,31 @@ class BackendArchitectureTestCase(unittest.TestCase):
 
         del_resp = self.client.delete(f'/api/products/{prod_id}')
         self.assertEqual(del_resp.status_code, 200)
+
+        # Verify auto-generated numeric Product ID (no PRD- prefix) & is_active toggle
+        next_resp = self.client.get('/api/products/next-id')
+        self.assertEqual(next_resp.status_code, 200)
+        next_code = next_resp.get_json()['next_product_code']
+        self.assertTrue(next_code.isdigit(), f"Expected numeric auto Product ID, got {next_code}")
+
+        auto_resp = self.client.post('/api/products', json={
+            'name': 'Auto ID Test Item',
+            'price': 12.0,
+            'category': 'Product Sales',
+        })
+        self.assertEqual(auto_resp.status_code, 201)
+        auto_prod = auto_resp.get_json()
+        self.assertEqual(auto_prod['product_code'], next_code)
+        self.assertTrue(auto_prod['is_active'])
+
+        toggle_off = self.client.put(f"/api/products/{auto_prod['id']}", json={'is_active': False})
+        self.assertEqual(toggle_off.status_code, 200)
+        self.assertFalse(toggle_off.get_json()['product']['is_active'])
+
+        active_ids = {p['id'] for p in self.client.get('/api/products?active_only=1').get_json()}
+        self.assertNotIn(auto_prod['id'], active_ids)
+
+        self.assertEqual(self.client.delete(f"/api/products/{auto_prod['id']}").status_code, 200)
 
     def test_04_master_types_crud_and_snapshot_safety(self):
         # Create custom income type -> create income -> delete type -> snapshot name stays intact!
@@ -437,6 +463,63 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertTrue(ui_get['high_contrast'])
         self.assertEqual(ui_get['language'], 'ta')
 
+    def test_08_option_a_bill_lock_cancel_and_big_total_png(self):
+        # 1. Create a bill with a long unspaced name & huge amount
+        bill_resp = self.client.post('/api/bills', json={
+            'customer_name': 'Big Total Audit Tester',
+            'customer_phone': '9000011122',
+            'payment_method': 'UPI',
+            'items': [
+                {'product_id': 'PRD-101', 'name': 'superlongunspacedproductnameforwrappingcheck1234567890', 'qty': 10, 'rate': 10000000.0},
+            ],
+        })
+        self.assertEqual(bill_resp.status_code, 201)
+        bill_id = bill_resp.get_json()['bill_id']
+        orig_total = bill_resp.get_json()['total']
+        self.assertEqual(orig_total, 100000000.0)
+
+        inc_items = self.client.get('/api/income?search=Big+Total+Audit+Tester').get_json()['items']
+        self.assertTrue(len(inc_items) >= 1)
+        inc_id = inc_items[0]['id']
+
+        # 2. Option A lock: tampering amount/description on billed row must be ignored; method/status must sync
+        upd = self.client.put(f'/api/income/{inc_id}', json={
+            'amount': 1.0,
+            'description': 'Tampered',
+            'payment_method': 'Cash',
+            'payment_status': 'Not Paid',
+        })
+        self.assertEqual(upd.status_code, 200)
+        upd_json = upd.get_json()
+        self.assertTrue(upd_json['bill_locked'])
+        self.assertEqual(upd_json['amount'], orig_total)
+        self.assertEqual(upd_json['payment_status'], 'Not Paid')
+
+        bill_after = self.client.get(f'/api/bills/{bill_id}').get_json()
+        self.assertEqual(bill_after['total'], orig_total)
+        self.assertEqual(bill_after['payment_method'], 'Cash')
+        self.assertEqual(bill_after['payment_status'], 'NOT PAID')
+
+        # 3. Render huge unpaid bill to PNG cleanly
+        png_resp = self.client.post(f'/api/bills/{bill_id}/image', json={})
+        self.assertEqual(png_resp.status_code, 200)
+        self.assertTrue(png_resp.data.startswith(b'\x89PNG'))
+
+        # 4. Cancel bill -> linked income becomes Cancelled, excluded from summary, cannot be edited again
+        before_sum = self.client.get('/api/summary/today').get_json()['today_income']
+        cancel_resp = self.client.post(f'/api/bills/{bill_id}/cancel')
+        self.assertEqual(cancel_resp.status_code, 200)
+        self.assertEqual(self.client.get(f'/api/bills/{bill_id}').get_json()['payment_status'], 'CANCELLED')
+        self.assertEqual(self.client.get(f'/api/income/{inc_id}').get_json()['payment_status'], 'Cancelled')
+        after_sum = self.client.get('/api/summary/today').get_json()['today_income']
+        self.assertLess(after_sum, before_sum)
+
+        blocked = self.client.put(f'/api/income/{inc_id}', json={'payment_status': 'Paid'})
+        self.assertEqual(blocked.status_code, 400)
+
+        dup_cancel = self.client.post(f'/api/bills/{bill_id}/cancel')
+        self.assertEqual(dup_cancel.status_code, 400)
+
 
 def _free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -569,11 +652,11 @@ async function run() {
   })()`);
   await new Promise(r => setTimeout(r, 250));
 
-  // 1. Check top nav holds 6 core items (with Master Types, no Settings), bottom holds Settings & Admin, all 8 pages switch cleanly
+  // 1. Check top nav holds 5 core items (Master Types merged into Products & Types, no Settings), bottom holds Settings & Admin
   const navResults = await evalJs(`(async () => {
     const topButtons = Array.from(document.querySelectorAll('#nav-container > button')).map(b => b.id);
-    const expectedTop = ['nav-income', 'nav-spending', 'nav-analysis', 'nav-products', 'nav-master', 'nav-recycle'];
-    const hasExpectedTop = topButtons.length === 6 && expectedTop.every(id => topButtons.includes(id)) && !topButtons.includes('nav-settings');
+    const expectedTop = ['nav-income', 'nav-spending', 'nav-analysis', 'nav-products', 'nav-recycle'];
+    const hasExpectedTop = topButtons.length === 5 && expectedTop.every(id => topButtons.includes(id)) && !topButtons.includes('nav-settings') && !topButtons.includes('nav-master');
     const noScaleLabel = !document.getElementById('header-font-scale-label');
 
     // Click top bar gear button -> navigates to settings (without shop/mail forms)
@@ -594,7 +677,7 @@ async function run() {
       && !adminPage.querySelector('#page-set-xerox-rate')
       && !adminPage.querySelector('#page-set-binding-rate');
 
-    const pages = ['income', 'spending', 'analysis', 'products', 'master', 'settings', 'admin', 'recycle'];
+    const pages = ['income', 'spending', 'analysis', 'products', 'settings', 'admin', 'recycle'];
     const shown = {};
     for (const p of pages) {
       showPage(p);
@@ -602,20 +685,26 @@ async function run() {
       const el = document.getElementById('page-' + p);
       shown[p] = !!el && !el.classList.contains('hidden');
     }
+    // Check legacy showPage('master') redirects to Products & Types -> Tab 2
+    showPage('master');
+    await new Promise(r => setTimeout(r, 250));
+    shown.master = !document.getElementById('page-products').classList.contains('hidden')
+      && !document.getElementById('pt-tab-panel-types').classList.contains('hidden');
 
     // Check Master Types tables & dynamic form/filter population
     const incRows = document.querySelectorAll('#master-income-tbody tr').length;
     const expRows = document.querySelectorAll('#master-expense-tbody tr').length;
     const incSelectOpts = document.querySelectorAll('#inc-form-type option').length;
+    const activeIncCount = (state.master.incomeTypes || []).filter(t => t.is_active).length;
     const incFilterCbs = document.querySelectorAll('#income-cat-filter-list .income-cat-cb').length;
     const noIncNotes = !document.getElementById('inc-form-notes');
 
-    return { topButtons, hasExpectedTop, noScaleLabel, settingsOnlyUi, adminHasConfig, shown, incRows, expRows, incSelectOpts, incFilterCbs, noIncNotes };
+    return { topButtons, hasExpectedTop, noScaleLabel, settingsOnlyUi, adminHasConfig, shown, incRows, expRows, incSelectOpts, activeIncCount, incFilterCbs, noIncNotes };
   })()`);
   if (!navResults.hasExpectedTop || !navResults.noScaleLabel || !navResults.settingsOnlyUi || !navResults.adminHasConfig) {
     throw new Error('Navigation/Settings split check failed: ' + JSON.stringify(navResults));
   }
-  if (navResults.incRows < 3 || navResults.expRows < 8 || navResults.incSelectOpts < 3 || navResults.incFilterCbs < 3 || !navResults.noIncNotes) {
+  if (navResults.incRows < 3 || navResults.expRows < 8 || navResults.incSelectOpts !== navResults.activeIncCount || navResults.incFilterCbs < 3 || !navResults.noIncNotes) {
     throw new Error('Master Types / Income Modal dynamic check failed: ' + JSON.stringify(navResults));
   }
   for (const [p, ok] of Object.entries(navResults.shown)) {

@@ -1,8 +1,78 @@
-/** Products & Services Catalog CRUD, Sorting, and Filtering. */
+/** Products & Types Controller: Auto Numeric IDs, Active/Hidden Status, 2-Tab Hub, Sorting & Filtering. */
 
-// =========================================================================
-// 7. SETTINGS & PRODUCTS CATALOG MANAGEMENT
-// =========================================================================
+let _editProductIsActive = true;
+
+function switchProductsTypesTab(tab) {
+  const activeTab = tab === 'types' ? 'types' : 'products';
+  state.productsTypesTab = activeTab;
+
+  const panelProd = document.getElementById('pt-tab-panel-products');
+  const panelTypes = document.getElementById('pt-tab-panel-types');
+  const btnProd = document.getElementById('pt-tab-btn-products');
+  const btnTypes = document.getElementById('pt-tab-btn-types');
+
+  if (panelProd) panelProd.classList.toggle('hidden', activeTab !== 'products');
+  if (panelTypes) panelTypes.classList.toggle('hidden', activeTab !== 'types');
+
+  if (btnProd) {
+    btnProd.setAttribute('aria-selected', activeTab === 'products' ? 'true' : 'false');
+    btnProd.className = activeTab === 'products'
+      ? 'pt-tab-btn pt-tab-active px-4 py-2 rounded-xl text-[13px] font-headline font-bold flex items-center gap-2 transition-all cursor-pointer'
+      : 'pt-tab-btn px-4 py-2 rounded-xl text-[13px] font-headline font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-all cursor-pointer';
+  }
+  if (btnTypes) {
+    btnTypes.setAttribute('aria-selected', activeTab === 'types' ? 'true' : 'false');
+    btnTypes.className = activeTab === 'types'
+      ? 'pt-tab-btn pt-tab-active px-4 py-2 rounded-xl text-[13px] font-headline font-bold flex items-center gap-2 transition-all cursor-pointer'
+      : 'pt-tab-btn px-4 py-2 rounded-xl text-[13px] font-headline font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-all cursor-pointer';
+  }
+}
+
+function updateProductsAndTypesKpis() {
+  const prods = state.products || [];
+  const incTypes = (state.master && state.master.incomeTypes) || [];
+  const expTypes = (state.master && state.master.expenseTypes) || [];
+
+  const pActive = prods.filter(p => p.is_active !== false).length;
+  const pHidden = prods.length - pActive;
+  const iActive = incTypes.filter(t => t.is_active).length;
+  const iHidden = incTypes.length - iActive;
+  const eActive = expTypes.filter(t => t.is_active).length;
+  const eHidden = expTypes.length - eActive;
+
+  const pVal = document.getElementById('kpi-products-total-val');
+  const pSub = document.getElementById('kpi-products-sub');
+  const iVal = document.getElementById('kpi-income-types-val');
+  const iSub = document.getElementById('kpi-income-types-sub');
+  const eVal = document.getElementById('kpi-expense-types-val');
+  const eSub = document.getElementById('kpi-expense-types-sub');
+  const tProdBadge = document.getElementById('pt-tab-products-badge');
+  const tTypesBadge = document.getElementById('pt-tab-types-badge');
+
+  if (pVal) pVal.textContent = String(prods.length);
+  if (pSub) pSub.textContent = `• ${pActive} active • ${pHidden} hidden`;
+  if (iVal) iVal.textContent = String(incTypes.length);
+  if (iSub) iSub.textContent = `• ${iActive} active • ${iHidden} hidden`;
+  if (eVal) eVal.textContent = String(expTypes.length);
+  if (eSub) eSub.textContent = `• ${eActive} active • ${eHidden} hidden`;
+  if (tProdBadge) tProdBadge.textContent = String(prods.length);
+  if (tTypesBadge) tTypesBadge.textContent = String(incTypes.length + expTypes.length);
+}
+
+async function loadNextProductCode() {
+  try {
+    const res = await fetch('/api/products/next-id');
+    if (!res.ok) return;
+    const data = await res.json();
+    const codeInput = document.getElementById('new-prod-code');
+    if (codeInput && data.next_product_code) {
+      codeInput.value = String(data.next_product_code);
+    }
+  } catch (err) {
+    console.error('Could not fetch next product ID:', err);
+  }
+}
+
 async function loadProductsCatalog() {
   try {
     const res = await fetch('/api/products');
@@ -10,12 +80,24 @@ async function loadProductsCatalog() {
       state.products = await res.json();
       renderCatalogTable();
       renderProductsDropdown();
-      const badge = document.getElementById('catalog-count-badge');
-      if (badge) badge.textContent = `${state.products.length} Products & Services`;
+      updateProductsAndTypesKpis();
+      loadNextProductCode();
     }
   } catch (err) {
     console.error("Failed to load catalog:", err);
   }
+}
+
+function setCatalogStatusFilter(status) {
+  const val = ['all', 'active', 'hidden'].includes(status) ? status : 'all';
+  state.catalogStatus = val;
+  document.querySelectorAll('.cat-status-pill').forEach(btn => {
+    const isSelected = btn.getAttribute('data-status-filter') === val;
+    btn.className = isSelected
+      ? 'cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors bg-indigo-50 text-indigo-700'
+      : 'cat-status-pill px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold transition-colors text-slate-600 hover:text-slate-900';
+  });
+  renderCatalogTable();
 }
 
 function renderCatalogTable(filterText = null) {
@@ -24,14 +106,17 @@ function renderCatalogTable(filterText = null) {
 
   const query = (filterText !== null ? filterText : (state.catalogSearch || '')).trim().toLowerCase();
   const allowedCats = state.catalogCategories || [];
+  const statusFilter = state.catalogStatus || 'all';
 
-  let items = state.products.filter(p => {
+  let items = (state.products || []).filter(p => {
+    const isActive = p.is_active !== false;
     const matchesQuery = !query ||
-      p.product_code.toLowerCase().includes(query) ||
-      p.name.toLowerCase().includes(query) ||
-      p.category.toLowerCase().includes(query);
+      String(p.product_code || '').toLowerCase().includes(query) ||
+      String(p.name || '').toLowerCase().includes(query) ||
+      String(p.category || '').toLowerCase().includes(query);
     const matchesCat = allowedCats.length === 0 || allowedCats.includes(p.category);
-    return matchesQuery && matchesCat;
+    const matchesStatus = statusFilter === 'all' || (statusFilter === 'active' ? isActive : !isActive);
+    return matchesQuery && matchesCat && matchesStatus;
   });
 
   // Apply Catalog Sorting
@@ -49,7 +134,7 @@ function renderCatalogTable(filterText = null) {
   if (items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="5" class="py-8 text-center text-slate-400 font-body text-[12px]">
+        <td colspan="6" class="py-8 text-center text-slate-400 font-body text-[12px]">
           No products found matching the selected filters.
         </td>
       </tr>
@@ -58,25 +143,32 @@ function renderCatalogTable(filterText = null) {
   }
 
   tbody.innerHTML = items.map(p => {
+    const isActive = p.is_active !== false;
     const catBadge = buildTypeBadgeHtml('income', p.category, p.income_type_color);
     return `
-      <tr class="hover:bg-slate-50/70 transition-colors">
-        <td class="py-3 px-4 font-mono font-bold text-indigo-700">
-          <span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-100">${p.product_code}</span>
+      <tr class="hover:bg-slate-50/70 transition-colors ${isActive ? '' : 'opacity-65'}">
+        <td class="py-3 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-100">${escapeHtml(p.product_code)}</span>
         </td>
-        <td class="py-3 px-4 font-medium text-slate-900">${p.name}</td>
+        <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(p.name)}</td>
         <td class="py-3 px-4">
           ${catBadge}
         </td>
-        <td class="py-3 px-4 text-right font-headline font-bold text-slate-900">
-          ₹${p.price.toFixed(2)}
+        <td class="py-3 px-4 text-right font-headline font-bold text-slate-900 whitespace-nowrap tabular-nums">
+          ₹${Number(p.price).toFixed(2)}
         </td>
-        <td class="py-3 px-4 text-right">
+        <td class="py-3 px-4">
+          <button type="button" onclick="toggleProductActive(${Number(p.id)}, ${isActive ? 'false' : 'true'})"
+            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+            ${isActive ? 'Active' : 'Hidden'}
+          </button>
+        </td>
+        <td class="py-3 px-4 text-right whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
-            <button onclick="openEditProduct(${p.id})" title="Edit product" class="p-1.5 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors">
+            <button type="button" onclick="openEditProduct(${Number(p.id)})" title="Edit product" class="p-1.5 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors">
               <span class="material-symbols-outlined text-[18px]">edit</span>
             </button>
-            <button onclick="deleteProductItem(${p.id}, '${p.product_code}', '${p.name.replace(/'/g, "\\'")}')" title="Delete product" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+            <button type="button" onclick="deleteProductItem(${Number(p.id)})" title="Delete product" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
               <span class="material-symbols-outlined text-[18px]">delete</span>
             </button>
           </div>
@@ -84,6 +176,23 @@ function renderCatalogTable(filterText = null) {
       </tr>
     `;
   }).join('');
+}
+
+async function toggleProductActive(id, nextActive) {
+  try {
+    const res = await fetch(`/api/products/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_active: Boolean(nextActive) }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update product status');
+    const updatedName = (data.product && data.product.name) || 'Product';
+    showToast(`${updatedName} set to ${nextActive ? 'Active' : 'Hidden'}`);
+    await loadProductsCatalog();
+  } catch (err) {
+    showToast(err.message || 'Error updating status', 'error');
+  }
 }
 
 function toggleCatalogPriceSort() {
@@ -143,6 +252,7 @@ function resetCatalogFilters() {
   const catBtnLabel = document.getElementById('catalog-cat-btn-label');
   if (catBtnLabel) catBtnLabel.textContent = 'Categories: All';
 
+  setCatalogStatusFilter('all');
   syncCatalogSortUI();
   renderCatalogTable();
   showToast("Catalog filters reset");
@@ -183,26 +293,25 @@ function syncCatalogSortUI() {
 
 async function handleNewProductSubmit(e) {
   e.preventDefault();
-  const codeInput = document.getElementById('new-prod-code');
   const nameInput = document.getElementById('new-prod-name');
   const priceInput = document.getElementById('new-prod-price');
   const catInput = document.getElementById('new-prod-category');
 
-  const product_code = codeInput.value.trim().toUpperCase();
   const name = nameInput.value.trim();
   const price = parseFloat(priceInput.value) || 0;
   const category = catInput.value;
 
-  if (!product_code || !name) {
-    showToast("Product ID and Product Name are required", "error");
+  if (!name) {
+    showToast("Product Name is required", "error");
     return;
   }
 
   try {
+    // Omit product_code so backend safely assigns the next sequential number (1, 2, 3, 4...)
     const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_code, name, price, category })
+      body: JSON.stringify({ name, price, category, is_active: true })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -210,17 +319,19 @@ async function handleNewProductSubmit(e) {
       return;
     }
 
-    showToast(`Product [${product_code}] ${name} added!`);
-    codeInput.value = '';
+    showToast(`Product #${data.product_code} — ${data.name} added!`);
     nameInput.value = '';
     priceInput.value = '';
-    loadProductsCatalog();
+    await loadProductsCatalog();
   } catch (err) {
     showToast("Network error while adding product", "error");
   }
 }
 
-async function deleteProductItem(id, code, name) {
+async function deleteProductItem(id) {
+  const prod = (state.products || []).find(item => Number(item.id) === Number(id));
+  const code = prod ? prod.product_code : String(id);
+  const name = prod ? prod.name : '';
   const ok = await showConfirmModal({
     title: 'Delete Product?',
     badge: code,
@@ -236,15 +347,36 @@ async function deleteProductItem(id, code, name) {
     const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error("Delete failed");
     showToast(`Deleted product ${code}`);
-    loadProductsCatalog();
+    await loadProductsCatalog();
   } catch (err) {
     showToast("Error deleting product", "error");
   }
 }
 
+function _renderEditProductActiveBtn() {
+  const btn = document.getElementById('edit-prod-active-btn');
+  const dot = document.getElementById('edit-prod-active-dot');
+  const label = document.getElementById('edit-prod-active-label');
+  if (!btn || !dot || !label) return;
+  if (_editProductIsActive) {
+    btn.className = 'w-full h-9 px-3 rounded-xl border text-[12px] font-headline font-semibold flex items-center justify-center gap-1.5 transition-colors bg-emerald-50 text-emerald-700 border-emerald-200';
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+    label.textContent = 'Active (Visible on Billing)';
+  } else {
+    btn.className = 'w-full h-9 px-3 rounded-xl border text-[12px] font-headline font-semibold flex items-center justify-center gap-1.5 transition-colors bg-slate-100 text-slate-500 border-slate-200';
+    dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+    label.textContent = 'Hidden (Not on Billing)';
+  }
+}
+
+function toggleEditProductActiveDraft() {
+  _editProductIsActive = !_editProductIsActive;
+  _renderEditProductActiveBtn();
+}
+
 async function openEditProduct(id) {
   try {
-    let p = state.products.find(item => item.id === id);
+    let p = (state.products || []).find(item => Number(item.id) === Number(id));
     if (!p) {
       const res = await fetch(`/api/products/${id}`);
       if (res.ok) p = await res.json();
@@ -256,6 +388,8 @@ async function openEditProduct(id) {
     document.getElementById('edit-prod-name').value = p.name;
     document.getElementById('edit-prod-category').value = p.category || 'Xerox Services';
     document.getElementById('edit-prod-price').value = p.price;
+    _editProductIsActive = p.is_active !== false;
+    _renderEditProductActiveBtn();
 
     openModal('modal-edit-product');
   } catch (err) {
@@ -266,7 +400,7 @@ async function openEditProduct(id) {
 async function handleEditProductSubmit(e) {
   e.preventDefault();
   const id = document.getElementById('edit-prod-id').value;
-  const product_code = document.getElementById('edit-prod-code').value.trim().toUpperCase();
+  const product_code = document.getElementById('edit-prod-code').value.trim();
   const name = document.getElementById('edit-prod-name').value.trim();
   const price = parseFloat(document.getElementById('edit-prod-price').value) || 0;
   const category = document.getElementById('edit-prod-category').value;
@@ -280,7 +414,7 @@ async function handleEditProductSubmit(e) {
     const res = await fetch(`/api/products/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_code, name, price, category })
+      body: JSON.stringify({ product_code, name, price, category, is_active: _editProductIsActive })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -290,7 +424,7 @@ async function handleEditProductSubmit(e) {
 
     showToast(`Product [${product_code}] updated!`);
     closeModal('modal-edit-product');
-    loadProductsCatalog();
+    await loadProductsCatalog();
   } catch (err) {
     showToast("Network error while updating product", "error");
   }

@@ -65,8 +65,11 @@ async function loadUiSettingsFromServer() {
       localStorage.setItem('text_spacing', String(s.text_spacing));
     }
     if (s.accent_color) {
-      document.documentElement.setAttribute('data-accent', s.accent_color);
+      _applyAccentPalette(s.accent_color);
       localStorage.setItem('accent_color', s.accent_color);
+      if (/^#[0-9a-fA-F]{6}$/.test(s.accent_color)) {
+        localStorage.setItem('accent_custom_hex', s.accent_color.toLowerCase());
+      }
     }
     if (typeof s.high_contrast === 'boolean') {
       document.documentElement.classList.toggle('high-contrast', s.high_contrast);
@@ -260,22 +263,77 @@ function updateTextSpacingUI() {
   }
 }
 
+const _PRESET_ACCENTS = ['blue', 'crimson', 'emerald', 'amber', 'purple', 'orange'];
+const _ACCENT_VARS = ['--brand-50', '--brand-100', '--brand-600', '--brand-700', '--brand-800', '--btn-bg', '--btn-hover'];
+
+function _mixHex(hex, targetRgb, weight) {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const nr = Math.round(r * (1 - weight) + targetRgb[0] * weight);
+  const ng = Math.round(g * (1 - weight) + targetRgb[1] * weight);
+  const nb = Math.round(b * (1 - weight) + targetRgb[2] * weight);
+  return `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`;
+}
+
+function _applyAccentPalette(colorKey) {
+  const root = document.documentElement;
+  if (typeof colorKey === 'string' && /^#[0-9a-fA-F]{6}$/.test(colorKey.trim())) {
+    const hex = colorKey.trim().toLowerCase();
+    root.setAttribute('data-accent', 'custom');
+    root.style.setProperty('--brand-50', _mixHex(hex, [255, 255, 255], 0.90));
+    root.style.setProperty('--brand-100', _mixHex(hex, [255, 255, 255], 0.78));
+    root.style.setProperty('--brand-600', _mixHex(hex, [255, 255, 255], 0.14));
+    root.style.setProperty('--brand-700', hex);
+    root.style.setProperty('--brand-800', _mixHex(hex, [0, 0, 0], 0.20));
+    root.style.setProperty('--btn-bg', _mixHex(hex, [0, 0, 0], 0.08));
+    root.style.setProperty('--btn-hover', _mixHex(hex, [255, 255, 255], 0.16));
+    return hex;
+  }
+  const key = _PRESET_ACCENTS.includes(colorKey) ? colorKey : 'blue';
+  root.setAttribute('data-accent', key);
+  _ACCENT_VARS.forEach(v => root.style.removeProperty(v));
+  return key;
+}
+
 function setAccentColor(colorKey) {
-  const valid = ['blue', 'crimson', 'emerald', 'amber', 'purple', 'orange'];
-  const key = valid.includes(colorKey) ? colorKey : 'blue';
-  document.documentElement.setAttribute('data-accent', key);
+  const key = _applyAccentPalette(colorKey);
   localStorage.setItem('accent_color', key);
   updateAccentColorUI();
   _persistUiSettings({ accent_color: key });
 }
 
+function openCustomAccentPicker() {
+  const input = document.getElementById('accent-custom-input');
+  if (!input) return;
+  const current = localStorage.getItem('accent_color') || '';
+  if (/^#[0-9a-fA-F]{6}$/.test(current)) {
+    input.value = current;
+  }
+  input.click();
+}
+
+function setCustomAccentColor(hexVal, saveToServer = true) {
+  if (!/^#[0-9a-fA-F]{6}$/.test((hexVal || '').trim())) return;
+  const hex = _applyAccentPalette(hexVal);
+  localStorage.setItem('accent_color', hex);
+  localStorage.setItem('accent_custom_hex', hex);
+  updateAccentColorUI();
+  if (saveToServer) {
+    _persistUiSettings({ accent_color: hex });
+  }
+}
+
 function updateAccentColorUI() {
   const current = localStorage.getItem('accent_color') || 'blue';
-  ['blue', 'crimson', 'emerald', 'amber', 'purple', 'orange'].forEach(key => {
+  const isCustom = /^#[0-9a-fA-F]{6}$/.test(current);
+
+  _PRESET_ACCENTS.forEach(key => {
     const swatch = document.getElementById(`accent-swatch-${key}`);
     if (!swatch) return;
     const icon = swatch.querySelector('.accent-swatch-check');
-    if (key === current) {
+    if (!isCustom && key === current) {
       swatch.classList.add('ring-2', 'ring-offset-2', 'ring-slate-400');
       if (icon) icon.classList.remove('hidden');
     } else {
@@ -283,6 +341,33 @@ function updateAccentColorUI() {
       if (icon) icon.classList.add('hidden');
     }
   });
+
+  const customSwatch = document.getElementById('accent-swatch-custom');
+  const customIcon = document.getElementById('accent-custom-icon');
+  const customHexLabel = document.getElementById('accent-custom-hex');
+  const customInput = document.getElementById('accent-custom-input');
+  const savedHex = localStorage.getItem('accent_custom_hex') || '#0d9488';
+
+  if (customInput) customInput.value = isCustom ? current : savedHex;
+  if (customSwatch) {
+    if (isCustom) {
+      customSwatch.style.background = current;
+      customSwatch.classList.add('ring-2', 'ring-offset-2', 'ring-slate-400');
+      if (customIcon) customIcon.textContent = 'check';
+    } else {
+      customSwatch.style.background = 'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)';
+      customSwatch.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-400');
+      if (customIcon) customIcon.textContent = 'colorize';
+    }
+  }
+  if (customHexLabel) {
+    if (isCustom) {
+      customHexLabel.textContent = current.toUpperCase();
+      customHexLabel.classList.remove('hidden');
+    } else {
+      customHexLabel.classList.add('hidden');
+    }
+  }
 }
 
 function setContrastLevel(enabled) {
@@ -309,7 +394,7 @@ const I18N_DICT = {
     nav_income: 'Income & Billing',
     nav_spending: 'Spending Details',
     nav_analysis: 'Income Analysis',
-    nav_products: 'Products Catalog',
+    nav_products: 'Products & Types',
     nav_master: 'Master Types',
     nav_settings: 'Settings',
     nav_recycle: 'Recycle Bin',
@@ -335,7 +420,7 @@ const I18N_DICT = {
     nav_income: 'வருமானம் & பில்லிங்',
     nav_spending: 'செலவு விவரங்கள்',
     nav_analysis: 'வருமான பகுப்பாய்வு',
-    nav_products: 'பொருட்கள் பட்டியல்',
+    nav_products: 'பொருட்கள் & வகைகள்',
     nav_master: 'வகைகள் மேலாண்மை',
     nav_settings: 'அமைப்புகள்',
     nav_recycle: 'மறுசுழற்சி தொட்டி',
@@ -361,7 +446,7 @@ const I18N_DICT = {
     nav_income: 'आय और बिलिंग',
     nav_spending: 'खर्च विवरण',
     nav_analysis: 'आय विश्लेषण',
-    nav_products: 'उत्पाद सूची',
+    nav_products: 'उत्पाद और प्रकार',
     nav_master: 'मास्टर प्रकार',
     nav_settings: 'सेटिंग्स',
     nav_recycle: 'रीसायकल बिन',

@@ -1,4 +1,94 @@
-/** Master Types Controller: Dynamic Income Types & Expense Types synced across all forms, filters, and charts. */
+/** Master Types Controller: Dynamic Income & Expense Types + Maximin Perceptual RGB Auto-Color Picker. */
+
+const _masterColorCycleIdx = { income: 0, expense: 0 };
+
+function _hexToRgb(hex) {
+  const clean = String(hex || '#2563eb').replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return { r: 37, g: 99, b: 235 };
+  const num = parseInt(full, 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function _hslToHex(h, s, l) {
+  const sat = s / 100;
+  const lig = l / 100;
+  const k = n => (n + h / 30) % 12;
+  const a = sat * Math.min(lig, 1 - lig);
+  const f = n => lig - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = x => Math.round(255 * x).toString(16).padStart(2, '0');
+  return (`#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`).toUpperCase();
+}
+
+function _redmeanDist(hexA, hexB) {
+  const a = _hexToRgb(hexA);
+  const b = _hexToRgb(hexB);
+  const rMean = (a.r + b.r) / 2;
+  const dr = a.r - b.r;
+  const dg = a.g - b.g;
+  const db = a.b - b.b;
+  return Math.sqrt((2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db);
+}
+
+function getRankedDistinctColors(usedHexList) {
+  const used = (usedHexList || []).filter(Boolean);
+  const candidates = [];
+  for (let h = 0; h < 360; h += 10) {
+    // Lower lightness slightly on yellow-green band for crisp legibility on both Light & Dark UI
+    const light = (h >= 45 && h <= 155) ? 40 : 48;
+    const hex = _hslToHex(h, 74, light);
+    let minDist = Infinity;
+    for (const u of used) {
+      minDist = Math.min(minDist, _redmeanDist(hex, u));
+    }
+    candidates.push({ hex, minDist: used.length ? minDist : 999 });
+  }
+  candidates.sort((a, b) => b.minDist - a.minDist);
+  return candidates;
+}
+
+function _updateMasterColorHint(kind, hex, isAuto) {
+  const isExp = kind === 'expense';
+  const dot = document.getElementById(isExp ? 'master-exp-color-dot' : 'master-inc-color-dot');
+  const hint = document.getElementById(isExp ? 'master-exp-rgb-hint' : 'master-inc-rgb-hint');
+  const rgb = _hexToRgb(hex);
+  if (dot) dot.style.backgroundColor = hex;
+  if (hint) {
+    hint.textContent = isAuto
+      ? `Next: ${hex.toUpperCase()} • rgb(${rgb.r}, ${rgb.g}, ${rgb.b}) (farthest unused)`
+      : `Custom: ${hex.toUpperCase()} • rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+  }
+}
+
+function applyAutoSuggestedMasterColor(kind, resetCycle = false) {
+  const isExp = kind === 'expense';
+  const input = document.getElementById(isExp ? 'master-exp-color' : 'master-inc-color');
+  const list = isExp ? (state.master.expenseTypes || []) : (state.master.incomeTypes || []);
+  if (resetCycle) _masterColorCycleIdx[kind] = 0;
+
+  // Greedy Maximin queue so each click on Refresh jumps to a noticeably different hue
+  const simUsed = list.map(t => t.color_hex).filter(Boolean);
+  const pool = [];
+  for (let i = 0; i < 8; i++) {
+    const ranked = getRankedDistinctColors(simUsed);
+    if (!ranked.length) break;
+    pool.push(ranked[0].hex);
+    simUsed.push(ranked[0].hex);
+  }
+  const picked = pool[(_masterColorCycleIdx[kind] || 0) % pool.length] || '#2563EB';
+  if (input) input.value = picked;
+  _updateMasterColorHint(kind, picked, true);
+  return picked;
+}
+
+function cycleSuggestedMasterColor(kind) {
+  _masterColorCycleIdx[kind] = (_masterColorCycleIdx[kind] || 0) + 1;
+  applyAutoSuggestedMasterColor(kind, false);
+}
+
+function onManualMasterColorPick(kind, hex) {
+  _updateMasterColorHint(kind, hex, false);
+}
 
 function getMasterColor(kind, name) {
   const list = kind === 'expense' ? state.master.expenseTypes : state.master.incomeTypes;
@@ -22,6 +112,9 @@ async function loadMasterTypes() {
 
     syncMasterDropdownsAndFilters();
     renderMasterTables();
+    applyAutoSuggestedMasterColor('income', true);
+    applyAutoSuggestedMasterColor('expense', true);
+    if (typeof updateProductsAndTypesKpis === 'function') updateProductsAndTypesKpis();
   } catch (err) {
     console.error("Failed to load master types:", err);
   }
@@ -122,10 +215,10 @@ function _renderSingleMasterTable(kind, tbodyId, countId) {
       </td>
       <td class="py-2.5 px-4 text-right">
         <div class="inline-flex items-center gap-1">
-          <button type="button" onclick="editMasterType('${kind}', ${t.id}, '${escapeHtml(t.name).replace(/'/g, "\\'")}', '${t.color_hex}')" title="Rename Type" class="p-1 text-slate-400 hover:text-indigo-700 rounded">
+          <button type="button" onclick="editMasterType('${kind}', ${t.id})" title="Edit Type" class="p-1 text-slate-400 hover:text-indigo-700 rounded">
             <span class="material-symbols-outlined text-[17px]">edit</span>
           </button>
-          <button type="button" onclick="deleteMasterType('${kind}', ${t.id}, '${escapeHtml(t.name).replace(/'/g, "\\'")}')" title="Delete Type" class="p-1 text-slate-400 hover:text-rose-600 rounded">
+          <button type="button" onclick="deleteMasterType('${kind}', ${t.id})" title="Delete Type" class="p-1 text-slate-400 hover:text-rose-600 rounded">
             <span class="material-symbols-outlined text-[17px]">delete</span>
           </button>
         </div>
@@ -188,29 +281,112 @@ async function toggleMasterTypeActive(kind, id, nextActive) {
   }
 }
 
-async function editMasterType(kind, id, currentName, currentColor) {
-  const newName = prompt(`Rename ${kind} type:`, currentName);
-  if (newName === null) return;
-  const trimmed = newName.trim();
-  if (!trimmed) return;
+let _editMasterIsActive = true;
+
+function _findMasterType(kind, id) {
+  const list = kind === 'expense' ? (state.master.expenseTypes || []) : (state.master.incomeTypes || []);
+  return list.find(t => Number(t.id) === Number(id)) || null;
+}
+
+function _renderEditMasterActiveBtn() {
+  const btn = document.getElementById('edit-master-active-btn');
+  const dot = document.getElementById('edit-master-active-dot');
+  const label = document.getElementById('edit-master-active-label');
+  if (!btn || !dot || !label) return;
+  if (_editMasterIsActive) {
+    btn.className = 'w-full h-9 px-3 rounded-xl border text-[12px] font-headline font-semibold flex items-center justify-center gap-1.5 transition-colors bg-emerald-50 text-emerald-700 border-emerald-200';
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+    label.textContent = 'Active';
+  } else {
+    btn.className = 'w-full h-9 px-3 rounded-xl border text-[12px] font-headline font-semibold flex items-center justify-center gap-1.5 transition-colors bg-slate-100 text-slate-500 border-slate-200';
+    dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+    label.textContent = 'Hidden';
+  }
+}
+
+function toggleEditMasterActiveDraft() {
+  _editMasterIsActive = !_editMasterIsActive;
+  _renderEditMasterActiveBtn();
+}
+
+function updateMasterEditPreview() {
+  const kind = document.getElementById('edit-master-kind')?.value || 'income';
+  const name = (document.getElementById('edit-master-name')?.value || '').trim() || 'Type Name';
+  const color = document.getElementById('edit-master-color')?.value || (kind === 'expense' ? '#D97706' : '#059669');
+  const hexEl = document.getElementById('edit-master-color-hex');
+  const prevEl = document.getElementById('edit-master-preview-wrap');
+  if (hexEl) hexEl.textContent = color.toUpperCase();
+  if (prevEl) prevEl.innerHTML = buildTypeBadgeHtml(kind, name, color);
+}
+
+function editMasterType(kind, id) {
+  const item = _findMasterType(kind, id);
+  if (!item) {
+    showToast('Type not found. Refresh and try again.', 'error');
+    return;
+  }
+
+  const isExp = kind === 'expense';
+  document.getElementById('edit-master-kind').value = isExp ? 'expense' : 'income';
+  document.getElementById('edit-master-id').value = String(item.id);
+  document.getElementById('edit-master-name').value = item.name || '';
+  document.getElementById('edit-master-color').value = item.color_hex || (isExp ? '#D97706' : '#059669');
+  _editMasterIsActive = Boolean(item.is_active);
+  _renderEditMasterActiveBtn();
+
+  const titleEl = document.getElementById('edit-master-title');
+  const idBadge = document.getElementById('edit-master-id-badge');
+  const iconBox = document.getElementById('edit-master-icon-box');
+  const iconEl = document.getElementById('edit-master-icon');
+  const saveBtn = document.getElementById('edit-master-save-btn');
+
+  if (titleEl) titleEl.textContent = isExp ? 'Edit Expense Type' : 'Edit Income Type';
+  if (idBadge) idBadge.textContent = `ID #${item.id}`;
+  if (iconEl) iconEl.textContent = isExp ? 'account_balance_wallet' : 'payments';
+  if (iconBox) {
+    iconBox.className = isExp
+      ? 'w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0'
+      : 'w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0';
+  }
+  if (saveBtn) {
+    saveBtn.className = isExp
+      ? 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[12px] font-headline font-semibold shadow-sm flex items-center gap-1.5 transition-all'
+      : 'px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-headline font-semibold shadow-sm flex items-center gap-1.5 transition-all';
+  }
+
+  updateMasterEditPreview();
+  openModal('modal-edit-master-type');
+  setTimeout(() => document.getElementById('edit-master-name')?.focus(), 50);
+}
+
+async function handleEditMasterTypeSubmit(e) {
+  e.preventDefault();
+  const kind = document.getElementById('edit-master-kind')?.value || 'income';
+  const id = document.getElementById('edit-master-id')?.value;
+  const trimmed = (document.getElementById('edit-master-name')?.value || '').trim();
+  const color_hex = document.getElementById('edit-master-color')?.value || (kind === 'expense' ? '#D97706' : '#059669');
+  if (!trimmed || !id) return;
 
   const url = kind === 'expense' ? `/api/master/expense-types/${id}` : `/api/master/income-types/${id}`;
   try {
     const res = await fetch(url, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: trimmed, color_hex: currentColor }),
+      body: JSON.stringify({ name: trimmed, color_hex, is_active: _editMasterIsActive }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to rename type');
-    showToast(`Renamed to ${data.name}`);
+    if (!res.ok) throw new Error(data.error || 'Failed to update type');
+    closeModal('modal-edit-master-type');
+    showToast(`Updated ${data.name}`);
     await loadMasterTypes();
   } catch (err) {
-    showToast(err.message || 'Error renaming type', 'error');
+    showToast(err.message || 'Error updating type', 'error');
   }
 }
 
-async function deleteMasterType(kind, id, name) {
+async function deleteMasterType(kind, id) {
+  const item = _findMasterType(kind, id);
+  const name = item ? item.name : `#${id}`;
   const kindLabel = kind === 'expense' ? 'Expense Type' : 'Income Type';
   const ok = await showConfirmModal({
     title: `Delete ${kindLabel}?`,

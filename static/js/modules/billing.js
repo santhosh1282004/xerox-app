@@ -37,13 +37,16 @@ function renderProductsDropdown() {
   const select = document.getElementById('item-product-select');
   if (!select) return;
   const currentVal = select.value;
+  const activeProducts = (state.products || []).filter(p => p.is_active !== false);
   select.innerHTML = '<option value="">-- Select Product / Service --</option>' +
-    state.products.map(p => `
+    activeProducts.map(p => `
       <option value="${escapeHtml(p.product_code)}" data-name="${escapeHtml(p.name)}" data-rate="${Number(p.price)}">
         ${escapeHtml(p.name)} (₹${Number(p.price).toFixed(2)}) [${escapeHtml(p.product_code)}]
       </option>
     `).join('');
-  if (currentVal) select.value = currentVal;
+  if (currentVal && activeProducts.some(p => p.product_code === currentVal)) {
+    select.value = currentVal;
+  }
 }
 
 function onProductNameSelect(prodCode) {
@@ -448,6 +451,32 @@ function printBillReceipt() {
   return generateAndSaveBill(true);
 }
 
+function _formatInrBill(amount) {
+  return `₹${Number(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function _getBillPaymentMeta(bill) {
+  const st = String(bill.payment_status || 'PAID').trim().toUpperCase();
+  const method = String(bill.payment_method || 'Cash').trim();
+  if (st === 'CANCELLED') {
+    return { text: 'Status: CANCELLED', color: '#DC2626', isCancelled: true };
+  }
+  if (st === 'NOT PAID' || st === 'UNPAID' || st === 'PENDING') {
+    return { text: 'Payment Pending', color: '#D97706', isCancelled: false };
+  }
+  return { text: `Paid by ${method}`, color: '#059669', isCancelled: false };
+}
+
+function _fitCanvasFont(ctx, fontSpecFn, maxPx, minPx, text, maxWidth) {
+  let px = maxPx;
+  while (px > minPx) {
+    ctx.font = fontSpecFn(px);
+    if (ctx.measureText(text).width <= maxWidth) return ctx.font;
+    px -= 1;
+  }
+  return fontSpecFn(minPx);
+}
+
 async function viewPrintBill(billId, autoPrint = false) {
   try {
     const res = await fetch(`/api/bills/${billId}`);
@@ -457,57 +486,88 @@ async function viewPrintBill(billId, autoPrint = false) {
     const printableBox = document.getElementById('printable-receipt-content');
     if (!printableBox) return;
 
+    const payMeta = _getBillPaymentMeta(bill);
+    const totalStr = _formatInrBill(bill.total);
+    const totalFontPx = totalStr.length > 16 ? '11px' : (totalStr.length > 12 ? '12px' : '13.5px');
+
     printableBox.innerHTML = `
-      <div class="receipt-preview-paper">
+      <div class="receipt-preview-paper" style="width: 100%; overflow: hidden;">
         <div class="receipt-dash-border" style="text-align: center; padding-bottom: 8px; margin-bottom: 8px;">
-          <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
-            <img src="/static/img/sri_sakthi_logo.png" alt="${bill.shop.name}" style="height: 82px; max-width: 92%; object-fit: contain; display: block; margin: 0 auto;">
-          </div>
-          <div class="receipt-sub" style="font-size: 10px;">${bill.shop.address}</div>
-          <div class="receipt-sub" style="font-size: 10px;">Ph: ${bill.shop.phone} ${bill.shop.gst_number ? `| GST: ${bill.shop.gst_number}` : ''}</div>
-          <div style="font-size: 12px; font-weight: bold; margin-top: 4px; letter-spacing: 0.5px;">TAX INVOICE: ${bill.bill_number}</div>
+          ${bill.shop && bill.shop.has_logo && bill.shop.logo_url
+            ? `<div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
+                <img src="${escapeHtml(bill.shop.logo_url)}" alt="${escapeHtml(bill.shop.name)}" style="height: 82px; max-width: 92%; object-fit: contain; display: block; margin: 0 auto;">
+              </div>`
+            : `<div style="font-size: 16px; font-weight: 800; letter-spacing: 0.3px; margin-bottom: 4px; word-break: break-word;">${escapeHtml((bill.shop && bill.shop.name) || 'Sri Sakthi Xerox')}</div>`
+          }
+          <div class="receipt-sub" style="font-size: 10px; word-break: break-word;">${escapeHtml(bill.shop.address)}</div>
+          <div class="receipt-sub" style="font-size: 10px;">Ph: ${escapeHtml(bill.shop.phone)} ${bill.shop.gst_number ? `| GST: ${escapeHtml(bill.shop.gst_number)}` : ''}</div>
+          <div style="font-size: 12px; font-weight: bold; margin-top: 4px; letter-spacing: 0.5px;">TAX INVOICE: ${escapeHtml(bill.bill_number)}</div>
+          ${payMeta.isCancelled ? `<div style="display:inline-block;margin-top:6px;padding:2px 10px;border:1.5px solid #dc2626;border-radius:6px;color:#dc2626;font-size:10px;font-weight:800;letter-spacing:1px;">CANCELLED BILL</div>` : ''}
         </div>
-        <div class="receipt-sub" style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
-          <span>Date: ${bill.created_at}</span>
-          <span>Ph: ${bill.customer_phone || '—'}</span>
+        <div class="receipt-sub" style="display: flex; justify-content: space-between; gap: 8px; font-size: 10px; margin-bottom: 4px;">
+          <span>Date: ${escapeHtml(bill.created_at)}</span>
+          <span style="white-space: nowrap;">Ph: ${escapeHtml(bill.customer_phone || '—')}</span>
         </div>
-        <div class="receipt-solid-divider" style="font-size: 11px; margin-bottom: 6px; font-weight: bold; padding-bottom: 4px;">
-          Customer: ${bill.customer_name}
+        <div class="receipt-solid-divider" style="font-size: 11px; margin-bottom: 6px; font-weight: bold; padding-bottom: 4px; word-break: break-word; overflow-wrap: anywhere;">
+          Customer: ${escapeHtml(bill.customer_name)}
         </div>
         <div style="margin-bottom: 8px;">
-          <table style="width: 100%; font-size: 10px; border-collapse: collapse;">
+          <table style="width: 100%; table-layout: fixed; font-size: 10px; border-collapse: collapse;">
+            <colgroup>
+              <col style="width: 44%;">
+              <col style="width: 10%;">
+              <col style="width: 21%;">
+              <col style="width: 25%;">
+            </colgroup>
             <thead>
               <tr class="receipt-dash-border">
-                <th style="text-align: left; padding: 2px 0;">Item</th>
-                <th style="text-align: center; padding: 2px 0;">Qty</th>
-                <th style="text-align: right; padding: 2px 0;">Rate</th>
+                <th style="text-align: left; padding: 2px 4px 2px 0;">Item</th>
+                <th style="text-align: center; padding: 2px 2px;">Qty</th>
+                <th style="text-align: right; padding: 2px 4px;">Rate</th>
                 <th style="text-align: right; padding: 2px 0;">Total</th>
               </tr>
             </thead>
             <tbody>
-              ${bill.items.map(it => `
+              ${bill.items.map(it => {
+                const rateStr = _formatInrBill(it.rate);
+                const lineStr = _formatInrBill(it.line_total);
+                const isHuge = rateStr.length > 11 || lineStr.length > 12;
+                const itemLabel = `${it.product_code ? `<strong>[${escapeHtml(it.product_code)}]</strong> ` : ''}${escapeHtml(it.item_name)}`;
+                if (isHuge) {
+                  return `
+                  <tr>
+                    <td colspan="4" style="padding: 4px 0 6px; vertical-align: top;">
+                      <div style="word-break: break-word; overflow-wrap: anywhere; margin-bottom: 2px;">${itemLabel}</div>
+                      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 9.5px; font-variant-numeric: tabular-nums;">
+                        <span class="receipt-sub">${it.quantity} × ${rateStr}</span>
+                        <strong style="white-space: nowrap;">${lineStr}</strong>
+                      </div>
+                    </td>
+                  </tr>`;
+                }
+                return `
                 <tr>
-                  <td style="padding: 2px 0;">${it.product_code ? `<strong>[${it.product_code}]</strong> ` : ''}${it.item_name}</td>
-                  <td style="text-align: center; padding: 2px 0;">${it.quantity}</td>
-                  <td style="text-align: right; padding: 2px 0;">₹${it.rate.toFixed(2)}</td>
-                  <td style="text-align: right; font-weight: bold; padding: 2px 0;">₹${it.line_total.toFixed(2)}</td>
-                </tr>
-              `).join('')}
+                  <td style="padding: 3px 4px 3px 0; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;">${itemLabel}</td>
+                  <td style="text-align: center; padding: 3px 2px; vertical-align: top;">${it.quantity}</td>
+                  <td style="text-align: right; padding: 3px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: top;">${rateStr}</td>
+                  <td style="text-align: right; font-weight: bold; padding: 3px 0; white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: top;">${lineStr}</td>
+                </tr>`;
+              }).join('')}
             </tbody>
           </table>
         </div>
         <div class="receipt-top-dash" style="padding-top: 6px; font-size: 11px;">
-          <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span><span>₹${bill.subtotal.toFixed(2)}</span></div>
-          ${bill.discount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount:</span><span>-₹${bill.discount.toFixed(2)}</span></div>` : ''}
-          ${bill.extra_charges > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Extra / GST:</span><span>+₹${bill.extra_charges.toFixed(2)}</span></div>` : ''}
-          <div class="receipt-solid-top" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; padding-top: 4px; margin-top: 4px;">
-            <span>Grand Total:</span>
-            <span>₹${bill.total.toFixed(2)}</span>
+          <div style="display: flex; justify-content: space-between; gap: 10px;"><span>Subtotal:</span><span style="white-space: nowrap; font-variant-numeric: tabular-nums;">${_formatInrBill(bill.subtotal)}</span></div>
+          ${bill.discount > 0 ? `<div style="display: flex; justify-content: space-between; gap: 10px;"><span>Discount:</span><span style="white-space: nowrap; font-variant-numeric: tabular-nums;">-${_formatInrBill(bill.discount)}</span></div>` : ''}
+          ${bill.extra_charges > 0 ? `<div style="display: flex; justify-content: space-between; gap: 10px;"><span>Extra / GST:</span><span style="white-space: nowrap; font-variant-numeric: tabular-nums;">+${_formatInrBill(bill.extra_charges)}</span></div>` : ''}
+          <div class="receipt-solid-top" style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; font-weight: bold; padding-top: 4px; margin-top: 4px;">
+            <span style="flex-shrink: 0;">Grand Total:</span>
+            <span style="font-size: ${totalFontPx}; white-space: nowrap; font-variant-numeric: tabular-nums; color: ${payMeta.isCancelled ? '#dc2626' : 'inherit'};">${totalStr}</span>
           </div>
         </div>
-        <div class="receipt-soft-top-dash receipt-sub" style="text-align: center; margin-top: 12px; font-size: 9px; padding-top: 6px;">
-          <div>Status: PAID (${bill.payment_method.toUpperCase()})</div>
-          <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing Sri Sakthi Xerox! Please visit again.</div>
+        <div class="receipt-soft-top-dash receipt-sub" style="text-align: center; margin-top: 12px; font-size: 10px; padding-top: 6px;">
+          <div style="font-weight: 700; color: ${payMeta.color};">${payMeta.text}</div>
+          <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing ${escapeHtml(bill.shop.name || 'Sri Sakthi Xerox')}! Please visit again.</div>
         </div>
       </div>
     `;
@@ -564,9 +624,26 @@ function _wrapCanvasText(ctx, text, maxWidth) {
   let line = '';
   for (const w of words) {
     const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = w;
+    if (ctx.measureText(test).width > maxWidth) {
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+      // Hard-break single overlong words with no spaces
+      if (ctx.measureText(w).width > maxWidth) {
+        let chunk = '';
+        for (const ch of w) {
+          if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk += ch;
+          }
+        }
+        line = chunk;
+      } else {
+        line = w;
+      }
     } else {
       line = test;
     }
@@ -590,7 +667,7 @@ function renderBillToCanvasPng(bill) {
       const addrLines = _wrapCanvasText(mCtx, shop.address || '', innerW - 40);
 
       mCtx.font = '16px "Inter", system-ui, sans-serif';
-      const itemMaxW = Math.floor(innerW * 0.50);
+      const itemMaxW = Math.floor(innerW * 0.44);
       const wrappedItems = (bill.items || []).map(it => {
         const prefix = it.product_code ? `[${it.product_code}] ` : '';
         return {
@@ -598,6 +675,11 @@ function renderBillToCanvasPng(bill) {
           item: it
         };
       });
+
+      mCtx.font = 'bold 15px "Inter", system-ui, sans-serif';
+      const custRaw = `Customer: ${bill.customer_name || 'Walk-in Customer'}${bill.customer_email ? ` (${bill.customer_email})` : ''}`;
+      const custLines = _wrapCanvasText(mCtx, custRaw, innerW);
+      const payMeta = _getBillPaymentMeta(bill);
 
       let logoH = 0;
       let logoW = 0;
@@ -607,7 +689,7 @@ function renderBillToCanvasPng(bill) {
         logoH = Math.round(logoImg.naturalHeight * (logoW / logoImg.naturalWidth));
       }
 
-      let totalH = 44 + (logoImg ? logoH + 14 : 34) + addrLines.length * 20 + 26 + 38 + 20 + 24 + 30 + 18 + 30 + 16;
+      let totalH = 44 + (logoImg ? logoH + 14 : 34) + addrLines.length * 20 + 26 + 38 + (payMeta.isCancelled ? 36 : 0) + 20 + 24 + custLines.length * 22 + 12 + 18 + 30 + 16;
       wrappedItems.forEach(wi => { totalH += Math.max(1, wi.lines.length) * 24 + 8; });
       totalH += 22 + 24;
       if ((bill.discount || 0) > 0) totalH += 24;
@@ -659,7 +741,18 @@ function renderBillToCanvasPng(bill) {
       ctx.fillStyle = '#312E81';
       ctx.font = 'bold 20px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(`TAX INVOICE: ${bill.bill_number || ''}`, W / 2, y + 18);
-      y += 34;
+      y += 32;
+      if (payMeta.isCancelled) {
+        ctx.fillStyle = '#FEF2F2';
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 2;
+        ctx.fillRect(W / 2 - 110, y, 220, 26);
+        ctx.strokeRect(W / 2 - 110, y, 220, 26);
+        ctx.fillStyle = '#DC2626';
+        ctx.font = 'bold 14px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('CANCELLED BILL', W / 2, y + 18);
+        y += 36;
+      }
 
       // Dashed divider
       ctx.save();
@@ -684,9 +777,11 @@ function renderBillToCanvasPng(bill) {
       ctx.fillStyle = '#0F172A';
       ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      const custLine = `Customer: ${bill.customer_name || 'Walk-in Customer'}${bill.customer_email ? ` (${bill.customer_email})` : ''}`;
-      ctx.fillText(custLine, padX, y + 10);
-      y += 26;
+      custLines.forEach(cl => {
+        ctx.fillText(cl, padX, y + 10);
+        y += 22;
+      });
+      y += 6;
 
       ctx.strokeStyle = '#CBD5E1';
       ctx.lineWidth = 1.5;
@@ -698,8 +793,8 @@ function renderBillToCanvasPng(bill) {
 
       // Table Header
       const colItem = padX;
-      const colQty = padX + Math.round(innerW * 0.57);
-      const colRate = padX + Math.round(innerW * 0.77);
+      const colQty = padX + Math.round(innerW * 0.50);
+      const colRate = padX + Math.round(innerW * 0.72);
       const colTotal = W - padX;
 
       ctx.fillStyle = '#475569';
@@ -723,8 +818,10 @@ function renderBillToCanvasPng(bill) {
       ctx.restore();
       y += 18;
 
-      // Table Items
+      // Table Items (auto-shrink Rate/Total font so large amounts stay neat)
       wrappedItems.forEach(({ lines, item }) => {
+        const rateStr = _formatInrBill(item.rate || 0);
+        const totStr = _formatInrBill(item.line_total || 0);
         lines.forEach((line, idx) => {
           ctx.fillStyle = '#0F172A';
           ctx.font = '15px "Inter", system-ui, sans-serif';
@@ -735,10 +832,11 @@ function renderBillToCanvasPng(bill) {
             ctx.fillText(String(item.quantity || 1), colQty, y + 10);
             ctx.textAlign = 'right';
             ctx.fillStyle = '#334155';
-            ctx.fillText(`₹${Number(item.rate || 0).toFixed(2)}`, colRate, y + 10);
+            ctx.font = _fitCanvasFont(ctx, px => `${px}px "Inter", system-ui, sans-serif`, 15, 10, rateStr, Math.floor(innerW * 0.21));
+            ctx.fillText(rateStr, colRate, y + 10);
             ctx.fillStyle = '#0F172A';
-            ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
-            ctx.fillText(`₹${Number(item.line_total || 0).toFixed(2)}`, colTotal, y + 10);
+            ctx.font = _fitCanvasFont(ctx, px => `bold ${px}px "Inter", system-ui, sans-serif`, 15, 10, totStr, Math.floor(innerW * 0.26));
+            ctx.fillText(totStr, colTotal, y + 10);
           }
           y += 24;
         });
@@ -756,22 +854,22 @@ function renderBillToCanvasPng(bill) {
       ctx.restore();
       y += 20;
 
-      // Totals
+      // Totals (auto-fit font width so huge values never touch the label)
       const drawTotalRow = (label, valStr, color = '#0F172A') => {
         ctx.font = '15px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#475569';
         ctx.textAlign = 'left';
         ctx.fillText(label, padX, y + 10);
         ctx.fillStyle = color;
-        ctx.font = 'bold 15px "Inter", system-ui, sans-serif';
+        ctx.font = _fitCanvasFont(ctx, px => `bold ${px}px "Inter", system-ui, sans-serif`, 15, 10, valStr, Math.floor(innerW * 0.68));
         ctx.textAlign = 'right';
         ctx.fillText(valStr, colTotal, y + 10);
         y += 24;
       };
 
-      drawTotalRow('Subtotal:', `₹${Number(bill.subtotal || 0).toFixed(2)}`);
-      if ((bill.discount || 0) > 0) drawTotalRow('Discount:', `-₹${Number(bill.discount).toFixed(2)}`, '#DC2626');
-      if ((bill.extra_charges || 0) > 0) drawTotalRow('Extra / GST:', `+₹${Number(bill.extra_charges).toFixed(2)}`);
+      drawTotalRow('Subtotal:', _formatInrBill(bill.subtotal || 0));
+      if ((bill.discount || 0) > 0) drawTotalRow('Discount:', `-${_formatInrBill(bill.discount)}`, '#DC2626');
+      if ((bill.extra_charges || 0) > 0) drawTotalRow('Extra / GST:', `+${_formatInrBill(bill.extra_charges)}`);
 
       y += 6;
       ctx.strokeStyle = '#0F172A';
@@ -782,13 +880,15 @@ function renderBillToCanvasPng(bill) {
       ctx.stroke();
       y += 24;
 
+      const grandStr = _formatInrBill(bill.total || 0);
       ctx.font = 'bold 21px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillStyle = '#0F172A';
       ctx.textAlign = 'left';
       ctx.fillText('Grand Total:', padX, y + 10);
-      ctx.fillStyle = '#059669';
+      ctx.fillStyle = payMeta.isCancelled ? '#DC2626' : '#059669';
+      ctx.font = _fitCanvasFont(ctx, px => `bold ${px}px "Plus Jakarta Sans", system-ui, sans-serif`, 21, 12, grandStr, Math.floor(innerW * 0.65));
       ctx.textAlign = 'right';
-      ctx.fillText(`₹${Number(bill.total || 0).toFixed(2)}`, colTotal, y + 10);
+      ctx.fillText(grandStr, colTotal, y + 10);
       y += 32;
 
       ctx.save();
@@ -803,9 +903,9 @@ function renderBillToCanvasPng(bill) {
       y += 20;
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = payMeta.color;
       ctx.font = 'bold 14px "Inter", system-ui, sans-serif';
-      ctx.fillText(`Status: ${bill.payment_status || 'PAID'} (${String(bill.payment_method || 'Cash').toUpperCase()})`, W / 2, y + 10);
+      ctx.fillText(payMeta.text, W / 2, y + 10);
       y += 22;
 
       ctx.fillStyle = '#64748B';
@@ -815,11 +915,15 @@ function renderBillToCanvasPng(bill) {
       resolve(canvas.toDataURL('image/png'));
     };
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => drawReceipt(img);
-    img.onerror = () => drawReceipt(null);
-    img.src = '/static/img/sri_sakthi_logo.png';
+    if (bill.shop && bill.shop.has_logo && bill.shop.logo_url) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => drawReceipt(img);
+      img.onerror = () => drawReceipt(null);
+      img.src = bill.shop.logo_url;
+    } else {
+      drawReceipt(null);
+    }
   });
 }
 
