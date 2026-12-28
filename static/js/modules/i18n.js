@@ -329,7 +329,7 @@
     'Auto': ['ஆட்டோ', 'ऑटो'],
     'Text Controls': ['எழுத்து கட்டுப்பாடுகள்', 'टेक्स्ट नियंत्रण'],
     'Font': ['எழுத்துரு', 'फ़ॉन्ट'],
-    'Select your preferred font for Sri Sakthi Xerox.': ['ஸ்ரீ சக்தி ஜெராக்ஸ் செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.', 'श्री शक्ति ज़ेरॉक्स के लिए अपना पसंदीदा फ़ॉन्ट चुनें।'],
+    'Select your preferred font for Bill Pay.': ['Bill Pay செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.', 'Bill Pay के लिए अपना पसंदीदा फ़ॉन्ट चुनें।'],
     'Text Size': ['எழுத்து அளவு', 'टेक्स्ट आकार'],
     'Adjust text size for better readability and comfortable viewing.': ['எளிதாக வாசிக்க எழுத்து அளவை சரிசெய்யவும்.', 'बेहतर पठनीयता के लिए टेक्स्ट का आकार समायोजित करें।'],
     'Text Spacing': ['எழுத்து இடைவெளி', 'टेक्स्ट अंतराल'],
@@ -338,12 +338,12 @@
     'User Interface Mode': ['பயனர் இடைமுக பயன்முறை', 'यूज़र इंटरफ़ेस मोड'],
     'Choose from a preferred light or dark mode, or let the system decide based on time.': ['லைட், டார்க் அல்லது நேரத்திற்கு ஏற்ப ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.', 'लाइट, डार्क या समय के अनुसार ऑटो मोड चुनें।'],
     'Accent Color': ['முதன்மை நிறம்', 'एक्सेंट रंग'],
-    'Select a desired accent color to use in Sri Sakthi Xerox.': ['செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.', 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।'],
+    'Select a desired accent color to use in Bill Pay.': ['செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.', 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।'],
     'Contrast Level': ['மாறுபாடு நிலை', 'कंट्रास्ट स्तर'],
     'Boost border definition and text contrast for maximum clarity.': ['எழுத்து மற்றும் எல்லைகளின் தெளிவை அதிகரிக்கவும்.', 'स्पष्टता के लिए बॉर्डर और टेक्स्ट कंट्रास्ट बढ़ाएं।'],
     'Localization Controls': ['மொழி கட்டுப்பாடுகள்', 'स्थानीयकरण नियंत्रण'],
     'Language Selection': ['மொழி தேர்வு', 'भाषा चयन'],
-    'Use Sri Sakthi Xerox in your preferred language for a personalized experience.': ['நீங்கள் விரும்பும் மொழியில் ஸ்ரீ சக்தி ஜெராக்ஸைப் பயன்படுத்தவும்.', 'व्यक्तिगत अनुभव के लिए अपनी पसंदीदा भाषा में उपयोग करें।'],
+    'Use Bill Pay in your preferred language for a personalized experience.': ['நீங்கள் விரும்பும் மொழியில் Bill Pay-ஐப் பயன்படுத்தவும்.', 'व्यक्तिगत अनुभव के लिए अपनी पसंदीदा भाषा में उपयोग करें।'],
 
     // --- Admin Terminal Page ---
     'Shop Information & Bill Configuration': ['கடை விவரம் & பில் அமைப்பு', 'दुकान जानकारी और बिल सेटिंग'],

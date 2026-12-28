@@ -1,4 +1,14 @@
 .env
 data/xerox_shop.db
+data/client_secret.json
+data/google_token.json
+data/google_sync_state.json
+data/backups/
+data/uploads/
+venv/
+__pycache__/
+*.py[cod]
+
+
 
 

@@ -1,3 +1,4 @@
+{% from 'partials/billpay_logo.html' import billpay_mark, billpay_wordmark %}
   <!-- ==========================================
        1. PERSISTENT SIDEBAR NAVIGATION
        ========================================== -->
@@ -5,7 +6,10 @@
     <div>
       <!-- Brand Logo / Shop Identification -->
       <div id="sidebar-shop-name" class="brand-logo-frame">
-        <span class="font-headline font-extrabold text-[15px] text-slate-900 text-center leading-tight">Sri Sakthi Xerox</span>
+        <div class="flex flex-col items-center justify-center gap-1.5 py-1">
+          {{ billpay_mark(36) }}
+          {{ billpay_wordmark('text-[16px]', True) }}
+        </div>
       </div>
 
       <!-- PRIMARY NAVIGATION ITEMS -->
@@ -69,5 +73,11 @@
         </div>
         <span class="material-symbols-outlined text-[16px] text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">tune</span>
       </button>
+
+      <!-- Software Brand Footer Badge (Bill Pay SVG) -->
+      <div class="pt-2 px-1 flex items-center justify-center gap-2 border-t border-slate-100/80" data-no-i18n="true">
+        {{ billpay_mark(22) }}
+        {{ billpay_wordmark('text-[13px]', False) }}
+      </div>
     </div>
   </aside>

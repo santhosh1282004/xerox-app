@@ -4,6 +4,7 @@ from .analysis_routes import analysis_bp
 from .billing_routes import billing_bp
 from .customer_routes import customer_bp
 from .expense_routes import expense_bp
+from .google_routes import google_bp
 from .income_routes import income_bp
 from .main_routes import main_bp
 from .master_routes import master_bp
@@ -21,6 +22,7 @@ ALL_BLUEPRINTS = (
     product_bp,
     master_bp,
     settings_bp,
+    google_bp,
     recycle_bin_bp,
 )
 

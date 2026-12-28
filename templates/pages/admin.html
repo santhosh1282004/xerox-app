@@ -36,7 +36,7 @@
             <div class="bg-gradient-to-r from-emerald-50/70 via-slate-50 to-indigo-50/50 p-4 rounded-xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="flex items-center gap-4 min-w-0">
                 <div id="admin-logo-preview-wrap" class="w-40 min-h-[104px] p-2.5 bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center shrink-0 overflow-hidden">
-                  <span class="text-[12px] font-headline font-bold text-slate-800 text-center leading-tight px-1">Sri Sakthi Xerox</span>
+                  <span class="text-[12px] font-headline font-bold text-slate-800 text-center leading-tight px-1">Bill Pay</span>
                 </div>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
@@ -116,19 +116,91 @@
           </form>
         </div>
 
-        <!-- Card 2: Email & SMTP Configuration (Saved to .env) -->
+        <!-- Card 2: Google Account Login & Auto Drive Backup -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-indigo-700 text-[20px]">mail</span>
-              <h3 class="text-[15px] font-headline font-bold text-slate-900">Email Billing Credentials (.env)</h3>
+              <span class="material-symbols-outlined text-blue-600 text-[20px]">cloud_sync</span>
+              <h3 class="text-[15px] font-headline font-bold text-slate-900">Google Account &amp; Auto Drive Backup</h3>
             </div>
-            <span id="mail-env-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-              Checking .env...
+            <span id="google-sync-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 border border-slate-200 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[13px]">cloud_off</span>
+              <span>Checking...</span>
             </span>
           </div>
 
-          <form onsubmit="handleMailSettingsSubmit(event)" class="p-6 space-y-4">
+          <div class="p-6 space-y-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                  <!-- Standard compact 4-color Google G mark (pure inline SVG) -->
+                  <svg viewBox="0 0 24 24" class="w-6 h-6" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.45c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.87c2.26-2.08 3.57-5.15 3.57-8.84z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1C3.26 21.3 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.29A7.18 7.18 0 0 1 4.9 12c0-.8.14-1.57.38-2.29v-3.1H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.99-3.1z"/>
+                    <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.61l3.99 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div id="google-account-title" class="text-[13.5px] font-headline font-bold text-slate-900 truncate">Not Connected</div>
+                  <p id="google-account-subtitle" class="text-[11.5px] text-slate-500 mt-0.5">Sign in once to send PDF bills via Gmail and auto-back up all tables to Google Drive.</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btn-google-login" onclick="startGoogleSignIn()" class="h-9 px-4 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-[12px] font-headline font-semibold flex items-center gap-2 shadow-2xs transition-all cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[16px] text-blue-600">login</span>
+                  <span>Sign in with Google</span>
+                </button>
+                <button type="button" id="btn-google-backup" onclick="triggerGoogleBackupNow()" class="hidden h-9 px-3.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-[12px] font-headline font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
+                  <span>Backup Now</span>
+                </button>
+                <button type="button" id="btn-google-logout" onclick="disconnectGoogleAccount()" class="hidden h-9 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-[12px] font-headline font-semibold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[16px]">logout</span>
+                  <span>Disconnect</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11.5px]">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-[10px] uppercase font-headline font-bold text-slate-400 tracking-wider">Bill Email Sender</div>
+                <div id="google-mail-mode" class="font-semibold text-slate-800 mt-1">Fallback SMTP (.env)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-[10px] uppercase font-headline font-bold text-slate-400 tracking-wider">Drive Folder</div>
+                <div class="font-mono font-semibold text-slate-800 mt-1 truncate">Bill Pay Backups</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-[10px] uppercase font-headline font-bold text-slate-400 tracking-wider">Last Auto Backup</div>
+                <div id="google-last-backup" class="font-mono font-semibold text-slate-800 mt-1">Never</div>
+              </div>
+            </div>
+
+            <p id="google-sync-error-box" class="hidden text-[11.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] shrink-0">warning</span>
+              <span id="google-sync-error-text"></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Card 3: Optional Fallback SMTP Credentials (Saved to .env) -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+          <summary class="px-6 py-4 bg-slate-50 flex items-center justify-between cursor-pointer select-none list-none">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-slate-500 text-[20px]">mail</span>
+              <h3 class="text-[14px] font-headline font-bold text-slate-800">Advanced: Fallback SMTP Email (.env)</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="mail-env-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                Checking .env...
+              </span>
+              <span class="material-symbols-outlined text-[18px] text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+
+          <form onsubmit="handleMailSettingsSubmit(event)" class="p-6 space-y-4 border-t border-slate-200">
             <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-slate-700 flex items-start gap-2.5">
               <span class="material-symbols-outlined text-indigo-600 text-[18px] mt-0.5">shield_lock</span>
               <div>
@@ -172,6 +244,6 @@
               </button>
             </div>
           </form>
-        </div>
+        </details>
 
       </section>

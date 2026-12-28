@@ -25,7 +25,7 @@ function applyShopSettingsToUI() {
   const s = state.settings;
   if (!s) return;
 
-  const resolvedShopName = (s.shop_name || 'Sri Sakthi Xerox').trim();
+  const resolvedShopName = (s.shop_name || 'Bill Pay').trim();
   const resolvedTagline = (s.tagline || '').trim();
   const hasLogo = Boolean(s.has_logo && s.logo_url);
   const logoUrl = hasLogo ? s.logo_url : '';
@@ -502,6 +502,7 @@ async function loadSettingsPage() {
   updateContrastLevelUI();
   updateLanguageUI();
   loadMailSettings();
+  loadGoogleStatus();
 }
 
 async function loadMailSettings() {
@@ -672,5 +673,179 @@ async function handleSettingsSubmit(e) {
     fetchNextBillNumber();
   } catch (err) {
     showToast("Error updating settings", "error");
+  }
+}
+
+// =========================================================================
+// GOOGLE OAUTH LOGIN, GMAIL & AUTO DRIVE BACKUP CONTROLLERS
+// =========================================================================
+let _googlePollTimer = null;
+
+function _stopGooglePolling() {
+  if (_googlePollTimer) {
+    clearTimeout(_googlePollTimer);
+    _googlePollTimer = null;
+  }
+}
+
+function _renderGoogleStatus(st) {
+  if (!st) return;
+  const badge = document.getElementById('google-sync-status-badge');
+  const titleEl = document.getElementById('google-account-title');
+  const subEl = document.getElementById('google-account-subtitle');
+  const mailMode = document.getElementById('google-mail-mode');
+  const lastEl = document.getElementById('google-last-backup');
+  const errBox = document.getElementById('google-sync-error-box');
+  const errTxt = document.getElementById('google-sync-error-text');
+  const btnLogin = document.getElementById('btn-google-login');
+  const btnBackup = document.getElementById('btn-google-backup');
+  const btnLogout = document.getElementById('btn-google-logout');
+
+  const isConnecting = st.auth_state === 'connecting';
+  const isConnected = Boolean(st.connected);
+
+  if (btnLogin) {
+    btnLogin.classList.toggle('hidden', isConnected);
+    btnLogin.disabled = isConnecting || !st.has_client_secret;
+    btnLogin.innerHTML = isConnecting
+      ? '<span class="material-symbols-outlined text-[16px] text-blue-600 animate-spin">progress_activity</span><span>Waiting for Browser...</span>'
+      : '<span class="material-symbols-outlined text-[16px] text-blue-600">login</span><span>Sign in with Google</span>';
+  }
+  if (btnBackup) btnBackup.classList.toggle('hidden', !isConnected);
+  if (btnLogout) btnLogout.classList.toggle('hidden', !isConnected);
+
+  if (titleEl) {
+    titleEl.textContent = isConnected
+      ? (st.email || 'Google Account Connected')
+      : (isConnecting ? 'Finish sign-in in browser...' : 'Not Connected');
+  }
+  if (subEl) {
+    if (isConnected) {
+      subEl.textContent = 'Every add, edit, or delete updates Google Drive automatically when internet is on.';
+    } else if (!st.has_client_secret) {
+      subEl.textContent = 'Missing data/client_secret.json file. Add your Google OAuth Desktop JSON first.';
+    } else {
+      subEl.textContent = 'Sign in once to send PDF bills via Gmail and auto-back up all tables to Google Drive.';
+    }
+  }
+  if (mailMode) {
+    mailMode.textContent = isConnected ? `Gmail API (${st.email || 'Connected'})` : 'Fallback SMTP (.env)';
+  }
+  if (lastEl) {
+    if (st.last_backup_at) {
+      const kb = st.last_backup_size ? ` (${Math.max(1, Math.round(st.last_backup_size / 1024))} KB)` : '';
+      lastEl.textContent = `${st.last_backup_at}${kb}`;
+    } else {
+      lastEl.textContent = 'Never';
+    }
+  }
+
+  if (badge) {
+    const syncSt = st.sync_status || 'not_connected';
+    let cls = 'bg-slate-100 text-slate-600 border-slate-200';
+    let icon = 'cloud_off';
+    let label = 'Not Connected';
+    if (isConnecting) {
+      cls = 'bg-blue-50 text-blue-700 border-blue-200';
+      icon = 'cloud_sync';
+      label = 'Signing in...';
+    } else if (syncSt === 'synced') {
+      cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      icon = 'cloud_done';
+      label = 'Synced';
+    } else if (syncSt === 'syncing') {
+      cls = 'bg-blue-50 text-blue-700 border-blue-200';
+      icon = 'cloud_sync';
+      label = 'Syncing...';
+    } else if (syncSt === 'pending') {
+      cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      icon = 'cloud_upload';
+      label = 'Backup Queued';
+    } else if (syncSt === 'offline') {
+      cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      icon = 'cloud_off';
+      label = 'Waiting for Internet';
+    } else if (syncSt === 'error') {
+      cls = 'bg-rose-50 text-rose-700 border-rose-200';
+      icon = 'warning';
+      label = 'Sync Error';
+    }
+    badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold border inline-flex items-center gap-1 ${cls}`;
+    badge.innerHTML = `<span class="material-symbols-outlined text-[13px]">${icon}</span><span>${label}</span>`;
+  }
+
+  const msg = st.auth_error || st.sync_error || '';
+  if (errBox && errTxt) {
+    if (msg) {
+      errTxt.textContent = msg;
+      errBox.classList.remove('hidden');
+    } else {
+      errBox.classList.add('hidden');
+    }
+  }
+
+  _stopGooglePolling();
+  if (isConnecting || st.sync_status === 'syncing' || st.sync_status === 'pending') {
+    _googlePollTimer = setTimeout(loadGoogleStatus, 2500);
+  }
+}
+
+async function loadGoogleStatus() {
+  try {
+    const res = await fetch('/api/google/status');
+    if (!res.ok) return;
+    _renderGoogleStatus(await res.json());
+  } catch (err) {
+    console.error('Could not load Google status:', err);
+  }
+}
+
+async function startGoogleSignIn() {
+  try {
+    const res = await fetch('/api/google/login', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Could not start Google login');
+    showToast(data.message || 'Opening Google sign-in...');
+    _renderGoogleStatus(data.status);
+  } catch (err) {
+    showToast(err.message || 'Google sign-in failed', 'error');
+  }
+}
+
+async function triggerGoogleBackupNow() {
+  const btn = document.getElementById('btn-google-backup');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/google/backup-now', { method: 'POST' });
+    const data = await res.json();
+    _renderGoogleStatus(data.status);
+    if (!res.ok) {
+      showToast(data.message || 'Backup paused or failed', 'error');
+      return;
+    }
+    showToast(data.message || 'Backed up to Google Drive!');
+  } catch (err) {
+    showToast('Could not reach server for backup', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function disconnectGoogleAccount() {
+  try {
+    const ok = await showConfirmModal({
+      title: 'Disconnect Google Account?',
+      message: 'This stops Gmail sending and auto Google Drive backups on this PC. Your existing Drive backups stay safe.',
+      confirmLabel: 'Disconnect',
+      confirmIcon: 'logout',
+      tone: 'red',
+    });
+    if (!ok) return;
+    const res = await fetch('/api/google/logout', { method: 'POST' });
+    const data = await res.json();
+    _renderGoogleStatus(data.status);
+    showToast(data.message || 'Google account disconnected');
+  } catch (err) {
+    showToast('Error disconnecting Google account', 'error');
   }
 }

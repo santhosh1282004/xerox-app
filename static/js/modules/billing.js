@@ -497,7 +497,7 @@ async function viewPrintBill(billId, autoPrint = false) {
             ? `<div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
                 <img src="${escapeHtml(bill.shop.logo_url)}" alt="${escapeHtml(bill.shop.name)}" style="height: 82px; max-width: 92%; object-fit: contain; display: block; margin: 0 auto;">
               </div>`
-            : `<div style="font-size: 16px; font-weight: 800; letter-spacing: 0.3px; margin-bottom: 4px; word-break: break-word;">${escapeHtml((bill.shop && bill.shop.name) || 'Sri Sakthi Xerox')}</div>`
+            : `<div style="font-size: 16px; font-weight: 800; letter-spacing: 0.3px; margin-bottom: 4px; word-break: break-word;">${escapeHtml((bill.shop && bill.shop.name) || 'Bill Pay')}</div>`
           }
           <div class="receipt-sub" style="font-size: 10px; word-break: break-word;">${escapeHtml(bill.shop.address)}</div>
           <div class="receipt-sub" style="font-size: 10px;">Ph: ${escapeHtml(bill.shop.phone)} ${bill.shop.gst_number ? `| GST: ${escapeHtml(bill.shop.gst_number)}` : ''}</div>
@@ -567,7 +567,7 @@ async function viewPrintBill(billId, autoPrint = false) {
         </div>
         <div class="receipt-soft-top-dash receipt-sub" style="text-align: center; margin-top: 12px; font-size: 10px; padding-top: 6px;">
           <div style="font-weight: 700; color: ${payMeta.color};">${payMeta.text}</div>
-          <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing ${escapeHtml(bill.shop.name || 'Sri Sakthi Xerox')}! Please visit again.</div>
+          <div style="font-weight: 600; margin-top: 2px;">Thank you for choosing ${escapeHtml(bill.shop.name || 'Bill Pay')}! Please visit again.</div>
         </div>
       </div>
     `;
@@ -718,7 +718,7 @@ function renderBillToCanvasPng(bill) {
         ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 22px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(shop.name || 'Sri Sakthi Xerox', W / 2, y + 20);
+        ctx.fillText(shop.name || 'Bill Pay', W / 2, y + 20);
         y += 34;
       }
 
@@ -910,7 +910,7 @@ function renderBillToCanvasPng(bill) {
 
       ctx.fillStyle = '#64748B';
       ctx.font = '13px "Inter", system-ui, sans-serif';
-      ctx.fillText(`Thank you for choosing ${shop.name || 'Sri Sakthi Xerox'}! Please visit again.`, W / 2, y + 10);
+      ctx.fillText(`Thank you for choosing ${shop.name || 'Bill Pay'}! Please visit again.`, W / 2, y + 10);
 
       resolve(canvas.toDataURL('image/png'));
     };

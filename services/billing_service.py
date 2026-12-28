@@ -170,7 +170,7 @@ def get_bill(bill_id):
             "payment_status": bill['payment_status'],
             "items": items,
             "shop": {
-                "name": settings['shop_name'] if settings else 'Sri Sakthi Xerox',
+                "name": settings['shop_name'] if settings else 'Bill Pay',
                 "tagline": settings['tagline'] if settings else 'Precision Xerox & Digital Printing Services',
                 "address": settings['address'] if settings else 'Sri Mariamman Building, Thuraiyur Main Road, Namakkal',
                 "phone": settings['phone'] if settings else '+91 7010146966',

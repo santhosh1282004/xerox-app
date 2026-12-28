@@ -42,6 +42,8 @@ class StateBackup:
         self.env_existed = os.path.exists(ENV_PATH)
 
     def __enter__(self):
+        self.prev_auto_sync = os.environ.get('BILLPAY_DISABLE_AUTO_SYNC')
+        os.environ['BILLPAY_DISABLE_AUTO_SYNC'] = '1'
         for p in self.db_files:
             if os.path.exists(p):
                 shutil.copy2(p, os.path.join(self.tmp_dir, os.path.basename(p)))
@@ -50,6 +52,10 @@ class StateBackup:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.prev_auto_sync is None:
+            os.environ.pop('BILLPAY_DISABLE_AUTO_SYNC', None)
+        else:
+            os.environ['BILLPAY_DISABLE_AUTO_SYNC'] = self.prev_auto_sync
         for p in self.db_files:
             if os.path.exists(p):
                 os.remove(p)

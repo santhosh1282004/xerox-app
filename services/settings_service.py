@@ -75,7 +75,7 @@ def get_shop_settings():
         logo_meta = get_shop_logo_meta()
         if not s:
             return {
-                "shop_name": "Sri Sakthi Xerox",
+                "shop_name": "Bill Pay",
                 "tagline": "",
                 "address": "",
                 "phone": "",
@@ -115,7 +115,7 @@ def update_shop_settings(data):
         cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
         curr = cursor.fetchone()
 
-        shop_name = (data.get('shop_name') if data.get('shop_name') is not None else (curr['shop_name'] if curr else 'Sri Sakthi Xerox')).strip()
+        shop_name = (data.get('shop_name') if data.get('shop_name') is not None else (curr['shop_name'] if curr else 'Bill Pay')).strip()
         tagline = (data.get('tagline') if data.get('tagline') is not None else (curr['tagline'] if curr else '')).strip()
         address = (data.get('address') if data.get('address') is not None else (curr['address'] if curr else '')).strip()
         phone = (data.get('phone') if data.get('phone') is not None else (curr['phone'] if curr else '')).strip()

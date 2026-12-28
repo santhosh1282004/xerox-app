@@ -1446,6 +1446,14 @@ html.dark #modal-customer-form input:not([readonly]) {
   color: #f4f4f5 !important;
 }
 
+/* Bill Pay software wordmark colors (Bill = dark blue, Pay = light blue) */
+.billpay-word-bill { color: #002B66; }
+.billpay-word-pay { color: #0099FF; }
+.billpay-tagline { color: #33526E; }
+html.dark .billpay-word-bill { color: #3B82F6; }
+html.dark .billpay-word-pay { color: #38BDF8; }
+html.dark .billpay-tagline { color: #94A3B8; }
+
 /* Settings Theme Preview Thumbnails: ALWAYS show true Light (white) & Dark (black) previews */
 html.dark #theme-btn-light {
   background-color: #f1f5f9 !important;

@@ -415,7 +415,7 @@ const I18N_DICT = {
     nav_recycle: 'Recycle Bin',
     settings_text_controls: 'Text Controls',
     settings_font: 'Font',
-    settings_font_desc: 'Select your preferred font for Sri Sakthi Xerox.',
+    settings_font_desc: 'Select your preferred font for Bill Pay.',
     settings_text_size: 'Text Size',
     settings_text_size_desc: 'Adjust text size for better readability and comfortable viewing.',
     settings_text_spacing: 'Text Spacing',
@@ -424,12 +424,12 @@ const I18N_DICT = {
     settings_ui_mode: 'User Interface Mode',
     settings_ui_mode_desc: 'Choose from a preferred light or dark mode, or let the system decide based on time.',
     settings_accent_color: 'Accent Color',
-    settings_accent_color_desc: 'Select a desired accent color to use in Sri Sakthi Xerox.',
+    settings_accent_color_desc: 'Select a desired accent color to use in Bill Pay.',
     settings_contrast: 'Contrast Level',
     settings_contrast_desc: 'Boost border definition and text contrast for maximum clarity.',
     settings_localization: 'Localization Controls',
     settings_language: 'Language Selection',
-    settings_language_desc: 'Use Sri Sakthi Xerox in your preferred language for a personalized experience.'
+    settings_language_desc: 'Use Bill Pay in your preferred language for a personalized experience.'
   },
   ta: {
     nav_income: 'வருமானம் & பில்லிங்',
@@ -441,7 +441,7 @@ const I18N_DICT = {
     nav_recycle: 'மறுசுழற்சி தொட்டி',
     settings_text_controls: 'எழுத்து கட்டுப்பாடுகள்',
     settings_font: 'எழுத்துரு (Font)',
-    settings_font_desc: 'ஸ்ரீ சக்தி ஜெராக்ஸ் செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.',
+    settings_font_desc: 'Bill Pay செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.',
     settings_text_size: 'எழுத்து அளவு',
     settings_text_size_desc: 'எளிதாக வாசிக்க எழுத்து அளவை சரிசெய்யவும்.',
     settings_text_spacing: 'எழுத்து இடைவெளி',
@@ -455,7 +455,7 @@ const I18N_DICT = {
     settings_contrast_desc: 'எழுத்து மற்றும் எல்லைகளின் தெளிவை அதிகரிக்கவும்.',
     settings_localization: 'மொழி கட்டுப்பாடுகள்',
     settings_language: 'மொழி தேர்வு',
-    settings_language_desc: 'நீங்கள் விரும்பும் மொழியில் ஸ்ரீ சக்தி ஜெராக்ஸைப் பயன்படுத்தவும்.'
+    settings_language_desc: 'நீங்கள் விரும்பும் மொழியில் Bill Pay-ஐப் பயன்படுத்தவும்.'
   },
   hi: {
     nav_income: 'आय और बिलिंग',
@@ -467,7 +467,7 @@ const I18N_DICT = {
     nav_recycle: 'रीसायकल बिन',
     settings_text_controls: 'टेक्स्ट नियंत्रण',
     settings_font: 'फ़ॉन्ट',
-    settings_font_desc: 'श्री शक्ति ज़ेरॉक्स के लिए अपना पसंदीदा फ़ॉन्ट चुनें।',
+    settings_font_desc: 'Bill Pay के लिए अपना पसंदीदा फ़ॉन्ट चुनें।',
     settings_text_size: 'टेक्स्ट आकार',
     settings_text_size_desc: 'बेहतर पठनीयता के लिए टेक्स्ट का आकार समायोजित करें।',
     settings_text_spacing: 'टेक्स्ट अंतराल',

@@ -1,5 +1,5 @@
 /**
- * Sri Sakthi Xerox - Lightweight Vanilla JavaScript Client
+ * Bill Pay - Lightweight Vanilla JavaScript Client
  * Zero heavy frameworks. Optimized for low-spec hardware (Intel 3rd Gen, 8GB RAM).
  */
 

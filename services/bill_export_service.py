@@ -164,7 +164,7 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
         img.paste(logo_img, (lx, y), logo_img)
         y += logo_img.height + 10
     else:
-        shop_name = shop.get('name') or 'Sri Sakthi Xerox'
+        shop_name = shop.get('name') or 'Bill Pay'
         draw.text((width // 2, y), shop_name, fill='#0F172A', font=f_title, anchor='mt')
         y += 30
 
@@ -272,7 +272,7 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
 
     draw.text((width // 2, y), pay_text, fill=pay_color, font=f_bold, anchor='mt')
     y += 24
-    shop_display = shop.get('name') or 'Sri Sakthi Xerox'
+    shop_display = shop.get('name') or 'Bill Pay'
     draw.text((width // 2, y), f"Thank you for choosing {shop_display}! Please visit again.", fill='#64748B', font=f_small, anchor='mt')
     y += 38
 
@@ -313,31 +313,37 @@ def _is_valid_email(email):
 
 def send_bill_pdf_email(bill, recipient_email, pdf_bytes):
     """
-    Step 3 of Bill Export: Send the image-converted PDF invoice via SMTP
-    using MAIL_EMAIL and MAIL_PASSWORD persisted in .env.
+    Step 3 of Bill Export: Send the image-converted PDF invoice.
+    Uses Google Gmail API (OAuth2, no App Password) when connected,
+    or falls back to SMTP credentials stored in .env.
     """
     recipient = (recipient_email or '').strip()
     if not _is_valid_email(recipient):
         raise ValueError("Please enter a valid recipient email address.")
 
-    mail_cfg = get_mail_settings()
-    env_dict = read_env_dict()
-    sender_email = (mail_cfg.get('mail_email') or '').strip()
-    sender_password = env_dict.get('MAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD', '')
-    smtp_host = (mail_cfg.get('smtp_host') or DEFAULT_SMTP_HOST).strip()
-    smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
+    from services.google_service import get_google_status, is_google_connected, send_email_via_gmail
 
-    if not sender_email or not sender_password:
-        raise ValueError("Mail ID and Password are not configured yet. Please save them in Settings.")
-
-    shop_name = (bill.get('shop') or {}).get('name') or 'Sri Sakthi Xerox'
+    shop_name = (bill.get('shop') or {}).get('name') or 'Bill Pay'
     bill_number = bill.get('bill_number') or f"BILL-{bill.get('id', '')}"
     cust_name = bill.get('customer_name') or 'Customer'
     total_amt = float(bill.get('total') or 0)
 
+    google_connected = is_google_connected()
+    google_email = (get_google_status().get('email') or '').strip() if google_connected else ''
+
+    mail_cfg = get_mail_settings()
+    env_dict = read_env_dict()
+    sender_email = google_email or (mail_cfg.get('mail_email') or '').strip()
+    sender_password = env_dict.get('MAIL_PASSWORD') or os.environ.get('MAIL_PASSWORD', '')
+    smtp_host = (mail_cfg.get('smtp_host') or DEFAULT_SMTP_HOST).strip()
+    smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
+
+    if not google_connected and (not sender_email or not sender_password):
+        raise ValueError("Please sign in with Google (or configure SMTP Mail ID & Password) in Admin Terminal.")
+
     msg = EmailMessage()
     msg['Subject'] = f"Invoice {bill_number} from {shop_name}"
-    msg['From'] = f"{shop_name} <{sender_email}>"
+    msg['From'] = f"{shop_name} <{sender_email}>" if sender_email else shop_name
     msg['To'] = recipient
 
     text_body = (
@@ -352,6 +358,15 @@ def send_bill_pdf_email(bill, recipient_email, pdf_bytes):
 
     filename = f"{bill_number}.pdf".replace('/', '_')
     msg.add_attachment(pdf_bytes, maintype='application', subtype='pdf', filename=filename)
+
+    if google_connected:
+        used_email = send_email_via_gmail(msg)
+        return {
+            "sent_to": recipient,
+            "from": used_email or sender_email,
+            "filename": filename,
+            "provider": "gmail_oauth",
+        }
 
     if smtp_port == 465:
         with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=20) as server:

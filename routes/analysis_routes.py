@@ -47,7 +47,7 @@ def api_export_csv():
     return Response(
         csv_content,
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment;filename=docuflow_fiscal_telemetry.csv"},
+        headers={"Content-Disposition": "attachment;filename=billpay_fiscal_telemetry.csv"},
     )
 
 

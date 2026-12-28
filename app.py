@@ -1,4 +1,4 @@
-"""Application entrypoint & Flask factory for Sri Sakthi Xerox Management System."""
+"""Application entrypoint & Flask factory for Bill Pay."""
 
 import os
 from flask import Flask, jsonify, request
@@ -18,6 +18,11 @@ def create_app():
     init_db()
     register_blueprints(application)
     _register_error_handlers(application)
+    try:
+        from services.google_service import ensure_sync_worker_started
+        ensure_sync_worker_started()
+    except Exception:
+        pass
     return application
 
 
@@ -47,5 +52,5 @@ app = create_app()
 if __name__ == '__main__':
     host = os.environ.get('HOST', DEFAULT_HOST)
     port = int(os.environ.get('PORT', DEFAULT_PORT))
-    print(f"Sri Sakthi Xerox Management System running at http://127.0.0.1:{port}")
+    print(f"Bill Pay running at http://127.0.0.1:{port}")
     app.run(host=host, port=port, debug=False)

@@ -84,7 +84,7 @@ def build_analysis_excel(
     p_end = period.get('end') or ''
 
     shop = get_shop_settings() or {}
-    shop_name = (shop.get('shop_name') or 'Sri Sakthi Xerox').strip()
+    shop_name = (shop.get('shop_name') or 'Bill Pay').strip()
 
     income_rows = _fetch_income_rows(p_start, p_end, stream_filters=stream_filters)
     expense_rows = _fetch_expense_rows(p_start, p_end)

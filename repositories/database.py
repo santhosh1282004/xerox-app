@@ -43,14 +43,22 @@ def get_db_connection():
 def get_db():
     """Context manager for safe transactional database operations."""
     conn = get_db_connection()
+    changed = False
     try:
         yield conn
+        changed = conn.total_changes > 0
         conn.commit()
     except Exception:
         conn.rollback()
         raise
     finally:
         conn.close()
+    if changed:
+        try:
+            from services.google_service import mark_backup_needed
+            mark_backup_needed()
+        except Exception:
+            pass
 
 
 def _create_v2_tables(cursor):
