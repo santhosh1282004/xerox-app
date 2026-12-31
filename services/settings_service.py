@@ -43,7 +43,7 @@ def save_shop_logo(file_storage):
             # Keep crisp quality without wasting disk space
             max_dim = 1000
             if im.width > max_dim or im.height > max_dim:
-                im.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+                im.thumbnail((max_dim, max_dim), getattr(Image, 'Resampling', Image).LANCZOS)
             os.makedirs(UPLOAD_DIR, exist_ok=True)
             im.save(SHOP_LOGO_PATH, format='PNG')
     except Exception:

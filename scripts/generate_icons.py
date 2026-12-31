@@ -74,7 +74,7 @@ def _render_bp_icon(size=512):
     ov_poly.append(sp((34, 66)))
     draw.polygon(ov_poly, fill=(4, 59, 110, 255))
 
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return img.resize((size, size), getattr(Image, 'Resampling', Image).LANCZOS)
 
 
 def main():

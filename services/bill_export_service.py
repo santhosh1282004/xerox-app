@@ -157,7 +157,7 @@ def render_bill_to_image_bytes(bill, client_image_b64=None):
                 ratio = 120.0 / raw_logo.height
                 new_w = min(int(raw_logo.width * ratio), 340)
                 new_h = int(raw_logo.height * (new_w / raw_logo.width))
-                logo_img = raw_logo.convert('RGBA').resize((new_w, new_h), Image.Resampling.LANCZOS)
+                logo_img = raw_logo.convert('RGBA').resize((new_w, new_h), getattr(Image, 'Resampling', Image).LANCZOS)
                 logo_h = new_h + 14
         except Exception:
             logo_img = None

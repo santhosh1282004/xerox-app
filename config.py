@@ -6,6 +6,7 @@ import sys
 APP_NAME = 'Bill Pay'
 APP_FOLDER_NAME = 'BillPay'
 IS_FROZEN = bool(getattr(sys, 'frozen', False))
+IS_PACKAGED = IS_FROZEN or os.environ.get('BILLPAY_PACKAGED') == '1'
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR) if IS_FROZEN else BASE_DIR
@@ -23,7 +24,7 @@ def _get_user_data_dir():
 
 
 # Dev runs keep <project>/data; packaged desktop apps store user data in the OS data dir.
-DATA_DIR = _get_user_data_dir() if IS_FROZEN else os.path.join(BASE_DIR, 'data')
+DATA_DIR = _get_user_data_dir() if IS_PACKAGED else os.path.join(BASE_DIR, 'data')
 UPLOAD_DIR = os.path.join(DATA_DIR, 'uploads')
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
 SHOP_LOGO_PATH = os.path.join(UPLOAD_DIR, 'shop_logo.png')
@@ -33,7 +34,7 @@ GOOGLE_CLIENT_SECRET_PATH = os.path.join(DATA_DIR, 'client_secret.json')
 BUNDLED_CLIENT_SECRET_PATH = os.path.join(RESOURCE_DIR, 'data', 'client_secret.json')
 GOOGLE_TOKEN_PATH = os.path.join(DATA_DIR, 'google_token.json')
 GOOGLE_SYNC_STATE_PATH = os.path.join(DATA_DIR, 'google_sync_state.json')
-ENV_PATH = os.path.join(DATA_DIR, '.env') if IS_FROZEN else os.path.join(BASE_DIR, '.env')
+ENV_PATH = os.path.join(DATA_DIR, '.env') if IS_PACKAGED else os.path.join(BASE_DIR, '.env')
 
 TEMPLATE_DIR = os.path.join(RESOURCE_DIR, 'templates')
 STATIC_DIR = os.path.join(RESOURCE_DIR, 'static')

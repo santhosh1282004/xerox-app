@@ -24,6 +24,7 @@ from config import (
     DEFAULT_DESKTOP_PORT,
     GOOGLE_CLIENT_SECRET_PATH,
     IS_FROZEN,
+    IS_PACKAGED,
     UPLOAD_DIR,
 )
 
@@ -78,7 +79,7 @@ def _seed_legacy_data_if_needed():
 
 def _seed_bundled_client_secret():
     """Copy a bundled client_secret.json once into the writable user-data folder (never overwrites)."""
-    if not IS_FROZEN:
+    if not IS_PACKAGED:
         return
     if os.path.exists(GOOGLE_CLIENT_SECRET_PATH):
         return
