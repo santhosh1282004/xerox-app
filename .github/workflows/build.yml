@@ -118,6 +118,7 @@ jobs:
             ca-certificates \
             curl \
             git \
+            gnupg \
             zstd \
             software-properties-common \
             build-essential \
@@ -129,7 +130,9 @@ jobs:
             libgtk-3-dev \
             ninja-build
           add-apt-repository -y universe
-          add-apt-repository -y ppa:deadsnakes/ppa
+          mkdir -p /etc/apt/keyrings
+          curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" | gpg --dearmor -o /etc/apt/keyrings/deadsnakes.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/deadsnakes.gpg] https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" > /etc/apt/sources.list.d/deadsnakes.list
           apt-get update
           apt-get install -y --no-install-recommends \
             python3.12 \
