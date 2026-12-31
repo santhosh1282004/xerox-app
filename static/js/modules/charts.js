@@ -395,7 +395,7 @@ function attachTrajectoryHoverEvents(points, metricCoords, activeMetrics, leftPa
         <div class="flex items-center justify-between gap-3 text-[11px] py-0.5">
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full shrink-0" style="background:${cfg.color}"></span>
-            <span class="text-slate-300 font-medium">${cfg.label}:</span>
+            <span class="text-slate-300 font-medium">${escapeHtml(cfg.label)}:</span>
           </div>
           <span class="font-mono font-bold ${isNeg ? 'text-rose-400' : 'text-white'}">${cfg.format(val)}</span>
         </div>
@@ -404,8 +404,8 @@ function attachTrajectoryHoverEvents(points, metricCoords, activeMetrics, leftPa
 
     tooltip.innerHTML = `
       <div class="font-headline font-bold text-[11.5px] text-white border-b border-slate-700/80 pb-1 mb-1 flex items-center justify-between gap-2">
-        <span>${p.label}</span>
-        <span class="text-[9.5px] font-mono text-slate-400 font-normal">${p.bucket || ''}</span>
+        <span>${escapeHtml(p.label)}</span>
+        <span class="text-[9.5px] font-mono text-slate-400 font-normal">${escapeHtml(p.bucket || '')}</span>
       </div>
       <div class="space-y-0.5">${itemsHtml}</div>
     `;
@@ -614,7 +614,7 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
       <path d="${pathLeader}" stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
       <circle cx="${attachX}" cy="${attachY}" r="2.5" fill="${txtColor}" />
       <text x="${endX}" y="${targetY - 5}" text-anchor="end" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-      <text x="${endX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(100%)</tspan></text>
+      <text x="${endX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${escapeHtml(it.name)} <tspan fill="var(--chart-callout-sub)" font-weight="500">(100%)</tspan></text>
       <circle cx="${cx}" cy="${cy}" r="62" fill="var(--chart-center-bg)" stroke="var(--chart-center-border)" stroke-width="1.5" />
       <text x="${cx}" y="166" text-anchor="middle" fill="#ffffff" font-size="22px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${formatCalloutCenter(totalValue)}</text>
       <text x="${cx}" y="182" text-anchor="middle" fill="#a3a3a3" font-size="8.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif" letter-spacing="0.08em">${centerTitle}</text>
@@ -698,14 +698,14 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
   slices.filter(s => !s.isLargest).forEach(s => {
     slicesHtml += `
       <path d="${s.pathD}" fill="${s.color}" class="transition-all hover:opacity-90 cursor-pointer">
-        <title>${s.name}: ₹${Math.round(s.amount).toLocaleString('en-IN')} (${Math.round((s.amount / sum) * 100)}%)</title>
+        <title>${escapeHtml(s.name)}: ₹${Math.round(s.amount).toLocaleString('en-IN')} (${Math.round((s.amount / sum) * 100)}%)</title>
       </path>
     `;
   });
   slices.filter(s => s.isLargest).forEach(s => {
     slicesHtml += `
       <path d="${s.pathD}" fill="${s.color}" filter="url(#${filterId})" class="transition-all hover:opacity-95 cursor-pointer">
-        <title>${s.name} (Primary): ₹${Math.round(s.amount).toLocaleString('en-IN')} (${Math.round((s.amount / sum) * 100)}%)</title>
+        <title>${escapeHtml(s.name)} (Primary): ₹${Math.round(s.amount).toLocaleString('en-IN')} (${Math.round((s.amount / sum) * 100)}%)</title>
       </path>
     `;
   });
@@ -733,7 +733,7 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
               stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
         <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${txtColor}" />
         <text x="${leftEndX}" y="${targetY - 5}" text-anchor="start" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-        <text x="${leftEndX}" y="${targetY + 15}" text-anchor="start" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
+        <text x="${leftEndX}" y="${targetY + 15}" text-anchor="start" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${escapeHtml(it.name)} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
       </g>
     `;
   });
@@ -755,7 +755,7 @@ function renderCalloutDonutSVG(svgEl, items, totalValue, centerTitle, filterId, 
               stroke="${txtColor}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9" />
         <circle cx="${it.attachX.toFixed(1)}" cy="${it.attachY.toFixed(1)}" r="2.5" fill="${txtColor}" />
         <text x="${rightEndX}" y="${targetY - 5}" text-anchor="end" fill="${txtColor}" font-size="14.5px" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">${amtStr}</text>
-        <text x="${rightEndX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${it.name} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
+        <text x="${rightEndX}" y="${targetY + 15}" text-anchor="end" fill="var(--chart-callout-label)" font-size="11.5px" font-weight="600" font-family="'Plus Jakarta Sans', sans-serif">${escapeHtml(it.name)} <tspan fill="var(--chart-callout-sub)" font-weight="500">(${pctStr}%)</tspan></text>
       </g>
     `;
   });

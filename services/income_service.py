@@ -119,9 +119,15 @@ def list_income(
         if sort_by == 'amount':
             order_clause = f"ORDER BY i.amount_paise {direction}, i.id {direction}"
         elif sort_by == 'id':
-            order_clause = f"ORDER BY i.tx_number {direction}, i.id {direction}"
+            order_clause = (
+                f"ORDER BY CAST(substr(i.tx_number, instr(i.tx_number, '-') + 1) AS INTEGER) {direction}, "
+                f"i.tx_number {direction}, i.id {direction}"
+            )
         elif sort_by == 'bill':
-            order_clause = f"ORDER BY CASE WHEN b.bill_number IS NULL OR b.bill_number = '' THEN 1 ELSE 0 END ASC, b.bill_number {direction}, i.id {direction}"
+            order_clause = (
+                f"ORDER BY CASE WHEN b.bill_number IS NULL OR b.bill_number = '' THEN 1 ELSE 0 END ASC, "
+                f"b.id {direction}, b.bill_number {direction}, i.id {direction}"
+            )
         else:
             order_clause = f"ORDER BY i.created_at {direction}, i.id {direction}"
 

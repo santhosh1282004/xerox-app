@@ -231,22 +231,16 @@ def _create_v2_tables(cursor):
         );
     """)
 
-    # 12. Admin Settings Table (Admin Terminal shop/bill/mail config — singleton row id=1)
+    # 12. Admin Settings Table (My Shop details & bill prefix — singleton row id=1)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS admin_settings (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            shop_name TEXT NOT NULL DEFAULT 'Sri Sakthi Xerox',
-            tagline TEXT DEFAULT 'Precision Xerox & Digital Printing Services',
-            address TEXT DEFAULT 'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002',
-            phone TEXT DEFAULT '+91 7010146966',
+            shop_name TEXT NOT NULL DEFAULT 'Bill Pay',
+            tagline TEXT DEFAULT '',
+            address TEXT DEFAULT '',
+            phone TEXT DEFAULT '',
             bill_prefix TEXT DEFAULT 'BL',
-            tax_invoiced BOOLEAN DEFAULT 1,
-            gst_number TEXT DEFAULT '',
-            printer_model TEXT DEFAULT 'PrimeLink C9070',
-            terminal_id TEXT DEFAULT 'Admin Terminal #04',
-            mail_email TEXT DEFAULT '',
-            smtp_host TEXT DEFAULT 'smtp.gmail.com',
-            smtp_port INTEGER DEFAULT 587
+            gst_number TEXT DEFAULT ''
         );
     """)
 
@@ -343,13 +337,6 @@ def _migrate_legacy_schema_if_needed(conn):
     if not existing_legacy and not has_old_customers and not has_old_bill_items_fk:
         return
 
-    from services.env_service import get_mail_settings
-
-    mail_cfg = get_mail_settings()
-    mail_email = mail_cfg.get('mail_email') or ''
-    smtp_host = mail_cfg.get('smtp_host') or DEFAULT_SMTP_HOST
-    smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
-
     cursor.execute("PRAGMA foreign_keys = OFF;")
 
     # Ensure new target tables exist cleanly before copying
@@ -386,9 +373,8 @@ def _migrate_legacy_schema_if_needed(conn):
             cursor.execute(
                 """
                 INSERT INTO admin_settings (
-                    id, shop_name, tagline, address, phone, bill_prefix, tax_invoiced,
-                    gst_number, printer_model, terminal_id, mail_email, smtp_host, smtp_port
-                ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    id, shop_name, tagline, address, phone, bill_prefix, gst_number
+                ) VALUES (1, ?, ?, ?, ?, ?, ?);
                 """,
                 (
                     old_s['shop_name'],
@@ -396,13 +382,7 @@ def _migrate_legacy_schema_if_needed(conn):
                     old_s['address'],
                     old_s['phone'],
                     old_s['bill_prefix'] or 'BL',
-                    1 if old_s['tax_invoiced'] else 0,
                     old_s['gst_number'] or '',
-                    old_s['printer_model'] if 'printer_model' in s_keys else 'PrimeLink C9070',
-                    old_s['terminal_id'] if 'terminal_id' in s_keys else 'Admin Terminal #04',
-                    mail_email,
-                    smtp_host,
-                    smtp_port,
                 ),
             )
 
@@ -636,19 +616,51 @@ def init_db():
 
         seed_default_types(cursor)
 
+        # Drop legacy unused columns from admin_settings if present (keeps the 7 active columns)
+        _expected_admin_cols = {'id', 'shop_name', 'tagline', 'address', 'phone', 'bill_prefix', 'gst_number'}
+        cursor.execute("PRAGMA table_info(admin_settings);")
+        cur_admin_cols = {r[1] for r in cursor.fetchall()}
+        if cur_admin_cols and cur_admin_cols != _expected_admin_cols:
+            cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
+            old_adm = cursor.fetchone()
+            cursor.execute("DROP TABLE admin_settings;")
+            cursor.execute("""
+                CREATE TABLE admin_settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    shop_name TEXT NOT NULL DEFAULT 'Bill Pay',
+                    tagline TEXT DEFAULT '',
+                    address TEXT DEFAULT '',
+                    phone TEXT DEFAULT '',
+                    bill_prefix TEXT DEFAULT 'BL',
+                    gst_number TEXT DEFAULT ''
+                );
+            """)
+            if old_adm:
+                okeys = old_adm.keys()
+                cursor.execute(
+                    """
+                    INSERT INTO admin_settings (id, shop_name, tagline, address, phone, bill_prefix, gst_number)
+                    VALUES (1, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        old_adm['shop_name'] if 'shop_name' in okeys else 'Bill Pay',
+                        (old_adm['tagline'] if 'tagline' in okeys else '') or '',
+                        (old_adm['address'] if 'address' in okeys else '') or '',
+                        (old_adm['phone'] if 'phone' in okeys else '') or '',
+                        (old_adm['bill_prefix'] if 'bill_prefix' in okeys else 'BL') or 'BL',
+                        (old_adm['gst_number'] if 'gst_number' in okeys else '') or '',
+                    ),
+                )
+
         # Ensure singleton admin_settings row exists
         cursor.execute("SELECT COUNT(*) as count FROM admin_settings;")
         if cursor.fetchone()['count'] == 0:
             cursor.execute(
                 """
                 INSERT INTO admin_settings (
-                    id, shop_name, tagline, address, phone, bill_prefix, tax_invoiced,
-                    gst_number, printer_model, terminal_id, mail_email, smtp_host, smtp_port
-                ) VALUES (1, 'Sri Sakthi Xerox', 'Precision Xerox & Digital Printing Services',
-                          'Sri Mariamman Building, Thuraiyur Main Road, N.Kosavampatti, Bharathiar Nagar, Namakkal, Tamil Nadu 637002',
-                          '+91 7010146966', 'BL', 1, '', 'PrimeLink C9070', 'Admin Terminal #04', '', ?, ?);
-                """,
-                (DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT),
+                    id, shop_name, tagline, address, phone, bill_prefix, gst_number
+                ) VALUES (1, 'Bill Pay', '', '', '', 'BL', '');
+                """
             )
 
         # Ensure singleton ui_settings row exists
@@ -675,14 +687,14 @@ def init_db():
 def seed_products(conn):
     """Seed initial Xerox and printing shop product/service catalog items."""
     products = [
-        ("PRD-101", "B&W Xerox A4", 150, "Xerox Services"),
-        ("PRD-102", "Color Print A4", 1000, "Xerox Services"),
-        ("PRD-103", "Legal Size Xerox", 200, "Xerox Services"),
-        ("PRD-104", "Spiral Binding", 6000, "Xerox Services"),
-        ("PRD-105", "A4 Lamination Pouch", 2500, "Product Sales"),
-        ("PRD-106", "Executive Project File Folder", 5000, "Product Sales"),
-        ("PRD-107", "Glossy Photo Print (Passport 8x)", 8000, "Xerox Services"),
-        ("PRD-108", "Soft Cover Book Binding", 12000, "Xerox Services"),
+        ("1", "B&W Xerox A4", 150, "Xerox Services"),
+        ("2", "Color Print A4", 1000, "Xerox Services"),
+        ("3", "Legal Size Xerox", 200, "Xerox Services"),
+        ("4", "Spiral Binding", 6000, "Xerox Services"),
+        ("5", "A4 Lamination Pouch", 2500, "Product Sales"),
+        ("6", "Executive Project File Folder", 5000, "Product Sales"),
+        ("7", "Glossy Photo Print (Passport 8x)", 8000, "Xerox Services"),
+        ("8", "Soft Cover Book Binding", 12000, "Xerox Services"),
     ]
     cursor = conn.cursor()
     for code, name, price, cat in products:
@@ -700,10 +712,11 @@ def seed_initial_data(conn):
     """Seed realistic initial data on a fresh empty database."""
     now = datetime.datetime.now()
     today_str = now.strftime('%Y-%m-%d')
+    year_str = now.strftime('%Y')
 
     seed_bills = [
         {
-            "num": "BL-2024-1082",
+            "num": f"BL-{year_str}-1082",
             "date": f"{today_str} 10:14",
             "cust_name": "Ramesh Chandra",
             "cust_phone": "+91 98765 43210",
@@ -712,7 +725,7 @@ def seed_initial_data(conn):
             "pay": "UPI", "cat": "Xerox Services", "desc": "B&W Xerox A4 (160 pages)",
         },
         {
-            "num": "BL-2024-1081",
+            "num": f"BL-{year_str}-1081",
             "date": f"{today_str} 09:45",
             "cust_name": "Priya Sharma",
             "cust_phone": "+91 98123 45678",
@@ -788,6 +801,6 @@ def seed_initial_data(conn):
 
 
 if __name__ == '__main__':
-    print("Initializing Sri Sakthi Xerox SQLite database...")
+    print("Initializing Bill Pay SQLite database...")
     init_db()
     print(f"Database ready at: {DB_PATH}")

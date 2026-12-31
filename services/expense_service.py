@@ -82,7 +82,10 @@ def list_expenses(
         if sort_by == 'amount':
             order_clause = f"ORDER BY e.amount_paise {direction}, e.id {direction}"
         elif sort_by == 'id':
-            order_clause = f"ORDER BY e.exp_number {direction}, e.id {direction}"
+            order_clause = (
+                f"ORDER BY CAST(substr(e.exp_number, instr(e.exp_number, '-') + 1) AS INTEGER) {direction}, "
+                f"e.exp_number {direction}, e.id {direction}"
+            )
         else:
             order_clause = f"ORDER BY e.expense_date {direction}, e.id {direction}"
 

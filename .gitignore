@@ -5,9 +5,15 @@ data/google_token.json
 data/google_sync_state.json
 data/backups/
 data/uploads/
-venv/
+.venv/
 __pycache__/
 *.py[cod]
+build/
+dist/
+*.spec
+data/.billpay.lock
+data/.secret_key
+data/webview/
 
 
 

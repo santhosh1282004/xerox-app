@@ -9,7 +9,6 @@ from services.settings_service import (
     get_ui_settings,
     remove_shop_logo,
     save_shop_logo,
-    sync_mail_metadata_to_admin,
     update_shop_settings,
     update_ui_settings,
 )
@@ -99,11 +98,6 @@ def api_save_mail_settings():
         mail_password=mail_password,
         smtp_host=smtp_host,
         smtp_port=smtp_port,
-    )
-    sync_mail_metadata_to_admin(
-        mail_email=updated['mail_email'],
-        smtp_host=updated['smtp_host'],
-        smtp_port=updated['smtp_port'],
     )
     return jsonify({
         "message": "Mail credentials saved to .env successfully",

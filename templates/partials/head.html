@@ -13,14 +13,31 @@
   <!-- Anti-FOUC Theme, Font, Spacing, Accent, Contrast & Language Initialization (DB-first, runs before DOM renders) -->
   <script>
     window.__DB_UI_SETTINGS__ = {{ (ui_settings or {}) | tojson }};
+    window.__BILLPAY_MEM_STORE__ = window.__BILLPAY_MEM_STORE__ || {};
+    window.safeStorageGet = function(key, fallback) {
+      try {
+        var v = window.localStorage.getItem(key);
+        if (v !== null && v !== undefined) return v;
+      } catch (e) {}
+      return Object.prototype.hasOwnProperty.call(window.__BILLPAY_MEM_STORE__, key)
+        ? window.__BILLPAY_MEM_STORE__[key]
+        : (fallback !== undefined ? fallback : null);
+    };
+    window.safeStorageSet = function(key, val) {
+      var s = String(val);
+      window.__BILLPAY_MEM_STORE__[key] = s;
+      try {
+        window.localStorage.setItem(key, s);
+      } catch (e) {}
+    };
     (function() {
       try {
         var root = document.documentElement;
         var db = window.__DB_UI_SETTINGS__ || {};
 
         // 1. UI Mode: light | dark | auto (DB wins over browser cache)
-        var savedTheme = db.ui_mode || localStorage.getItem('theme') || 'light';
-        localStorage.setItem('theme', savedTheme);
+        var savedTheme = db.ui_mode || window.safeStorageGet('theme', 'light');
+        window.safeStorageSet('theme', savedTheme);
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var hour = new Date().getHours();
         var autoIsDark = prefersDark || (hour >= 19 || hour < 6);
@@ -31,20 +48,20 @@
         }
 
         // 2. Font Family
-        var savedFont = db.font_family || localStorage.getItem('font_family') || 'default';
-        localStorage.setItem('font_family', savedFont);
+        var savedFont = db.font_family || window.safeStorageGet('font_family', 'default');
+        window.safeStorageSet('font_family', savedFont);
         root.classList.remove('font-family-default', 'font-family-lato', 'font-family-roboto');
         root.classList.add('font-family-' + savedFont);
 
         // 3. Text Size (5 steps: xs, sm, md, lg, xl; also maps legacy small/medium/large)
-        var savedTextSize = db.text_size || localStorage.getItem('text_size');
-        var savedFontScale = localStorage.getItem('font_scale') || 'medium';
+        var savedTextSize = db.text_size || window.safeStorageGet('text_size');
+        var savedFontScale = window.safeStorageGet('font_scale', 'medium');
         if (!savedTextSize) {
           savedTextSize = savedFontScale === 'small' ? 'xs' : (savedFontScale === 'large' ? 'xl' : 'md');
         }
         var legacyScale = (savedTextSize === 'xs' || savedTextSize === 'sm') ? 'small' : ((savedTextSize === 'lg' || savedTextSize === 'xl') ? 'large' : 'medium');
-        localStorage.setItem('text_size', savedTextSize);
-        localStorage.setItem('font_scale', legacyScale);
+        window.safeStorageSet('text_size', savedTextSize);
+        window.safeStorageSet('font_scale', legacyScale);
         root.classList.remove('font-scale-xs', 'font-scale-sm', 'font-scale-md', 'font-scale-lg', 'font-scale-xl', 'font-scale-small', 'font-scale-medium', 'font-scale-large');
         root.classList.add('font-scale-' + savedTextSize, 'font-scale-' + legacyScale);
         var factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
@@ -53,17 +70,17 @@
         root.style.setProperty('--font-scale', factor);
 
         // 4. Text Spacing (1..7)
-        var savedSpacing = String(db.text_spacing || localStorage.getItem('text_spacing') || '2');
-        localStorage.setItem('text_spacing', savedSpacing);
+        var savedSpacing = String(db.text_spacing || window.safeStorageGet('text_spacing', '2'));
+        window.safeStorageSet('text_spacing', savedSpacing);
         for (var i = 1; i <= 7; i++) root.classList.remove('text-spacing-' + i);
         root.classList.add('text-spacing-' + savedSpacing);
 
         // 5. Accent Color (preset name or custom #rrggbb hex)
-        var savedAccent = db.accent_color || localStorage.getItem('accent_color') || 'blue';
-        localStorage.setItem('accent_color', savedAccent);
+        var savedAccent = db.accent_color || window.safeStorageGet('accent_color', 'blue');
+        window.safeStorageSet('accent_color', savedAccent);
         if (/^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
           var hx = savedAccent.toLowerCase();
-          localStorage.setItem('accent_custom_hex', hx);
+          window.safeStorageSet('accent_custom_hex', hx);
           var mix = function(rgb, w) {
             var r = parseInt(hx.slice(1,3),16), g = parseInt(hx.slice(3,5),16), b = parseInt(hx.slice(5,7),16);
             var h = function(n) { return Math.round(n).toString(16).padStart(2,'0'); };
@@ -82,8 +99,8 @@
         }
 
         // 6. Contrast Level
-        var hc = (typeof db.high_contrast === 'boolean') ? db.high_contrast : (localStorage.getItem('high_contrast') === 'true');
-        localStorage.setItem('high_contrast', hc ? 'true' : 'false');
+        var hc = (typeof db.high_contrast === 'boolean') ? db.high_contrast : (window.safeStorageGet('high_contrast') === 'true');
+        window.safeStorageSet('high_contrast', hc ? 'true' : 'false');
         if (hc) {
           root.classList.add('high-contrast');
         } else {
@@ -91,8 +108,8 @@
         }
 
         // 7. Language
-        var savedLang = db.language || localStorage.getItem('app_language') || 'en';
-        localStorage.setItem('app_language', savedLang);
+        var savedLang = db.language || window.safeStorageGet('app_language', 'en');
+        window.safeStorageSet('app_language', savedLang);
         root.lang = savedLang;
       } catch (e) {}
     })();

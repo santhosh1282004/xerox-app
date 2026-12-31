@@ -41,7 +41,7 @@ function applyShopSettingsToUI() {
           <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-20 w-auto max-w-full object-contain select-none" />
           <div class="min-w-0 w-full pt-1 border-t border-slate-200/70">
             <div class="font-headline font-extrabold text-[14px] text-slate-900 leading-tight break-words">${escapeHtml(resolvedShopName)}</div>
-            ${resolvedTagline ? `<div class="text-[10.5px] font-body text-slate-500 mt-0.5 truncate" title="${escapeHtml(resolvedTagline)}">${escapeHtml(resolvedTagline)}</div>` : ''}
+            ${resolvedTagline ? `<div class="text-[10.5px] font-body text-slate-500 mt-1 leading-snug break-words whitespace-normal" title="${escapeHtml(resolvedTagline)}">${escapeHtml(resolvedTagline)}</div>` : ''}
           </div>
         </div>
       `;
@@ -51,7 +51,7 @@ function applyShopSettingsToUI() {
           <div class="brand-monogram">${escapeHtml(_getShopInitials(resolvedShopName))}</div>
           <div class="min-w-0 w-full">
             <div class="font-headline font-extrabold text-[15px] text-slate-900 leading-tight break-words">${escapeHtml(resolvedShopName)}</div>
-            ${resolvedTagline ? `<div class="text-[10.5px] font-body text-slate-500 mt-0.5 truncate" title="${escapeHtml(resolvedTagline)}">${escapeHtml(resolvedTagline)}</div>` : ''}
+            ${resolvedTagline ? `<div class="text-[10.5px] font-body text-slate-500 mt-1 leading-snug break-words whitespace-normal" title="${escapeHtml(resolvedTagline)}">${escapeHtml(resolvedTagline)}</div>` : ''}
           </div>
         </div>
       `;
@@ -61,7 +61,7 @@ function applyShopSettingsToUI() {
   // 2. Admin Terminal Company Logo Upload Card Preview
   const adminPrev = document.getElementById('admin-logo-preview-wrap');
   const adminBadge = document.getElementById('admin-logo-status-badge');
-  const adminViewLink = document.getElementById('admin-logo-view-link');
+  const adminViewBtn = document.getElementById('admin-logo-view-btn');
   const adminRemoveBtn = document.getElementById('admin-logo-remove-btn');
   const adminUploadLabel = document.getElementById('admin-logo-upload-label');
   if (adminPrev) {
@@ -70,8 +70,8 @@ function applyShopSettingsToUI() {
         <div class="flex flex-col items-center justify-center text-center gap-1 w-full h-full px-1">
           <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-12 w-auto max-w-full object-contain" />
           <div class="w-full min-w-0 leading-tight">
-            <div class="text-[10.5px] font-headline font-bold text-slate-900 truncate">${escapeHtml(resolvedShopName)}</div>
-            ${resolvedTagline ? `<div class="text-[9.5px] font-body text-slate-500 truncate">${escapeHtml(resolvedTagline)}</div>` : ''}
+            <div class="text-[10.5px] font-headline font-bold text-slate-900 break-words leading-tight">${escapeHtml(resolvedShopName)}</div>
+            ${resolvedTagline ? `<div class="text-[9.5px] font-body text-slate-500 break-words leading-snug mt-0.5 whitespace-normal">${escapeHtml(resolvedTagline)}</div>` : ''}
           </div>
         </div>
       `;
@@ -79,8 +79,8 @@ function applyShopSettingsToUI() {
       adminPrev.innerHTML = `
         <div class="flex flex-col items-center justify-center text-center gap-1 px-1">
           <div class="w-8 h-8 rounded-lg bg-indigo-700 text-white text-[12px] font-headline font-extrabold flex items-center justify-center">${escapeHtml(_getShopInitials(resolvedShopName))}</div>
-          <span class="text-[11px] font-headline font-bold text-slate-800 leading-tight line-clamp-1">${escapeHtml(resolvedShopName)}</span>
-          ${resolvedTagline ? `<span class="text-[9.5px] font-body text-slate-500 truncate max-w-full">${escapeHtml(resolvedTagline)}</span>` : ''}
+          <span class="text-[11px] font-headline font-bold text-slate-800 leading-tight break-words">${escapeHtml(resolvedShopName)}</span>
+          ${resolvedTagline ? `<span class="text-[9.5px] font-body text-slate-500 break-words leading-snug mt-0.5 whitespace-normal max-w-full">${escapeHtml(resolvedTagline)}</span>` : ''}
         </div>
       `;
     }
@@ -94,9 +94,8 @@ function applyShopSettingsToUI() {
       adminBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">store</span> Showing Shop Name';
     }
   }
-  if (adminViewLink) {
-    adminViewLink.classList.toggle('hidden', !hasLogo);
-    if (hasLogo) adminViewLink.href = logoUrl;
+  if (adminViewBtn) {
+    adminViewBtn.classList.toggle('hidden', !hasLogo);
   }
   if (adminRemoveBtn) adminRemoveBtn.classList.toggle('hidden', !hasLogo);
   if (adminUploadLabel) adminUploadLabel.textContent = hasLogo ? 'Change Logo' : 'Upload Logo';
@@ -137,18 +136,6 @@ function applyShopSettingsToUI() {
   if (prevPhone && s.phone) {
     prevPhone.textContent = `Ph: ${s.phone}${s.gst_number ? ' | GST: ' + s.gst_number : ''}`;
   }
-
-  // 5. Sync Terminal ID & Printer Model on Admin card & page badge
-  const navAdminLabel = document.querySelector('#nav-admin p.font-semibold');
-  if (navAdminLabel && s.terminal_id) navAdminLabel.textContent = s.terminal_id;
-  const adminTitle = document.getElementById('admin-page-title');
-  if (adminTitle && s.terminal_id) adminTitle.textContent = s.terminal_id;
-  const adminTermBadge = document.getElementById('admin-terminal-badge');
-  if (adminTermBadge && s.printer_model) adminTermBadge.textContent = `v2.4.0 • ${s.printer_model}`;
-  if (state.currentPage === 'admin' && s.terminal_id) {
-    const headerTitle = document.getElementById('header-title');
-    if (headerTitle) headerTitle.textContent = s.terminal_id;
-  }
 }
 
 function triggerLogoUpload() {
@@ -157,6 +144,17 @@ function triggerLogoUpload() {
     input.value = '';
     input.click();
   }
+}
+
+function openLogoPreviewModal() {
+  const s = state.settings;
+  if (!s || !s.has_logo || !s.logo_url) return;
+  const img = document.getElementById('modal-logo-view-img');
+  if (img) {
+    img.src = s.logo_url;
+    img.alt = (s.shop_name || 'Shop Logo');
+  }
+  openModal('modal-logo-view');
 }
 
 // =========================================================================
@@ -459,6 +457,40 @@ async function confirmRemoveShopLogo() {
 }
 
 
+const _SHOP_FORM_FIELD_IDS = [
+  'page-set-shop-name',
+  'page-set-shop-tagline',
+  'page-set-shop-addr',
+  'page-set-shop-phone',
+  'page-set-bill-prefix',
+  'page-set-gst-number',
+];
+let _savedShopSnapshot = '';
+
+function _readShopFormSnapshot() {
+  return JSON.stringify(
+    _SHOP_FORM_FIELD_IDS.map(id => (document.getElementById(id)?.value || '').trim())
+  );
+}
+
+function _syncShopSaveButtonVisibility() {
+  const footer = document.getElementById('admin-save-footer');
+  if (!footer) return;
+  const dirty = _savedShopSnapshot !== '' && _readShopFormSnapshot() !== _savedShopSnapshot;
+  footer.classList.toggle('hidden', !dirty);
+}
+
+function _bindShopDirtyWatchers() {
+  _SHOP_FORM_FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.dataset.dirtyBound) {
+      el.dataset.dirtyBound = '1';
+      el.addEventListener('input', _syncShopSaveButtonVisibility);
+      el.addEventListener('change', _syncShopSaveButtonVisibility);
+    }
+  });
+}
+
 async function loadSettingsPage() {
   try {
     const res = await fetch('/api/settings');
@@ -471,10 +503,6 @@ async function loadSettingsPage() {
       const phoneEl = document.getElementById('page-set-shop-phone');
       const prefixEl = document.getElementById('page-set-bill-prefix');
       const gstEl = document.getElementById('page-set-gst-number');
-      const printerEl = document.getElementById('page-set-printer-model');
-      const termEl = document.getElementById('page-set-terminal-id');
-      const titleEl = document.getElementById('admin-page-title');
-      const badgeEl = document.getElementById('admin-terminal-badge');
 
       if (nameEl) nameEl.value = s.shop_name || '';
       if (tagEl) tagEl.value = s.tagline || '';
@@ -482,18 +510,13 @@ async function loadSettingsPage() {
       if (phoneEl) phoneEl.value = s.phone || '';
       if (prefixEl) prefixEl.value = s.bill_prefix || 'BL';
       if (gstEl) gstEl.value = s.gst_number || '';
-      if (printerEl) printerEl.value = s.printer_model || 'PrimeLink C9070';
-      if (termEl) termEl.value = s.terminal_id || 'Admin Terminal #04';
-      if (titleEl && s.terminal_id) titleEl.textContent = s.terminal_id;
-      if (badgeEl && s.printer_model) badgeEl.textContent = `v2.4.0 • ${s.printer_model}`;
-      if (state.currentPage === 'admin' && s.terminal_id) {
-        const headerTitle = document.getElementById('header-title');
-        if (headerTitle) headerTitle.textContent = s.terminal_id;
-      }
     }
   } catch (err) {
     console.error("Could not load settings:", err);
   }
+  _bindShopDirtyWatchers();
+  _savedShopSnapshot = _readShopFormSnapshot();
+  _syncShopSaveButtonVisibility();
   updateThemeUI();
   updateFontFamilyUI();
   updateFontScaleUI();
@@ -501,98 +524,7 @@ async function loadSettingsPage() {
   updateAccentColorUI();
   updateContrastLevelUI();
   updateLanguageUI();
-  loadMailSettings();
   loadGoogleStatus();
-}
-
-async function loadMailSettings() {
-  try {
-    const res = await fetch('/api/settings/mail');
-    if (!res.ok) return;
-    const s = await res.json();
-    const emailEl = document.getElementById('page-set-mail-email');
-    const pwdEl = document.getElementById('page-set-mail-password');
-    const hostEl = document.getElementById('page-set-smtp-host');
-    const portEl = document.getElementById('page-set-smtp-port');
-    const badgeEl = document.getElementById('mail-env-status-badge');
-    const hintEl = document.getElementById('page-set-mail-pwd-hint');
-
-    if (emailEl) emailEl.value = s.mail_email || '';
-    if (hostEl) hostEl.value = s.smtp_host || 'smtp.gmail.com';
-    if (portEl) portEl.value = s.smtp_port || 587;
-    if (pwdEl) {
-      pwdEl.value = '';
-      pwdEl.placeholder = s.has_password ? '•••••••• (Saved in .env — leave blank to keep)' : 'Enter mail password or App Password';
-    }
-    if (hintEl) {
-      hintEl.textContent = s.has_password
-        ? 'Password is saved in .env (MAIL_PASSWORD). Enter a new value only if changing it.'
-        : 'Saved securely in .env as MAIL_PASSWORD';
-    }
-    if (badgeEl) {
-      if (s.mail_email && s.has_password) {
-        badgeEl.textContent = 'Configured in .env';
-        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-      } else {
-        badgeEl.textContent = 'Not Configured';
-        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold bg-amber-50 text-amber-700 border border-amber-200';
-      }
-    }
-  } catch (err) {
-    console.error("Could not load mail settings:", err);
-  }
-}
-
-function toggleMailPasswordVisibility() {
-  const pwdEl = document.getElementById('page-set-mail-password');
-  const iconEl = document.getElementById('mail-pwd-eye-icon');
-  if (!pwdEl) return;
-  if (pwdEl.type === 'password') {
-    pwdEl.type = 'text';
-    if (iconEl) iconEl.textContent = 'visibility_off';
-  } else {
-    pwdEl.type = 'password';
-    if (iconEl) iconEl.textContent = 'visibility';
-  }
-}
-
-async function handleMailSettingsSubmit(e) {
-  e.preventDefault();
-  const mailEmail = document.getElementById('page-set-mail-email')?.value.trim() || '';
-  const mailPassword = document.getElementById('page-set-mail-password')?.value || '';
-  const smtpHost = document.getElementById('page-set-smtp-host')?.value.trim() || 'smtp.gmail.com';
-  const smtpPort = parseInt(document.getElementById('page-set-smtp-port')?.value) || 587;
-
-  const btn = document.getElementById('btn-save-mail-settings');
-  const origHtml = btn ? btn.innerHTML : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Saving to .env...</span>`;
-  }
-
-  try {
-    const res = await fetch('/api/settings/mail', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mail_email: mailEmail,
-        mail_password: mailPassword,
-        smtp_host: smtpHost,
-        smtp_port: smtpPort
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Failed to save mail credentials");
-    showToast("Mail ID & password saved to .env!");
-    await loadMailSettings();
-  } catch (err) {
-    showToast(err.message || "Error saving mail settings", "error");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = origHtml;
-    }
-  }
 }
 
 async function handleSettingsPageSubmit(e) {
@@ -603,9 +535,7 @@ async function handleSettingsPageSubmit(e) {
     address: document.getElementById('page-set-shop-addr')?.value.trim() || '',
     phone: document.getElementById('page-set-shop-phone')?.value.trim() || '',
     bill_prefix: document.getElementById('page-set-bill-prefix')?.value.trim() || 'BL',
-    gst_number: document.getElementById('page-set-gst-number')?.value.trim() || '',
-    printer_model: document.getElementById('page-set-printer-model')?.value.trim() || 'PrimeLink C9070',
-    terminal_id: document.getElementById('page-set-terminal-id')?.value.trim() || 'Admin Terminal #04'
+    gst_number: document.getElementById('page-set-gst-number')?.value.trim() || ''
   };
 
   try {
@@ -635,8 +565,6 @@ async function loadSettingsIntoModal() {
     const phoneEl = document.getElementById('set-shop-phone');
     const prefixEl = document.getElementById('set-bill-prefix');
     const gstEl = document.getElementById('set-gst-number');
-    const xeroxEl = document.getElementById('set-xerox-rate');
-    const bindEl = document.getElementById('set-binding-rate');
 
     if (nameEl) nameEl.value = s.shop_name || '';
     if (tagEl) tagEl.value = s.tagline || '';
@@ -677,9 +605,10 @@ async function handleSettingsSubmit(e) {
 }
 
 // =========================================================================
-// GOOGLE OAUTH LOGIN, GMAIL & AUTO DRIVE BACKUP CONTROLLERS
+// GOOGLE OAUTH LOGIN, GMAIL & CLOUD BACKUP CONTROLLERS (OPTION B)
 // =========================================================================
 let _googlePollTimer = null;
+let _lastGoogleStatus = null;
 
 function _stopGooglePolling() {
   if (_googlePollTimer) {
@@ -688,105 +617,329 @@ function _stopGooglePolling() {
   }
 }
 
+function _formatBytes(bytes) {
+  const b = Number(bytes || 0);
+  if (b <= 0) return '0 KB';
+  if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(b / 1024))} KB`;
+}
+
 function _renderGoogleStatus(st) {
   if (!st) return;
+  _lastGoogleStatus = st;
+
   const badge = document.getElementById('google-sync-status-badge');
   const titleEl = document.getElementById('google-account-title');
   const subEl = document.getElementById('google-account-subtitle');
-  const mailMode = document.getElementById('google-mail-mode');
-  const lastEl = document.getElementById('google-last-backup');
+  const btnCancel = document.getElementById('btn-google-cancel');
+  const btnLogin = document.getElementById('btn-google-login');
+  const btnLoginLbl = document.getElementById('btn-google-login-label');
+  const btnBackup = document.getElementById('btn-google-backup');
+  const btnBackupIcon = document.getElementById('btn-google-backup-icon');
+  const btnBackupLbl = document.getElementById('btn-google-backup-label');
+  const btnLogout = document.getElementById('btn-google-logout');
+  const authErrBox = document.getElementById('google-auth-error-box');
+  const authErrTxt = document.getElementById('google-auth-error-text');
+  const panel = document.getElementById('google-connected-panel');
+
+  const cloudBanner = document.getElementById('google-cloud-found-banner');
+  const cloudBannerTxt = document.getElementById('google-cloud-found-text');
   const errBox = document.getElementById('google-sync-error-box');
   const errTxt = document.getElementById('google-sync-error-text');
-  const btnLogin = document.getElementById('btn-google-login');
-  const btnBackup = document.getElementById('btn-google-backup');
-  const btnLogout = document.getElementById('btn-google-logout');
+  const offlinePill = document.getElementById('google-offline-pending-pill');
+
+  const mailTag = document.getElementById('google-mail-status-tag');
+  const mailMode = document.getElementById('google-mail-mode');
+  const mailNote = document.getElementById('google-mail-note');
+  const cloudSizeEl = document.getElementById('google-cloud-size');
+  const lastEl = document.getElementById('google-last-backup');
+  const rowsEl = document.getElementById('google-record-counts');
+  const barEl = document.getElementById('google-sync-progress-bar');
+  const barCapEl = document.getElementById('google-bar-caption');
+  const pendRow = document.getElementById('google-pending-row');
+  const pendSum = document.getElementById('google-pending-summary');
+
+  const toggleBtn = document.getElementById('toggle-google-auto-backup');
+  const toggleThumb = document.getElementById('toggle-google-auto-thumb');
+  const toggleLbl = document.getElementById('google-auto-backup-label');
+  const toggleHint = document.getElementById('google-auto-backup-hint');
+  const restoreBtn = document.getElementById('btn-google-restore');
 
   const isConnecting = st.auth_state === 'connecting';
   const isConnected = Boolean(st.connected);
+  const autoOn = st.auto_backup !== false;
+  const syncSt = st.sync_status || (isConnected ? 'synced' : 'not_connected');
+  const isOffline = isConnected && syncSt === 'offline';
+  const isMismatch = isConnected && (syncSt === 'account_mismatch' || Boolean(st.account_mismatch));
+  const isCloudFound = isConnected && (syncSt === 'cloud_found' || Boolean(st.cloud_backup_found) || isMismatch);
+  const pendingChanges = Number(st.pending_changes || 0);
+  const pendingBytes = Number(st.pending_bytes || 0);
+  const histCount = Number(st.backup_history_count || 0);
+
+  // Minimal states: hide everything below the account row before sign-in
+  if (panel) panel.classList.toggle('hidden', !isConnected);
+  if (btnLogout) btnLogout.classList.toggle('hidden', !isConnected);
+  if (btnCancel) btnCancel.classList.toggle('hidden', isConnected || !isConnecting);
 
   if (btnLogin) {
     btnLogin.classList.toggle('hidden', isConnected);
-    btnLogin.disabled = isConnecting || !st.has_client_secret;
-    btnLogin.innerHTML = isConnecting
-      ? '<span class="material-symbols-outlined text-[16px] text-blue-600 animate-spin">progress_activity</span><span>Waiting for Browser...</span>'
-      : '<span class="material-symbols-outlined text-[16px] text-blue-600">login</span><span>Sign in with Google</span>';
+    btnLogin.disabled = !st.has_client_secret;
+    if (btnLoginLbl) {
+      btnLoginLbl.textContent = isConnecting ? 'Sign in Again' : 'Sign in with Google';
+    }
   }
-  if (btnBackup) btnBackup.classList.toggle('hidden', !isConnected);
-  if (btnLogout) btnLogout.classList.toggle('hidden', !isConnected);
+
+  // Backup Now shows ONLY when signed in AND Auto Backup is OFF
+  // (or Retry Now when Offline with pending changes; hidden on mismatch since banner has Overwrite Cloud)
+  if (btnBackup) {
+    const showManual = isConnected && !isMismatch && (!autoOn || isCloudFound);
+    const showRetry = isConnected && !isMismatch && isOffline && autoOn;
+    btnBackup.classList.toggle('hidden', !(showManual || showRetry));
+    if (btnBackupIcon) btnBackupIcon.textContent = showRetry ? 'refresh' : 'cloud_upload';
+    if (btnBackupLbl) btnBackupLbl.textContent = showRetry ? 'Retry Now' : 'Backup Now';
+  }
 
   if (titleEl) {
-    titleEl.textContent = isConnected
-      ? (st.email || 'Google Account Connected')
-      : (isConnecting ? 'Finish sign-in in browser...' : 'Not Connected');
+    if (isConnected) {
+      titleEl.textContent = st.email || 'Google Account Connected';
+    } else if (isConnecting) {
+      titleEl.textContent = 'Finish sign-in in Chrome';
+    } else {
+      titleEl.textContent = 'Not Connected';
+    }
   }
   if (subEl) {
     if (isConnected) {
-      subEl.textContent = 'Every add, edit, or delete updates Google Drive automatically when internet is on.';
+      subEl.textContent = 'Connected to Google';
+      subEl.classList.remove('hidden');
     } else if (!st.has_client_secret) {
-      subEl.textContent = 'Missing data/client_secret.json file. Add your Google OAuth Desktop JSON first.';
+      subEl.textContent = 'Missing data/client_secret.json file.';
+      subEl.classList.remove('hidden');
     } else {
-      subEl.textContent = 'Sign in once to send PDF bills via Gmail and auto-back up all tables to Google Drive.';
-    }
-  }
-  if (mailMode) {
-    mailMode.textContent = isConnected ? `Gmail API (${st.email || 'Connected'})` : 'Fallback SMTP (.env)';
-  }
-  if (lastEl) {
-    if (st.last_backup_at) {
-      const kb = st.last_backup_size ? ` (${Math.max(1, Math.round(st.last_backup_size / 1024))} KB)` : '';
-      lastEl.textContent = `${st.last_backup_at}${kb}`;
-    } else {
-      lastEl.textContent = 'Never';
+      subEl.textContent = '';
+      subEl.classList.add('hidden');
     }
   }
 
+  if (authErrBox && authErrTxt) {
+    if (!isConnected && st.auth_error) {
+      authErrTxt.textContent = st.auth_error;
+      authErrBox.classList.remove('hidden');
+    } else {
+      authErrBox.classList.add('hidden');
+    }
+  }
+
+  // Status badge pill
   if (badge) {
-    const syncSt = st.sync_status || 'not_connected';
     let cls = 'bg-slate-100 text-slate-600 border-slate-200';
     let icon = 'cloud_off';
     let label = 'Not Connected';
-    if (isConnecting) {
+    if (!isConnected && isConnecting) {
+      cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      icon = 'open_in_new';
+      label = 'Waiting in Chrome';
+    } else if (isMismatch) {
+      cls = 'bg-rose-50 text-rose-700 border-rose-200';
+      icon = 'warning';
+      label = 'Different Account';
+    } else if (isCloudFound) {
       cls = 'bg-blue-50 text-blue-700 border-blue-200';
-      icon = 'cloud_sync';
-      label = 'Signing in...';
-    } else if (syncSt === 'synced') {
-      cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      icon = 'cloud_done';
-      label = 'Synced';
+      icon = 'cloud_download';
+      label = 'Cloud Data Found';
+    } else if (isOffline) {
+      cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      icon = 'wifi_off';
+      label = 'Offline · Paused';
     } else if (syncSt === 'syncing') {
       cls = 'bg-blue-50 text-blue-700 border-blue-200';
       icon = 'cloud_sync';
       label = 'Syncing...';
-    } else if (syncSt === 'pending') {
-      cls = 'bg-amber-50 text-amber-800 border-amber-200';
-      icon = 'cloud_upload';
-      label = 'Backup Queued';
-    } else if (syncSt === 'offline') {
-      cls = 'bg-amber-50 text-amber-800 border-amber-200';
-      icon = 'cloud_off';
-      label = 'Waiting for Internet';
     } else if (syncSt === 'error') {
       cls = 'bg-rose-50 text-rose-700 border-rose-200';
       icon = 'warning';
       label = 'Sync Error';
+    } else if (syncSt === 'pending' && autoOn) {
+      cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      icon = 'cloud_upload';
+      label = 'Backup Queued';
+    } else if (isConnected && !autoOn) {
+      cls = 'bg-slate-100 text-slate-700 border-slate-200';
+      icon = 'pause_circle';
+      label = 'Auto Backup Off';
+    } else if (isConnected && syncSt === 'synced') {
+      cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      icon = 'cloud_done';
+      label = 'Synced';
     }
     badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-headline font-semibold border inline-flex items-center gap-1 ${cls}`;
     badge.innerHTML = `<span class="material-symbols-outlined text-[13px]">${icon}</span><span>${label}</span>`;
   }
 
-  const msg = st.auth_error || st.sync_error || '';
-  if (errBox && errTxt) {
-    if (msg) {
-      errTxt.textContent = msg;
-      errBox.classList.remove('hidden');
-    } else {
-      errBox.classList.add('hidden');
+  // Connected-only Option B split cards & bottom controls
+  if (isConnected) {
+    // Different Account / New PC Cloud Found Banner
+    const cloudBannerIcon = document.getElementById('google-cloud-found-icon');
+    const cloudBannerTitle = document.getElementById('google-cloud-found-title');
+    const overwriteBtn = document.getElementById('btn-google-overwrite-banner');
+    if (cloudBanner && cloudBannerTxt) {
+      cloudBanner.classList.toggle('hidden', !isCloudFound);
+      if (isCloudFound) {
+        const cSize = _formatBytes(st.cloud_file_size || st.last_backup_size);
+        const cTime = st.cloud_modified_at ? ` · ${st.cloud_modified_at}` : '';
+        if (isMismatch) {
+          cloudBanner.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          if (cloudBannerIcon) {
+            cloudBannerIcon.textContent = 'warning';
+            cloudBannerIcon.className = 'material-symbols-outlined text-rose-600 text-[20px] shrink-0 mt-0.5';
+          }
+          if (cloudBannerTitle) cloudBannerTitle.textContent = 'Different Google account! Auto backup is paused.';
+          const prevOwner = st.last_backup_email || 'another account';
+          cloudBannerTxt.textContent = `This PC last backed up to ${prevOwner}. ${st.email || 'This account'} already has ${cSize} in Drive${cTime}. Nothing was overwritten.`;
+        } else {
+          cloudBanner.className = 'p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          if (cloudBannerIcon) {
+            cloudBannerIcon.textContent = 'cloud_download';
+            cloudBannerIcon.className = 'material-symbols-outlined text-blue-600 text-[20px] shrink-0 mt-0.5';
+          }
+          if (cloudBannerTitle) cloudBannerTitle.textContent = 'Backup found in your Google Drive';
+          cloudBannerTxt.textContent = `${cSize} saved in Drive${cTime}. Restore it to set up this PC?`;
+        }
+        if (overwriteBtn) overwriteBtn.classList.toggle('hidden', !isMismatch);
+      }
+    }
+
+    const pendingText = pendingChanges > 0
+      ? `${pendingChanges} change${pendingChanges === 1 ? '' : 's'} left${pendingBytes > 0 ? ` (+${_formatBytes(pendingBytes)})` : ''}`
+      : 'Waiting for internet';
+
+    if (errBox && errTxt) {
+      const showWarn = isOffline || Boolean(st.sync_error);
+      errBox.classList.toggle('hidden', !showWarn);
+      if (showWarn) {
+        errTxt.textContent = isOffline
+          ? 'No internet. Data is safe on this PC and saves automatically when online.'
+          : st.sync_error;
+      }
+    }
+    if (offlinePill) {
+      offlinePill.classList.toggle('hidden', !isOffline);
+      if (isOffline) offlinePill.textContent = pendingText;
+    }
+
+    // Left Card: Gmail
+    if (mailTag) {
+      mailTag.textContent = isOffline ? 'No Internet' : 'Gmail Ready';
+      mailTag.className = isOffline
+        ? 'text-[11px] font-headline font-semibold text-amber-700'
+        : 'text-[11px] font-headline font-semibold text-emerald-700';
+    }
+    if (mailMode) mailMode.textContent = 'Gmail (Google Login)';
+    if (mailNote) {
+      mailNote.textContent = isOffline
+        ? 'Connect internet to send PDF bills.'
+        : 'PDF bills send from your Gmail. No App Password needed.';
+    }
+
+    // Right Card: Drive Cloud Backup
+    const displaySize = st.cloud_file_size || st.last_backup_size || 0;
+    if (cloudSizeEl) cloudSizeEl.textContent = _formatBytes(displaySize);
+    if (lastEl) {
+      lastEl.textContent = st.last_backup_at || (st.cloud_modified_at || 'Never');
+    }
+    if (rowsEl) {
+      const rows = st.last_backup_rows || st.local_rows || 0;
+      const tbls = st.last_backup_tables || st.local_tables || 12;
+      rowsEl.textContent = `${rows} rows · ${tbls} tables`;
+    }
+
+    const folderCapEl = document.getElementById('google-folder-caption');
+    if (folderCapEl) {
+      folderCapEl.textContent = histCount > 0
+        ? `Bill Pay Backups (${histCount} kept)`
+        : 'Bill Pay Backups';
+    }
+
+    if (barEl && barCapEl) {
+      if (isMismatch) {
+        barEl.style.width = '100%';
+        barEl.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+        barCapEl.textContent = 'Paused · Pick action';
+      } else if (isOffline) {
+        barEl.style.width = '72%';
+        barEl.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+        barCapEl.textContent = pendingText;
+      } else if (syncSt === 'syncing') {
+        barEl.style.width = '60%';
+        barEl.className = 'h-full rounded-full bg-blue-500 transition-all duration-300';
+        barCapEl.textContent = 'Uploading...';
+      } else if (isCloudFound) {
+        barEl.style.width = '100%';
+        barEl.className = 'h-full rounded-full bg-blue-500 transition-all duration-300';
+        barCapEl.textContent = 'Ready to restore';
+      } else if (!autoOn) {
+        barEl.style.width = pendingChanges > 0 ? '80%' : '100%';
+        barEl.className = pendingChanges > 0
+          ? 'h-full rounded-full bg-amber-500 transition-all duration-300'
+          : 'h-full rounded-full bg-slate-400 transition-all duration-300';
+        barCapEl.textContent = pendingChanges > 0 ? pendingText : 'Manual only';
+      } else {
+        barEl.style.width = pendingChanges > 0 ? '85%' : '100%';
+        barEl.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+        barCapEl.textContent = pendingChanges > 0 ? 'Saving soon...' : 'All data saved in Drive';
+      }
+    }
+
+    if (pendRow && pendSum) {
+      const showPend = (isOffline || (!autoOn && pendingChanges > 0)) && pendingChanges > 0;
+      pendRow.classList.toggle('hidden', !showPend);
+      if (showPend) pendSum.textContent = pendingText;
+    }
+
+    // Bottom Bar: Auto Backup ON/OFF Toggle
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-checked', autoOn ? 'true' : 'false');
+      toggleBtn.className = `relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus:outline-none ${autoOn ? 'bg-emerald-500' : 'bg-slate-300'}`;
+    }
+    if (toggleThumb) {
+      toggleThumb.style.transform = autoOn ? 'translateX(22px)' : 'translateX(2px)';
+    }
+    if (toggleLbl) {
+      toggleLbl.textContent = autoOn ? 'ON' : 'OFF';
+      toggleLbl.className = autoOn ? 'text-emerald-700' : 'text-slate-500';
+    }
+    if (toggleHint) {
+      toggleHint.textContent = autoOn
+        ? 'Every new bill, edit, or delete saves to Drive when online.'
+        : 'Paused. Click Backup Now whenever you want to save.';
+    }
+    if (restoreBtn) {
+      restoreBtn.disabled = isOffline;
+      restoreBtn.classList.toggle('opacity-50', isOffline);
+      restoreBtn.classList.toggle('cursor-not-allowed', isOffline);
+      restoreBtn.title = isOffline ? 'Needs internet to restore from Drive' : 'Restore saved data from Google Drive';
+    }
+  }
+
+  if (typeof translateDOMSubtree === 'function') {
+    const lang = (typeof window.safeStorageGet === 'function' ? window.safeStorageGet('app_language', 'en') : 'en') || 'en';
+    const cardRoot = document.getElementById('google-sync-status-badge')?.closest('.rounded-2xl');
+    if (cardRoot && lang !== 'en') {
+      const walker = document.createTreeWalker(cardRoot, NodeFilter.SHOW_TEXT, null);
+      let tn;
+      while ((tn = walker.nextNode())) {
+        if (tn.__i18nOrig !== undefined && tn.nodeValue !== tn.__i18nLastTranslated) {
+          delete tn.__i18nOrig;
+          delete tn.__i18nLastTranslated;
+        }
+      }
+      translateDOMSubtree(cardRoot, lang);
     }
   }
 
   _stopGooglePolling();
-  if (isConnecting || st.sync_status === 'syncing' || st.sync_status === 'pending') {
-    _googlePollTimer = setTimeout(loadGoogleStatus, 2500);
+  if (isConnecting || (isConnected && (syncSt === 'syncing' || (autoOn && syncSt === 'pending')))) {
+    _googlePollTimer = setTimeout(loadGoogleStatus, 2000);
   }
 }
 
@@ -804,17 +957,61 @@ async function startGoogleSignIn() {
   try {
     const res = await fetch('/api/google/login', { method: 'POST' });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Could not start Google login');
-    showToast(data.message || 'Opening Google sign-in...');
+    if (!res.ok) throw new Error(data.message || 'Could not start Google sign-in');
+    showToast(data.message || 'Opening Chrome for Google sign-in...');
     _renderGoogleStatus(data.status);
   } catch (err) {
     showToast(err.message || 'Google sign-in failed', 'error');
   }
 }
 
+async function cancelGoogleSignIn() {
+  try {
+    const res = await fetch('/api/google/cancel', { method: 'POST' });
+    const data = await res.json();
+    if (data.status) _renderGoogleStatus(data.status);
+    showToast('Sign-in cancelled.');
+  } catch (err) {
+    showToast('Could not cancel sign-in', 'error');
+  }
+}
+
+async function toggleGoogleAutoBackup() {
+  const nextVal = !(_lastGoogleStatus && _lastGoogleStatus.auto_backup !== false);
+  try {
+    const res = await fetch('/api/google/auto-backup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: nextVal }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Could not update auto backup');
+    _renderGoogleStatus(data.status);
+    showToast(data.message || (nextVal ? 'Auto backup ON' : 'Auto backup OFF'));
+  } catch (err) {
+    showToast(err.message || 'Could not toggle auto backup', 'error');
+  }
+}
+
 async function triggerGoogleBackupNow() {
+  const st = _lastGoogleStatus || {};
+  if (st.account_mismatch) {
+    const cSize = _formatBytes(st.cloud_file_size || st.last_backup_size || 0);
+    const ok = await showConfirmModal({
+      title: 'Overwrite Cloud Backup?',
+      badge: `${cSize} in Drive`,
+      message: `This replaces ${st.email || 'this account'}'s cloud backup with this PC's data. We save the old cloud copy into history (keeps last 3 copies) first.`,
+      confirmLabel: 'Overwrite Cloud',
+      confirmIcon: 'cloud_upload',
+      tone: 'red',
+    });
+    if (!ok) return;
+  }
+
   const btn = document.getElementById('btn-google-backup');
+  const owBtn = document.getElementById('btn-google-overwrite-banner');
   if (btn) btn.disabled = true;
+  if (owBtn) owBtn.disabled = true;
   try {
     const res = await fetch('/api/google/backup-now', { method: 'POST' });
     const data = await res.json();
@@ -828,15 +1025,45 @@ async function triggerGoogleBackupNow() {
     showToast('Could not reach server for backup', 'error');
   } finally {
     if (btn) btn.disabled = false;
+    if (owBtn) owBtn.disabled = false;
+  }
+}
+
+async function confirmRestoreFromCloud(isNewPcBanner) {
+  const st = _lastGoogleStatus || {};
+  const sizeLabel = _formatBytes(st.cloud_file_size || st.last_backup_size || 0);
+  const ok = await showConfirmModal({
+    title: isNewPcBanner ? 'Restore to This PC?' : 'Restore from Cloud?',
+    badge: `${sizeLabel} in Drive`,
+    message: 'We will save a safety copy of your local data first. Then your cloud backup from Google Drive replaces the data on this PC.',
+    confirmLabel: 'Restore Data',
+    confirmIcon: 'cloud_download',
+    tone: 'red',
+  });
+  if (!ok) return;
+
+  const btn = document.getElementById('btn-google-restore');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/google/restore', { method: 'POST' });
+    const data = await res.json();
+    if (data.status) _renderGoogleStatus(data.status);
+    if (!res.ok) throw new Error(data.message || 'Restore failed');
+    showToast(data.message || 'Cloud data restored!');
+    setTimeout(() => window.location.reload(), 900);
+  } catch (err) {
+    showToast(err.message || 'Could not restore from Cloud', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
 async function disconnectGoogleAccount() {
   try {
     const ok = await showConfirmModal({
-      title: 'Disconnect Google Account?',
-      message: 'This stops Gmail sending and auto Google Drive backups on this PC. Your existing Drive backups stay safe.',
-      confirmLabel: 'Disconnect',
+      title: 'Sign out from Google?',
+      message: 'This stops Gmail sending and Drive backups on this PC. Your Google Drive backups stay safe.',
+      confirmLabel: 'Sign out',
       confirmIcon: 'logout',
       tone: 'red',
     });
@@ -844,8 +1071,8 @@ async function disconnectGoogleAccount() {
     const res = await fetch('/api/google/logout', { method: 'POST' });
     const data = await res.json();
     _renderGoogleStatus(data.status);
-    showToast(data.message || 'Google account disconnected');
+    showToast(data.message || 'Signed out from Google.');
   } catch (err) {
-    showToast('Error disconnecting Google account', 'error');
+    showToast('Error signing out', 'error');
   }
 }

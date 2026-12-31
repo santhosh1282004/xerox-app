@@ -9,7 +9,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Today's Total Spending</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Today's Spend</span>
               <span class="material-symbols-outlined text-[20px] text-amber-500">calendar_view_day</span>
             </div>
             <div class="mt-4">
@@ -38,12 +38,12 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-purple-600"></div>
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Expense Transactions</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold">Total Entries</span>
               <span class="material-symbols-outlined text-[20px] text-purple-600">receipt</span>
             </div>
             <div class="mt-4">
               <div class="text-[28px] font-headline font-extrabold text-slate-900" id="spending-tx-count">0</div>
-              <span class="text-[11px] font-mono text-emerald-600 font-medium mt-1 block">All receipts audited</span>
+              <span class="text-[11px] font-mono text-emerald-600 font-medium mt-1 block">Saved this month</span>
             </div>
           </div>
         </div>
@@ -62,7 +62,7 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-spend-time')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
-                  <span id="spending-time-btn-label">Time Period</span>
+                  <span id="spending-time-btn-label">Date</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-spend-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
@@ -95,7 +95,7 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-spend-amt')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">payments</span>
-                  <span id="spending-amt-btn-label">Amount Range</span>
+                  <span id="spending-amt-btn-label">Amount</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-spend-amt" class="hidden absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
@@ -132,12 +132,12 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-spend-pay')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
-                  <span id="spending-pay-btn-label">Payment: All</span>
+                  <span id="spending-pay-btn-label">Payment</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-spend-pay" class="absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Modes (Cash)</span>
+                    <span class="text-[12px] font-headline font-bold text-slate-800">Payment Method</span>
                     <button type="button" onclick="selectAllSpendingPaymentModes(true)" class="text-[11px] text-indigo-600 hover:underline">Select All</button>
                   </div>
                   <div class="space-y-1.5 text-[12px]">
@@ -159,6 +159,18 @@
                         <span class="material-symbols-outlined text-[16px] text-purple-600">credit_card</span> Card
                       </span>
                     </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-exp-pm-netbanking" value="NetBanking" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-indigo-600">account_balance</span> NetBanking
+                      </span>
+                    </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-exp-pm-bank-imps" value="Bank IMPS" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-indigo-600">account_balance</span> Bank IMPS
+                      </span>
+                    </label>
                   </div>
                   <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
                     <button type="button" onclick="toggleDropdown('popover-spend-pay')" class="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-headline font-medium rounded-lg transition-colors">Done</button>
@@ -170,11 +182,11 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-spend-cat')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">tune</span>
-                  <span id="spending-cat-btn-label">Spending Verticals</span>
+                  <span id="spending-cat-btn-label">Expense Type</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-spend-cat" class="hidden absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2">
-                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Spending Verticals</span>
+                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Expense Type</span>
                   <div id="spending-cat-filter-list" class="space-y-1.5 text-[12px] max-h-60 overflow-y-auto">
                     <!-- Populated dynamically from expense_types master table -->
                   </div>
@@ -223,8 +235,8 @@
                       <span id="col-sort-spend-amt" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
                     </div>
                   </th>
-                  <th class="py-3 px-4">Expense Category &amp; Payee</th>
-                  <th class="py-3 px-4">Payment</th>
+                  <th class="py-3 px-4">Type &amp; Details</th>
+                  <th class="py-3 px-4">Paid By</th>
                   <th class="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>

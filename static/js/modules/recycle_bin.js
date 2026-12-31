@@ -58,11 +58,11 @@ function switchRecycleCategory(cat) {
     if (incomeDot) incomeDot.classList.remove('hidden');
     if (spendingDot) spendingDot.classList.add('hidden');
     if (catBadge) {
-      catBadge.textContent = "Income Billing Trash";
+      catBadge.textContent = "Income Trash";
       catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800";
     }
-    if (emptyLabel) emptyLabel.textContent = "Income Billing";
-    if (restoreAllLabel) restoreAllLabel.textContent = "Income Billing";
+    if (emptyLabel) emptyLabel.textContent = "Income Bin";
+    if (restoreAllLabel) restoreAllLabel.textContent = "Income";
   } else {
     if (incomeTab) {
       incomeTab.className = "cursor-pointer bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex items-center justify-between";
@@ -73,11 +73,11 @@ function switchRecycleCategory(cat) {
     if (incomeDot) incomeDot.classList.add('hidden');
     if (spendingDot) spendingDot.classList.remove('hidden');
     if (catBadge) {
-      catBadge.textContent = "Spending Details Trash";
+      catBadge.textContent = "Expense Trash";
       catBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
     }
-    if (emptyLabel) emptyLabel.textContent = "Spending Details";
-    if (restoreAllLabel) restoreAllLabel.textContent = "Spending Details";
+    if (emptyLabel) emptyLabel.textContent = "Expense Bin";
+    if (restoreAllLabel) restoreAllLabel.textContent = "Expenses";
   }
 
   // Toggle status filter visibility & refresh category list for the active trash tab
@@ -153,7 +153,7 @@ function updateRecycleFilterTriggerLabels() {
   }
   const payLbl = document.getElementById('recycle-pay-btn-label');
   if (payLbl) {
-    const allPay = document.querySelectorAll('.recycle-pay-cb').length || 4;
+    const allPay = document.querySelectorAll('.recycle-pay-cb').length || 6;
     const len = (state.recycle.paymentMethods || []).length;
     payLbl.textContent = (len === 0 || len === allPay) ? 'Payment' : `Payment (${len})`;
   }
@@ -209,7 +209,7 @@ async function loadRecycleBinRecords() {
   }
 
   try {
-    const allPayCbs = document.querySelectorAll('.recycle-pay-cb').length || 4;
+    const allPayCbs = document.querySelectorAll('.recycle-pay-cb').length || 6;
     const payMethods = state.recycle.paymentMethods || [];
     const params = new URLSearchParams({
       type: state.recycle.category,
@@ -353,7 +353,7 @@ function applyRecycleFilters() {
 
   const payCbs = Array.from(document.querySelectorAll('.recycle-pay-cb'));
   const checkedPay = payCbs.filter(cb => cb.checked).map(cb => cb.value);
-  state.recycle.paymentMethods = checkedPay.length > 0 ? checkedPay : [];
+  state.recycle.paymentMethods = (checkedPay.length === 0 || checkedPay.length === payCbs.length) ? [] : checkedPay;
 
   const catCbs = Array.from(document.querySelectorAll('#recycle-cat-filter-list input.recycle-cat-cb'));
   const checkedCats = catCbs.filter(cb => cb.checked).map(cb => cb.value);
@@ -389,13 +389,12 @@ function resetRecycleFilters() {
   state.recycle.endDate = '';
   state.recycle.minAmt = '';
   state.recycle.maxAmt = '';
-  state.recycle.paymentMethods = ['Cash', 'UPI', 'Card', 'Bank IMPS'];
+  state.recycle.paymentMethods = [];
   state.recycle.paymentStatus = '';
   state.recycle.categories = [];
   state.recycle.sortBy = 'deleted_at';
   state.recycle.sortOrder = 'desc';
   state.recycle.page = 1;
-  state.recycle.perPage = 10;
 
   const input = document.getElementById('recycle-search-input');
   if (input) input.value = '';
@@ -656,7 +655,7 @@ async function permanentDeleteRecycleRecord(id, code, delId, fromModal = false) 
 
 async function confirmRestoreAllRecycleBin() {
   const isIncome = state.recycle.category === 'income';
-  const catLabel = isIncome ? 'Income Billing' : 'Spending Details';
+  const catLabel = isIncome ? 'Income & Bills' : 'Expenses';
   const countEl = document.getElementById(isIncome ? 'recycle-count-income' : 'recycle-count-spending');
   const countVal = parseInt((countEl && countEl.textContent) || '0', 10) || 0;
   if (countVal === 0) {
@@ -694,7 +693,7 @@ async function confirmRestoreAllRecycleBin() {
 }
 
 async function confirmEmptyRecycleBin() {
-  const catLabel = state.recycle.category === 'income' ? 'Income Billing' : 'Spending Details';
+  const catLabel = state.recycle.category === 'income' ? 'Income & Bills' : 'Expenses';
   const ok = await showConfirmModal({
     title: 'Empty Recycle Bin?',
     badge: catLabel,

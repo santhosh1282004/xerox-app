@@ -2,7 +2,7 @@
 
 import os
 from flask import Flask, jsonify, request
-from config import DEFAULT_HOST, DEFAULT_PORT, SECRET_KEY
+from config import DEFAULT_HOST, DEFAULT_PORT, SECRET_KEY, STATIC_DIR, TEMPLATE_DIR
 from repositories.database import init_db
 from routes import register_blueprints
 from services.env_service import load_env_file
@@ -12,7 +12,11 @@ def create_app():
     """Configure and return the initialized Flask application instance."""
     load_env_file()
 
-    application = Flask(__name__)
+    application = Flask(
+        __name__,
+        template_folder=TEMPLATE_DIR,
+        static_folder=STATIC_DIR,
+    )
     application.config['SECRET_KEY'] = SECRET_KEY
 
     init_db()

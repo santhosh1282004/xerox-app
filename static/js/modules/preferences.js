@@ -3,6 +3,31 @@
 // =========================================================================
 // 7B. THEME, TEXT CONTROLS, APPEARANCE & LOCALIZATION CONTROLLERS
 // =========================================================================
+const _prefMemStore = {};
+
+function _getPref(key, fallback = '') {
+  if (typeof window !== 'undefined' && typeof window.safeStorageGet === 'function') {
+    return window.safeStorageGet(key, fallback);
+  }
+  try {
+    const v = localStorage.getItem(key);
+    if (v !== null && v !== undefined) return v;
+  } catch (e) {}
+  return Object.prototype.hasOwnProperty.call(_prefMemStore, key) ? _prefMemStore[key] : fallback;
+}
+
+function _setPref(key, val) {
+  const s = String(val);
+  _prefMemStore[key] = s;
+  if (typeof window !== 'undefined' && typeof window.safeStorageSet === 'function') {
+    window.safeStorageSet(key, s);
+    return;
+  }
+  try {
+    localStorage.setItem(key, s);
+  } catch (e) {}
+}
+
 function _resolveAutoIsDark() {
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const hour = new Date().getHours();
@@ -51,13 +76,13 @@ async function loadUiSettingsFromServer() {
     if (!res.ok) return;
     const s = await res.json();
     if (s.ui_mode) {
-      localStorage.setItem('theme', s.ui_mode);
+      _setPref('theme', s.ui_mode);
       _applyThemeClass(s.ui_mode);
     }
     if (s.font_family) {
       ['default', 'lato', 'roboto'].forEach(k => document.documentElement.classList.remove(`font-family-${k}`));
       document.documentElement.classList.add(`font-family-${s.font_family}`);
-      localStorage.setItem('font_family', s.font_family);
+      _setPref('font_family', s.font_family);
     }
     if (s.text_size) {
       const factorMap = { xs: '0.9', sm: '0.95', md: '1.0', lg: '1.06', xl: '1.12' };
@@ -71,27 +96,27 @@ async function loadUiSettingsFromServer() {
       if (document.body) document.body.classList.add(`font-scale-${key}`, `font-scale-${legacyScale}`);
       document.documentElement.style.setProperty('--app-font-scale', factorMap[key]);
       document.documentElement.style.setProperty('--font-scale', factorMap[key]);
-      localStorage.setItem('text_size', key);
-      localStorage.setItem('font_scale', legacyScale);
+      _setPref('text_size', key);
+      _setPref('font_scale', legacyScale);
     }
     if (s.text_spacing) {
       for (let i = 1; i <= 7; i++) document.documentElement.classList.remove(`text-spacing-${i}`);
       document.documentElement.classList.add(`text-spacing-${s.text_spacing}`);
-      localStorage.setItem('text_spacing', String(s.text_spacing));
+      _setPref('text_spacing', String(s.text_spacing));
     }
     if (s.accent_color) {
       _applyAccentPalette(s.accent_color);
-      localStorage.setItem('accent_color', s.accent_color);
+      _setPref('accent_color', s.accent_color);
       if (/^#[0-9a-fA-F]{6}$/.test(s.accent_color)) {
-        localStorage.setItem('accent_custom_hex', s.accent_color.toLowerCase());
+        _setPref('accent_custom_hex', s.accent_color.toLowerCase());
       }
     }
     if (typeof s.high_contrast === 'boolean') {
       document.documentElement.classList.toggle('high-contrast', s.high_contrast);
-      localStorage.setItem('high_contrast', s.high_contrast ? 'true' : 'false');
+      _setPref('high_contrast', s.high_contrast ? 'true' : 'false');
     }
     if (s.language) {
-      localStorage.setItem('app_language', s.language);
+      _setPref('app_language', s.language);
       document.documentElement.lang = s.language;
     }
     syncAllAppearancePreferences();
@@ -102,7 +127,7 @@ async function loadUiSettingsFromServer() {
 
 function setTheme(theme) {
   const mode = ['light', 'dark', 'auto'].includes(theme) ? theme : 'light';
-  localStorage.setItem('theme', mode);
+  _setPref('theme', mode);
   _applyThemeClass(mode);
   updateThemeUI();
   updateFontFamilyUI();
@@ -159,7 +184,7 @@ function _setOptionActiveState(btn, isActive) {
 }
 
 function updateThemeUI() {
-  const savedMode = localStorage.getItem('theme') || 'light';
+  const savedMode = _getPref('theme', 'light');
   const isDark = document.documentElement.classList.contains('dark');
 
   ['light', 'dark', 'auto'].forEach(mode => {
@@ -198,13 +223,13 @@ function setFontFamily(fontKey) {
   const key = valid.includes(fontKey) ? fontKey : 'default';
   valid.forEach(k => document.documentElement.classList.remove(`font-family-${k}`));
   document.documentElement.classList.add(`font-family-${key}`);
-  localStorage.setItem('font_family', key);
+  _setPref('font_family', key);
   updateFontFamilyUI();
   _persistUiSettings({ font_family: key });
 }
 
 function updateFontFamilyUI() {
-  const current = localStorage.getItem('font_family') || 'default';
+  const current = _getPref('font_family', 'default');
   ['default', 'lato', 'roboto'].forEach(k => {
     _setOptionActiveState(document.getElementById(`font-family-btn-${k}`), k === current);
   });
@@ -237,8 +262,8 @@ function setTextSize(sizeKey) {
     document.body.style.setProperty('--font-scale', factor);
   }
 
-  localStorage.setItem('text_size', key);
-  localStorage.setItem('font_scale', legacyScale);
+  _setPref('text_size', key);
+  _setPref('font_scale', legacyScale);
   updateFontScaleUI();
   _persistUiSettings({ text_size: key });
 }
@@ -249,8 +274,8 @@ function setFontScale(scale) {
 }
 
 function updateFontScaleUI() {
-  const legacyScale = localStorage.getItem('font_scale') || 'medium';
-  let currentSize = localStorage.getItem('text_size');
+  const legacyScale = _getPref('font_scale', 'medium');
+  let currentSize = _getPref('text_size', '');
   if (!currentSize) {
     currentSize = legacyScale === 'small' ? 'xs' : (legacyScale === 'large' ? 'xl' : 'md');
   }
@@ -266,13 +291,13 @@ function setTextSpacing(level) {
     document.documentElement.classList.remove(`text-spacing-${i}`);
   }
   document.documentElement.classList.add(`text-spacing-${lvl}`);
-  localStorage.setItem('text_spacing', String(lvl));
+  _setPref('text_spacing', String(lvl));
   updateTextSpacingUI();
   _persistUiSettings({ text_spacing: lvl });
 }
 
 function updateTextSpacingUI() {
-  const current = parseInt(localStorage.getItem('text_spacing') || '2');
+  const current = parseInt(_getPref('text_spacing', '2'));
   for (let i = 1; i <= 7; i++) {
     _setOptionActiveState(document.getElementById(`text-spacing-btn-${i}`), i === current);
   }
@@ -314,7 +339,7 @@ function _applyAccentPalette(colorKey) {
 
 function setAccentColor(colorKey) {
   const key = _applyAccentPalette(colorKey);
-  localStorage.setItem('accent_color', key);
+  _setPref('accent_color', key);
   updateAccentColorUI();
   _persistUiSettings({ accent_color: key });
 }
@@ -322,7 +347,7 @@ function setAccentColor(colorKey) {
 function openCustomAccentPicker() {
   const input = document.getElementById('accent-custom-input');
   if (!input) return;
-  const current = localStorage.getItem('accent_color') || '';
+  const current = _getPref('accent_color', '');
   if (/^#[0-9a-fA-F]{6}$/.test(current)) {
     input.value = current;
   }
@@ -332,8 +357,8 @@ function openCustomAccentPicker() {
 function setCustomAccentColor(hexVal, saveToServer = true) {
   if (!/^#[0-9a-fA-F]{6}$/.test((hexVal || '').trim())) return;
   const hex = _applyAccentPalette(hexVal);
-  localStorage.setItem('accent_color', hex);
-  localStorage.setItem('accent_custom_hex', hex);
+  _setPref('accent_color', hex);
+  _setPref('accent_custom_hex', hex);
   updateAccentColorUI();
   if (saveToServer) {
     _persistUiSettings({ accent_color: hex });
@@ -341,7 +366,7 @@ function setCustomAccentColor(hexVal, saveToServer = true) {
 }
 
 function updateAccentColorUI() {
-  const current = localStorage.getItem('accent_color') || 'blue';
+  const current = _getPref('accent_color', 'blue');
   const isCustom = /^#[0-9a-fA-F]{6}$/.test(current);
 
   _PRESET_ACCENTS.forEach(key => {
@@ -361,7 +386,7 @@ function updateAccentColorUI() {
   const customIcon = document.getElementById('accent-custom-icon');
   const customHexLabel = document.getElementById('accent-custom-hex');
   const customInput = document.getElementById('accent-custom-input');
-  const savedHex = localStorage.getItem('accent_custom_hex') || '#0d9488';
+  const savedHex = _getPref('accent_custom_hex', '#0d9488');
 
   if (customInput) customInput.value = isCustom ? current : savedHex;
   if (customSwatch) {
@@ -392,7 +417,7 @@ function setContrastLevel(enabled) {
   } else {
     document.documentElement.classList.remove('high-contrast');
   }
-  localStorage.setItem('high_contrast', on ? 'true' : 'false');
+  _setPref('high_contrast', on ? 'true' : 'false');
   updateContrastLevelUI();
   _persistUiSettings({ high_contrast: on });
 }
@@ -400,86 +425,89 @@ function setContrastLevel(enabled) {
 function updateContrastLevelUI() {
   const toggle = document.getElementById('setting-contrast-toggle');
   if (toggle) {
-    toggle.checked = localStorage.getItem('high_contrast') === 'true';
+    toggle.checked = _getPref('high_contrast', 'false') === 'true';
   }
 }
 
 const I18N_DICT = {
   en: {
-    nav_income: 'Income & Billing',
-    nav_spending: 'Spending Details',
-    nav_analysis: 'Income Analysis',
+    nav_income: 'Income & Bills',
+    nav_spending: 'Expenses',
+    nav_customers: 'Customers',
+    nav_analysis: 'Reports',
     nav_products: 'Products & Types',
     nav_master: 'Master Types',
-    nav_settings: 'Settings',
+    nav_settings: 'App Settings',
     nav_recycle: 'Recycle Bin',
-    settings_text_controls: 'Text Controls',
+    settings_text_controls: 'Text',
     settings_font: 'Font',
     settings_font_desc: 'Select your preferred font for Bill Pay.',
     settings_text_size: 'Text Size',
     settings_text_size_desc: 'Adjust text size for better readability and comfortable viewing.',
     settings_text_spacing: 'Text Spacing',
     settings_text_spacing_desc: 'Customize the text spacing for improved readability and visual clarity.',
-    settings_ui_appearance: 'UI Appearance Controls',
-    settings_ui_mode: 'User Interface Mode',
+    settings_ui_appearance: 'Theme & Color',
+    settings_ui_mode: 'Theme',
     settings_ui_mode_desc: 'Choose from a preferred light or dark mode, or let the system decide based on time.',
     settings_accent_color: 'Accent Color',
     settings_accent_color_desc: 'Select a desired accent color to use in Bill Pay.',
     settings_contrast: 'Contrast Level',
     settings_contrast_desc: 'Boost border definition and text contrast for maximum clarity.',
-    settings_localization: 'Localization Controls',
+    settings_localization: 'Language',
     settings_language: 'Language Selection',
     settings_language_desc: 'Use Bill Pay in your preferred language for a personalized experience.'
   },
   ta: {
-    nav_income: 'வருமானம் & பில்லிங்',
-    nav_spending: 'செலவு விவரங்கள்',
-    nav_analysis: 'வருமான பகுப்பாய்வு',
+    nav_income: 'வருமானம் & பில்',
+    nav_spending: 'செலவுகள்',
+    nav_customers: 'வாடிக்கையாளர்கள்',
+    nav_analysis: 'அறிக்கைகள்',
     nav_products: 'பொருட்கள் & வகைகள்',
     nav_master: 'வகைகள் மேலாண்மை',
-    nav_settings: 'அமைப்புகள்',
+    nav_settings: 'ஆப் அமைப்புகள்',
     nav_recycle: 'மறுசுழற்சி தொட்டி',
-    settings_text_controls: 'எழுத்து கட்டுப்பாடுகள்',
+    settings_text_controls: 'எழுத்து',
     settings_font: 'எழுத்துரு (Font)',
     settings_font_desc: 'Bill Pay செயலிக்கான விருப்ப எழுத்துருவைத் தேர்ந்தெடுக்கவும்.',
     settings_text_size: 'எழுத்து அளவு',
     settings_text_size_desc: 'எளிதாக வாசிக்க எழுத்து அளவை சரிசெய்யவும்.',
     settings_text_spacing: 'எழுத்து இடைவெளி',
     settings_text_spacing_desc: 'தெளிவான காட்சிக்கு எழுத்து இடைவெளியை மாற்றவும்.',
-    settings_ui_appearance: 'தோற்ற கட்டுப்பாடுகள்',
-    settings_ui_mode: 'பயனர் இடைமுக பயன்முறை',
+    settings_ui_appearance: 'தோற்றம் & நிறம்',
+    settings_ui_mode: 'தோற்றம்',
     settings_ui_mode_desc: 'லைட், டார்க் அல்லது நேரத்திற்கு ஏற்ப ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.',
     settings_accent_color: 'முதன்மை நிறம் (Accent Color)',
     settings_accent_color_desc: 'செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.',
     settings_contrast: 'மாறுபாடு நிலை (Contrast)',
     settings_contrast_desc: 'எழுத்து மற்றும் எல்லைகளின் தெளிவை அதிகரிக்கவும்.',
-    settings_localization: 'மொழி கட்டுப்பாடுகள்',
+    settings_localization: 'மொழி',
     settings_language: 'மொழி தேர்வு',
     settings_language_desc: 'நீங்கள் விரும்பும் மொழியில் Bill Pay-ஐப் பயன்படுத்தவும்.'
   },
   hi: {
-    nav_income: 'आय और बिलिंग',
-    nav_spending: 'खर्च विवरण',
-    nav_analysis: 'आय विश्लेषण',
+    nav_income: 'आय और बिल',
+    nav_spending: 'खर्च',
+    nav_customers: 'ग्राहक',
+    nav_analysis: 'रिपोर्ट',
     nav_products: 'उत्पाद और प्रकार',
     nav_master: 'मास्टर प्रकार',
-    nav_settings: 'सेटिंग्स',
+    nav_settings: 'ऐप सेटिंग्स',
     nav_recycle: 'रीसायकल बिन',
-    settings_text_controls: 'टेक्स्ट नियंत्रण',
+    settings_text_controls: 'टेक्स्ट',
     settings_font: 'फ़ॉन्ट',
     settings_font_desc: 'Bill Pay के लिए अपना पसंदीदा फ़ॉन्ट चुनें।',
     settings_text_size: 'टेक्स्ट आकार',
     settings_text_size_desc: 'बेहतर पठनीयता के लिए टेक्स्ट का आकार समायोजित करें।',
     settings_text_spacing: 'टेक्स्ट अंतराल',
     settings_text_spacing_desc: 'स्पष्ट दृश्यता के लिए अक्षरों के बीच अंतराल चुनें।',
-    settings_ui_appearance: 'UI दिखावट नियंत्रण',
-    settings_ui_mode: 'यूज़र इंटरफ़ेस मोड',
+    settings_ui_appearance: 'थीम और रंग',
+    settings_ui_mode: 'थीम',
     settings_ui_mode_desc: 'लाइट, डार्क या समय के अनुसार ऑटो मोड चुनें।',
     settings_accent_color: 'एक्सेंट रंग',
     settings_accent_color_desc: 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।',
     settings_contrast: 'कंट्रास्ट स्तर',
     settings_contrast_desc: 'स्पष्टता के लिए बॉर्डर और टेक्स्ट कंट्रास्ट बढ़ाएं।',
-    settings_localization: 'स्थानीयकरण नियंत्रण',
+    settings_localization: 'भाषा',
     settings_language: 'भाषा चयन',
     settings_language_desc: 'व्यक्तिगत अनुभव के लिए अपनी पसंदीदा भाषा में उपयोग करें।'
   }
@@ -488,7 +516,7 @@ const I18N_DICT = {
 function setLanguage(lang) {
   const valid = ['en', 'ta', 'hi'];
   const key = valid.includes(lang) ? lang : 'en';
-  localStorage.setItem('app_language', key);
+  _setPref('app_language', key);
   document.documentElement.lang = key;
   applyLanguage(key);
   updateLanguageUI();
@@ -507,7 +535,7 @@ function applyLanguage(lang) {
 }
 
 function updateLanguageUI() {
-  const lang = localStorage.getItem('app_language') || 'en';
+  const lang = _getPref('app_language', 'en');
   const select = document.getElementById('setting-language-select');
   if (select) {
     select.value = lang;
@@ -517,7 +545,7 @@ function updateLanguageUI() {
 }
 
 function syncAllAppearancePreferences() {
-  const savedTheme = localStorage.getItem('theme') || 'light';
+  const savedTheme = _getPref('theme', 'light');
   _applyThemeClass(savedTheme);
   updateThemeUI();
   updateFontFamilyUI();
@@ -531,7 +559,7 @@ function syncAllAppearancePreferences() {
 if (window.matchMedia) {
   try {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if ((localStorage.getItem('theme') || 'light') === 'auto') {
+      if (_getPref('theme', 'light') === 'auto') {
         _applyThemeClass('auto');
         updateThemeUI();
       }

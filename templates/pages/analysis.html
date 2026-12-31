@@ -16,7 +16,7 @@
                   <span class="material-symbols-outlined text-[16px]">calendar_today</span>
                 </div>
                 <div class="flex flex-col">
-                  <label for="analysis-start-date" class="text-[10px] font-headline font-bold text-slate-400 uppercase tracking-wider cursor-pointer leading-tight select-none">Starting Date</label>
+                  <label for="analysis-start-date" class="text-[10px] font-headline font-bold text-slate-400 uppercase tracking-wider cursor-pointer leading-tight select-none">From Date</label>
                   <input type="date" id="analysis-start-date" class="bg-transparent border-none text-[12px] font-headline font-semibold text-slate-800 p-0 focus:outline-none focus:ring-0 cursor-pointer">
                 </div>
               </div>
@@ -32,7 +32,7 @@
                   <span class="material-symbols-outlined text-[16px]">event</span>
                 </div>
                 <div class="flex flex-col">
-                  <label for="analysis-end-date" class="text-[10px] font-headline font-bold text-slate-400 uppercase tracking-wider cursor-pointer leading-tight select-none">Ending Date</label>
+                  <label for="analysis-end-date" class="text-[10px] font-headline font-bold text-slate-400 uppercase tracking-wider cursor-pointer leading-tight select-none">To Date</label>
                   <input type="date" id="analysis-end-date" class="bg-transparent border-none text-[12px] font-headline font-semibold text-slate-800 p-0 focus:outline-none focus:ring-0 cursor-pointer">
                 </div>
               </div>
@@ -73,7 +73,7 @@
             <div id="kpi-profit-exact" class="hidden text-[15px] font-mono font-bold text-slate-700 mt-1 truncate tabular-nums"></div>
             <div class="flex items-center gap-1.5 mt-auto pt-3">
               <span id="kpi-profit-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">+0%</span>
-              <span class="text-[11px] font-mono text-slate-500">vs prior period</span>
+              <span class="text-[11px] font-mono text-slate-500">vs last period</span>
             </div>
           </div>
 
@@ -107,7 +107,7 @@
             <div id="kpi-rev-exact" class="hidden text-[15px] font-mono font-bold text-slate-700 mt-1 truncate tabular-nums"></div>
             <div class="flex items-center gap-1.5 mt-auto pt-3">
               <span id="kpi-rev-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">+0%</span>
-              <span class="text-[11px] font-mono text-slate-500">run-rate target</span>
+              <span class="text-[11px] font-mono text-slate-500">total earned</span>
             </div>
           </div>
 
@@ -115,7 +115,7 @@
           <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 to-fuchsia-600"></div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total People</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Customers</span>
               <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100/60 group-hover:scale-105 transition-transform shrink-0">
                 <span class="material-symbols-outlined text-[20px]">group</span>
               </div>
@@ -123,7 +123,7 @@
             <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-2" id="kpi-customers">0</div>
             <div class="flex items-center gap-1.5 mt-auto pt-3">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Unique</span>
-              <span class="text-[11px] font-mono text-slate-500">retail customers</span>
+              <span class="text-[11px] font-mono text-slate-500">unique buyers</span>
             </div>
           </div>
         </div>
@@ -141,7 +141,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
                     <span>Revenue, Spending &amp; Profit Trend</span>
                   </h3>
-                  <p class="text-[12px] font-body text-slate-500 mt-0.5">Comparative fiscal telemetry &amp; volume dynamics</p>
+                  <p class="text-[12px] font-body text-slate-500 mt-0.5">Daily income, spend &amp; profit</p>
                 </div>
                 <!-- Time Interval Dropdown (Daily, Weekly, Monthly) -->
                 <div class="relative inline-flex items-center">
@@ -179,7 +179,7 @@
                 <!-- Total People -->
                 <button type="button" onclick="toggleChartMetric('people')" id="pill-metric-people" class="chart-metric-pill transition-all flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer select-none bg-purple-50 text-purple-800 border-purple-200 shadow-2xs">
                   <span class="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>
-                  <span>Total People</span>
+                  <span>Customers</span>
                   <span id="pill-val-people" class="font-mono text-[10.5px] opacity-90">(0)</span>
                 </button>
               </div>
@@ -211,7 +211,7 @@
             <!-- CHART B: Donut Chart "Revenue by Product" -->
             <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow duration-200 min-h-[420px]">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="text-[16px] font-headline font-bold text-slate-900">Revenue by Product</h3>
+                <h3 class="text-[16px] font-headline font-bold text-slate-900">Income by Type</h3>
                 <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
                   <span class="material-symbols-outlined text-[18px]">pie_chart</span>
                 </div>
@@ -250,8 +250,8 @@
         <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <h3 class="text-[15px] font-headline font-bold text-slate-900">Operational Velocity</h3>
-              <p class="text-[11px] font-body text-slate-500">Average unit metrics and throughput telemetry</p>
+              <h3 class="text-[15px] font-headline font-bold text-slate-900">Averages</h3>
+              <p class="text-[11px] font-body text-slate-500">Your average shop numbers</p>
             </div>
             <!-- Daily, Weekly, Monthly Period Selector -->
             <div class="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-[11px] font-headline">
@@ -272,7 +272,7 @@
               </div>
               <div class="text-[20px] font-headline font-extrabold text-slate-900 mt-1" id="vel-avg-cust">0 <span class="text-[11px] font-normal text-slate-500">/ day</span></div>
               <p class="text-[10px] font-mono text-slate-500 mt-1 flex items-center gap-0.5">
-                <span class="material-symbols-outlined text-[12px]">group</span> Footfall count
+                <span class="material-symbols-outlined text-[12px]">group</span> Avg visits
               </p>
             </div>
 
@@ -286,7 +286,7 @@
               </div>
               <div class="text-[20px] font-headline font-extrabold text-slate-900 mt-1" id="vel-avg-rev">₹0 <span class="text-[11px] font-normal text-slate-500">/ day</span></div>
               <p class="text-[10px] font-mono text-slate-500 mt-1 flex items-center gap-0.5">
-                <span class="material-symbols-outlined text-[12px]">show_chart</span> Sales run-rate
+                <span class="material-symbols-outlined text-[12px]">show_chart</span> Avg earned
               </p>
             </div>
 
@@ -300,7 +300,7 @@
               </div>
               <div class="text-[20px] font-headline font-extrabold text-slate-900 mt-1" id="vel-avg-spend">₹0 <span class="text-[11px] font-normal text-slate-500">/ day</span></div>
               <p class="text-[10px] font-mono text-slate-500 mt-1 flex items-center gap-0.5" id="vel-sub-spend">
-                <span class="material-symbols-outlined text-[12px]">check_circle</span> <span id="vel-sub-spend-text">Daily burn rate</span>
+                <span class="material-symbols-outlined text-[12px]">check_circle</span> <span id="vel-sub-spend-text">Avg spent</span>
               </p>
             </div>
 
@@ -321,7 +321,7 @@
             <!-- 5. Avg Spend / Customer -->
             <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Avg Spend / Cust.</span>
+                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Avg Bill Size</span>
                 <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100/60 flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[17px]">shopping_bag</span>
                 </div>
@@ -341,7 +341,7 @@
                 <span class="material-symbols-outlined text-[18px]">terminal</span>
               </div>
               <div>
-                <span class="text-[15px] font-headline font-bold text-slate-900">Spool Activity &amp; Print Ledger</span>
+                <span class="text-[15px] font-headline font-bold text-slate-900">Yearly Activity</span>
               </div>
             </div>
 
@@ -368,11 +368,11 @@
                 </div>
               </div>
               <span id="spool-stat-total-jobs" class="text-[20px] font-headline font-extrabold text-slate-900 mt-1">0</span>
-              <span class="text-[10px] font-mono text-slate-400 mt-0.5">spooled print jobs</span>
+              <span class="text-[10px] font-mono text-slate-400 mt-0.5">total entries</span>
             </div>
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-col">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Active Output Days</span>
+                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Working Days</span>
                 <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100/60 flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[17px]">event_available</span>
                 </div>
@@ -382,23 +382,23 @@
             </div>
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-col">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Peak Single Day</span>
+                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Best Day</span>
                 <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100/60 flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[17px]">star</span>
                 </div>
               </div>
               <span id="spool-stat-peak-day" class="text-[16px] font-headline font-bold text-indigo-600 mt-1 truncate">—</span>
-              <span id="spool-stat-peak-count" class="text-[10px] font-mono text-slate-400 mt-0.5">0 jobs recorded</span>
+              <span id="spool-stat-peak-count" class="text-[10px] font-mono text-slate-400 mt-0.5">0 entries recorded</span>
             </div>
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-col">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Busiest Period</span>
+                <span class="text-[10px] font-headline uppercase tracking-wider text-slate-500 font-bold">Top Month</span>
                 <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-100/60 flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[17px]">calendar_month</span>
                 </div>
               </div>
               <span id="spool-stat-busiest-month" class="text-[16px] font-headline font-bold text-amber-600 mt-1 truncate">—</span>
-              <span class="text-[10px] font-mono text-slate-400 mt-0.5">highest monthly spool</span>
+              <span class="text-[10px] font-mono text-slate-400 mt-0.5">most entries</span>
             </div>
           </div>
 

@@ -69,10 +69,15 @@ async function loadSpendingRecords() {
 
     tbody.innerHTML = data.items.map(item => {
       const catBadge = buildTypeBadgeHtml('expense', item.category, item.expense_type_color);
+      const pm = String(item.payment_method || 'Cash');
+      const payClass = pm === 'UPI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : (pm === 'Card' ? 'bg-blue-50 text-blue-700 border border-blue-200'
+          : ((pm === 'NetBanking' || pm === 'Bank IMPS') ? 'bg-purple-50 text-purple-700 border border-purple-200'
+            : 'bg-slate-100 text-slate-700 border border-slate-200'));
 
       return `
         <tr class="hover:bg-slate-50/60 transition-colors">
-          <td class="py-3.5 px-4 font-mono text-slate-500 font-medium">#${item.exp_number}</td>
+          <td class="py-3.5 px-4 font-mono text-slate-500 font-medium">#${escapeHtml(item.exp_number)}</td>
           <td class="py-3.5 px-4 text-slate-900">${formatDateTime(item.expense_date)}</td>
           <td class="py-3.5 px-4 text-right font-headline font-bold text-rose-600">₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
           <td class="py-3.5 px-4">
@@ -80,12 +85,12 @@ async function loadSpendingRecords() {
             <div class="text-[11px] text-slate-500 truncate max-w-[220px] mt-0.5" title="${escapeHtml(item.description || item.payee || '')}">${item.description ? escapeHtml(item.description) : (item.payee ? '<span class="text-slate-400">Payee:</span> ' + escapeHtml(item.payee) : '-')}</div>
           </td>
           <td class="py-3.5 px-4">
-            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700">${item.payment_method}</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${payClass}">${escapeHtml(pm)}</span>
           </td>
           <td class="py-3.5 px-4 text-right">
             <div class="inline-flex items-center gap-1">
-              <button onclick="openEditExpense(${item.id})" title="Edit Expense" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
-              <button onclick="confirmDeleteExpense(${item.id}, '${item.exp_number}')" title="Delete" class="p-1 text-slate-400 hover:text-red-600 rounded"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+              <button onclick="openEditExpense(${Number(item.id)})" title="Edit Expense" class="p-1 text-slate-400 hover:text-indigo-700 rounded"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+              <button onclick="confirmDeleteExpense(${Number(item.id)}, ${JSON.stringify(String(item.exp_number || '')).replace(/"/g, '&quot;')})" title="Delete" class="p-1 text-slate-400 hover:text-red-600 rounded"><span class="material-symbols-outlined text-[18px]">delete</span></button>
             </div>
           </td>
         </tr>
@@ -271,9 +276,17 @@ function clearSpendingAmountFilter() {
   applySpendingFilters();
 }
 
-// Payment method helpers (Cash, UPI, Card)
+// Payment method helpers (Cash, UPI, Card, NetBanking, Bank IMPS)
+const _SPENDING_PM_IDS = [
+  ['Cash', 'filter-exp-pm-cash'],
+  ['UPI', 'filter-exp-pm-upi'],
+  ['Card', 'filter-exp-pm-card'],
+  ['NetBanking', 'filter-exp-pm-netbanking'],
+  ['Bank IMPS', 'filter-exp-pm-bank-imps'],
+];
+
 function selectAllSpendingPaymentModes(all) {
-  ['filter-exp-pm-cash', 'filter-exp-pm-upi', 'filter-exp-pm-card'].forEach(id => {
+  _SPENDING_PM_IDS.forEach(([, id]) => {
     const el = document.getElementById(id);
     if (el) el.checked = !!all;
   });
@@ -318,13 +331,13 @@ function applySpendingFilters() {
   state.spending.minAmt = minEl ? minEl.value : '';
   state.spending.maxAmt = maxEl ? maxEl.value : '';
 
-  // 4. Payment Modes (Cash, UPI, Card)
+  // 4. Payment Modes (empty array = show all payment modes)
   const payModes = [];
-  ['Cash', 'UPI', 'Card'].forEach(pm => {
-    const el = document.getElementById(`filter-exp-pm-${pm.toLowerCase()}`);
+  _SPENDING_PM_IDS.forEach(([pm, id]) => {
+    const el = document.getElementById(id);
     if (el && el.checked) payModes.push(pm);
   });
-  state.spending.paymentMethods = payModes.length > 0 ? payModes : ['Cash', 'UPI', 'Card'];
+  state.spending.paymentMethods = (payModes.length === 0 || payModes.length === _SPENDING_PM_IDS.length) ? [] : payModes;
 
   // 5. Categories (dynamic from expense_types master table)
   const checkboxes = Array.from(document.querySelectorAll('#spending-cat-filter-list input[type="checkbox"]'));
@@ -357,7 +370,7 @@ function updateSpendingFilterTriggerLabels() {
     else if (s && e) timeLabel.textContent = `Time: ${s} to ${e}`;
     else if (s) timeLabel.textContent = `Time: From ${s}`;
     else if (e) timeLabel.textContent = `Time: Up to ${e}`;
-    else timeLabel.textContent = 'Time Period';
+    else timeLabel.textContent = 'Date';
   }
 
   const amtLabel = document.getElementById('spending-amt-btn-label');
@@ -369,18 +382,17 @@ function updateSpendingFilterTriggerLabels() {
     if (min && max) amtLabel.textContent = `₹${min} - ₹${max}`;
     else if (min) amtLabel.textContent = `≥ ₹${min}`;
     else if (max) amtLabel.textContent = `≤ ₹${max}`;
-    else amtLabel.textContent = 'Amount Range';
+    else amtLabel.textContent = 'Amount';
   }
 
   const payLabel = document.getElementById('spending-pay-btn-label');
   if (payLabel) {
     const pms = [];
-    ['Cash', 'UPI', 'Card'].forEach(pm => {
-      const el = document.getElementById(`filter-exp-pm-${pm.toLowerCase()}`);
+    _SPENDING_PM_IDS.forEach(([pm, id]) => {
+      const el = document.getElementById(id);
       if (el && el.checked) pms.push(pm);
     });
-    if (pms.length === 3) payLabel.textContent = 'Payment: All';
-    else if (pms.length === 0) payLabel.textContent = 'Payment: None';
+    if (pms.length === _SPENDING_PM_IDS.length || pms.length === 0) payLabel.textContent = 'Payment';
     else payLabel.textContent = `Payment: ${pms.join(', ')}`;
   }
 
@@ -388,24 +400,25 @@ function updateSpendingFilterTriggerLabels() {
   if (catLabel) {
     const cbs = document.querySelectorAll('#popover-spend-cat input[type="checkbox"]');
     const checked = Array.from(cbs).filter(c => c.checked);
-    if (checked.length === cbs.length) catLabel.textContent = 'Categories: All';
-    else if (checked.length === 0) catLabel.textContent = 'Categories: None';
-    else if (checked.length === 1) catLabel.textContent = `Category: ${checked[0].value}`;
-    else catLabel.textContent = `Categories: ${checked.length}/${cbs.length}`;
+    if (checked.length === cbs.length) catLabel.textContent = 'Expense Type';
+    else if (checked.length === 0) catLabel.textContent = 'Type: None';
+    else if (checked.length === 1) catLabel.textContent = checked[0].value;
+    else catLabel.textContent = `Expense Type (${checked.length})`;
   }
 }
 
 function resetSpendingFilters() {
+  const keepPerPage = state.spending.perPage || 10;
   state.spending = {
     page: 1,
-    perPage: 10,
+    perPage: keepPerPage,
     search: '',
     categories: [],
     minAmt: '',
     maxAmt: '',
     startDate: '',
     endDate: '',
-    paymentMethods: ['Cash', 'UPI', 'Card'],
+    paymentMethods: [],
     sortBy: 'time',
     sortOrder: 'desc'
   };

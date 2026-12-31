@@ -12,36 +12,36 @@
         </div>
       </div>
 
-      <!-- PRIMARY NAVIGATION ITEMS -->
+      <!-- PRIMARY NAVIGATION ITEMS (Daily Shop Workflow Order) -->
       <nav class="space-y-1.5" id="nav-container">
-        <!-- 1. Income & Billing -->
+        <!-- 1. Income & Bills -->
         <button id="nav-income" onclick="showPage('income')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-semibold transition-all duration-150 bg-indigo-50 text-indigo-700 shadow-xs">
           <span class="material-symbols-outlined text-[20px]">receipt_long</span>
-          <span data-i18n="nav_income">Income &amp; Billing</span>
+          <span data-i18n="nav_income">Income &amp; Bills</span>
         </button>
 
-        <!-- 2. Spending Details -->
+        <!-- 2. Expenses -->
         <button id="nav-spending" onclick="showPage('spending')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
-          <span data-i18n="nav_spending">Spending Details</span>
+          <span data-i18n="nav_spending">Expenses</span>
         </button>
 
-        <!-- 3. Income Analysis -->
-        <button id="nav-analysis" onclick="showPage('analysis')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
-          <span class="material-symbols-outlined text-[20px]">bar_chart</span>
-          <span data-i18n="nav_analysis">Income Analysis</span>
+        <!-- 3. Customers -->
+        <button id="nav-customers" onclick="showPage('customers')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">group</span>
+          <span data-i18n="nav_customers">Customers</span>
         </button>
 
-        <!-- 4. Products & Types (Combined 2-Tab Hub) -->
+        <!-- 4. Products & Types -->
         <button id="nav-products" onclick="showPage('products')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
           <span class="material-symbols-outlined text-[20px]">inventory_2</span>
           <span data-i18n="nav_products">Products &amp; Types</span>
         </button>
 
-        <!-- 5. Customers Directory & History -->
-        <button id="nav-customers" onclick="showPage('customers')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
-          <span class="material-symbols-outlined text-[20px]">group</span>
-          <span data-i18n="nav_customers">Customers</span>
+        <!-- 5. Reports -->
+        <button id="nav-analysis" onclick="showPage('analysis')" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-headline text-[13.5px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+          <span data-i18n="nav_analysis">Reports</span>
         </button>
 
         <!-- 6. Recycle Bin -->
@@ -59,23 +59,23 @@
     <div class="space-y-2.5 pt-4 border-t border-slate-100">
       <button id="nav-settings" onclick="showPage('settings')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline text-[13px] font-medium transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
         <span class="material-symbols-outlined text-[19px]">settings</span>
-        <span data-i18n="nav_settings">Settings</span>
+        <span data-i18n="nav_settings">App Settings</span>
       </button>
 
-      <!-- Admin Terminal (Shop Info, Bill Config & .env Email Setup) -->
-      <button type="button" id="nav-admin" onclick="showPage('admin')" title="Open Shop Information, Bill &amp; Email Configuration" class="w-full p-3 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center gap-3 border border-slate-100 hover:border-slate-300 text-left transition-all cursor-pointer group">
-        <div class="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center font-bold text-indigo-700 font-headline text-[12px] shrink-0">
-          T1
+      <!-- My Shop (Logo, Bills & Backup) -->
+      <button type="button" id="nav-admin" onclick="showPage('admin')" title="Open shop details, logo, bills, and Google backup" class="w-full p-3 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center gap-3 border border-slate-200/80 hover:border-indigo-300 text-left transition-all cursor-pointer group">
+        <div class="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 shrink-0">
+          <span class="material-symbols-outlined text-[19px]">storefront</span>
         </div>
         <div class="overflow-hidden flex-1">
-          <p class="text-[12px] font-headline font-semibold text-slate-900 truncate">Admin Terminal #04</p>
-          <p class="text-[10px] font-mono text-slate-500 truncate">Shop, Bill &amp; Mail Config</p>
+          <p class="text-[12.5px] font-headline font-bold text-slate-900 truncate">My Shop</p>
+          <p class="text-[10.5px] font-body text-slate-500 truncate">Logo, Bills &amp; Backup</p>
         </div>
-        <span class="material-symbols-outlined text-[16px] text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">tune</span>
+        <span class="material-symbols-outlined text-[16px] text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">chevron_right</span>
       </button>
 
       <!-- Software Brand Footer Badge (Bill Pay SVG) -->
-      <div class="pt-2 px-1 flex items-center justify-center gap-2 border-t border-slate-100/80" data-no-i18n="true">
+      <div class="pt-2 px-1 flex items-center justify-center gap-2 border-t border-slate-100/80" data-i18n-skip>
         {{ billpay_mark(22) }}
         {{ billpay_wordmark('text-[13px]', False) }}
       </div>

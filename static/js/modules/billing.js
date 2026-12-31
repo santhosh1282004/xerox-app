@@ -66,7 +66,7 @@ function onProductNameSelect(prodCode) {
   if (p) {
     if (idInput) idInput.value = p.product_code;
     if (rateInput) rateInput.value = p.price.toFixed(2);
-    if (statusEl) statusEl.innerHTML = `<span class="text-emerald-600 font-semibold">✓ Selected: ${p.name} (₹${p.price.toFixed(2)})</span>`;
+    if (statusEl) statusEl.innerHTML = `<span class="text-emerald-600 font-semibold">✓ Selected: ${escapeHtml(p.name)} (₹${p.price.toFixed(2)})</span>`;
   }
   calculateItemAmount();
 }
@@ -88,10 +88,10 @@ function onProductIdInput(val) {
   if (p) {
     if (select) select.value = p.product_code;
     if (rateInput) rateInput.value = p.price.toFixed(2);
-    if (statusEl) statusEl.innerHTML = `<span class="text-emerald-600 font-semibold">✓ Matched: ${p.name} (₹${p.price.toFixed(2)})</span>`;
+    if (statusEl) statusEl.innerHTML = `<span class="text-emerald-600 font-semibold">✓ Matched: ${escapeHtml(p.name)} (₹${p.price.toFixed(2)})</span>`;
   } else {
     if (select) select.value = '';
-    if (statusEl) statusEl.innerHTML = `<span class="text-slate-400 font-mono">Custom / ID '${clean}'</span>`;
+    if (statusEl) statusEl.innerHTML = `<span class="text-slate-400 font-mono">Custom / ID '${escapeHtml(clean)}'</span>`;
   }
   calculateItemAmount();
 }
@@ -123,9 +123,9 @@ function renderBillItemsTable() {
   tbody.innerHTML = state.billItems.map((it, idx) => `
     <tr class="hover:bg-slate-50/70 transition-colors ${state.editingBillItemIndex === idx ? 'bg-indigo-50/60 ring-1 ring-indigo-300' : ''}">
       <td class="p-2 font-mono font-bold text-indigo-700 text-[11px]">
-        <span class="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-100">${it.product_id || '—'}</span>
+        <span class="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-100">${escapeHtml(it.product_id || '—')}</span>
       </td>
-      <td class="p-2 font-medium text-slate-900">${it.name}</td>
+      <td class="p-2 font-medium text-slate-900">${escapeHtml(it.name)}</td>
       <td class="p-2 text-center font-bold text-slate-700">${it.qty}</td>
       <td class="p-2 text-right font-mono">₹${it.rate.toFixed(2)}</td>
       <td class="p-2 text-right font-headline font-bold text-slate-900">₹${it.total.toFixed(2)}</td>
@@ -165,7 +165,7 @@ function editBillItem(idx) {
   if (rateInput) rateInput.value = it.rate.toFixed(2);
 
   const statusEl = document.getElementById('item-sync-status');
-  if (statusEl) statusEl.innerHTML = `<span class="text-amber-600 font-bold">Editing: ${it.name}</span>`;
+  if (statusEl) statusEl.innerHTML = `<span class="text-amber-600 font-bold">Editing: ${escapeHtml(it.name)}</span>`;
 
   calculateItemAmount();
 
@@ -322,9 +322,9 @@ function calculateBillTotals() {
         itemRow.className = 'flex justify-between py-0.5 items-center';
         itemRow.innerHTML = `
           <div class="truncate max-w-[170px]">
-            <span class="font-bold text-slate-900">${it.qty}x</span>
-            <span>${it.name}</span>
-            ${it.product_id ? `<span class="text-slate-400 font-mono text-[9px]">[${it.product_id}]</span>` : ''}
+            <span class="font-bold text-slate-900">${Number(it.qty)}x</span>
+            <span>${escapeHtml(it.name)}</span>
+            ${it.product_id ? `<span class="text-slate-400 font-mono text-[9px]">[${escapeHtml(it.product_id)}]</span>` : ''}
           </div>
           <span class="font-bold text-slate-900">₹${it.total.toFixed(2)}</span>
         `;

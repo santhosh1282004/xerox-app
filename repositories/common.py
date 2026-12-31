@@ -30,10 +30,21 @@ def find_or_create_customer(cursor, name, phone='', email=''):
 
     if not row and clean_name:
         cursor.execute(
-            "SELECT id, name, phone, email FROM customers WHERE LOWER(name) = LOWER(?) LIMIT 1;",
+            "SELECT id, name, phone, email FROM customers WHERE LOWER(name) = LOWER(?);",
             (clean_name,),
         )
-        row = cursor.fetchone()
+        for c in cursor.fetchall():
+            c_phone_norm = ''.join(ch for ch in str(c['phone'] or '') if ch.isdigit())
+            c_email_norm = str(c['email'] or '').strip().lower()
+            phone_conflict = bool(norm_phone and c_phone_norm and c_phone_norm != norm_phone)
+            email_conflict = bool(norm_email and c_email_norm and c_email_norm != norm_email)
+            if not phone_conflict and not email_conflict:
+                if not norm_phone and not norm_email:
+                    row = c
+                    break
+                if (norm_phone and not c_phone_norm) or (norm_email and not c_email_norm):
+                    row = c
+                    break
 
     if row:
         cust_id = row['id']

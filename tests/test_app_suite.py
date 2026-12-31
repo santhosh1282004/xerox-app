@@ -364,9 +364,9 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertNotIn('mail_password', mail_get)  # Password must never be exposed in GET
 
         admin_meta = self.client.get('/api/settings').get_json()
-        self.assertEqual(admin_meta['mail_email'], 'shoptest@example.com')
-        self.assertEqual(admin_meta['smtp_host'], 'smtp.gmail.com')
-        self.assertEqual(admin_meta['smtp_port'], 587)
+        self.assertNotIn('mail_email', admin_meta)
+        self.assertNotIn('smtp_host', admin_meta)
+        self.assertNotIn('smtp_port', admin_meta)
         self.assertNotIn('mail_password', admin_meta)
 
         # 2. Create Bill -> Render Image PNG -> Convert Image to PDF -> Mock SMTP Send
@@ -396,7 +396,8 @@ class BackendArchitectureTestCase(unittest.TestCase):
 
         mock_smtp_instance = MagicMock()
         mock_smtp_instance.has_extn.return_value = True
-        with patch('services.bill_export_service.smtplib.SMTP') as mock_smtp_cls:
+        with patch('services.bill_export_service.smtplib.SMTP') as mock_smtp_cls, \
+             patch('services.google_service.is_google_connected', return_value=False):
             mock_smtp_cls.return_value.__enter__.return_value = mock_smtp_instance
             email_resp = self.client.post(f'/api/bills/{bill_id}/send-email', json={
                 'recipient_email': 'customer@example.com',
@@ -437,23 +438,22 @@ class BackendArchitectureTestCase(unittest.TestCase):
         self.assertEqual(csv_resp.status_code, 200)
         self.assertIn('text/csv', csv_resp.mimetype)
 
-        # Admin settings (no default Xerox/Binding rates, has printer_model & terminal_id)
+        # Admin settings (7 clean columns only — legacy fields removed)
         shop_set = self.client.get('/api/settings')
         self.assertEqual(shop_set.status_code, 200)
         shop_json = shop_set.get_json()
-        self.assertIn('shop_name', shop_json)
-        self.assertIn('printer_model', shop_json)
-        self.assertIn('terminal_id', shop_json)
-        self.assertNotIn('default_xerox_rate', shop_json)
-        self.assertNotIn('default_binding_rate', shop_json)
+        for keep in ('shop_name', 'tagline', 'address', 'phone', 'bill_prefix', 'gst_number'):
+            self.assertIn(keep, shop_json)
+        for drop in ('tax_invoiced', 'printer_model', 'terminal_id', 'mail_email', 'smtp_host', 'smtp_port', 'default_xerox_rate', 'default_binding_rate'):
+            self.assertNotIn(drop, shop_json)
 
         upd_shop = self.client.post('/api/settings', json={
-            'printer_model': 'Test Printer 9000',
-            'terminal_id': 'Counter #02',
+            'tagline': 'Clean Test Tagline',
+            'gst_number': '33ABCDE1234F1Z5',
         })
         self.assertEqual(upd_shop.status_code, 200)
-        self.assertEqual(upd_shop.get_json()['settings']['printer_model'], 'Test Printer 9000')
-        self.assertEqual(upd_shop.get_json()['settings']['terminal_id'], 'Counter #02')
+        self.assertEqual(upd_shop.get_json()['settings']['tagline'], 'Clean Test Tagline')
+        self.assertEqual(upd_shop.get_json()['settings']['gst_number'], '33ABCDE1234F1Z5')
 
         # UI settings persistence + validation clamping
         ui_upd = self.client.put('/api/settings/ui', json={
@@ -677,15 +677,16 @@ async function run() {
     const settingsOnlyUi = !document.getElementById('page-settings').classList.contains('hidden')
       && !document.getElementById('page-settings').querySelector('#page-set-mail-email');
 
-    // Click bottom Admin Terminal card -> navigates to admin (with printer model & terminal id, no default rate fields)
+    // Click bottom My Shop card -> navigates to admin (shop details + Google backup; no removed legacy fields)
     document.getElementById('nav-admin').click();
     await new Promise(r => setTimeout(r, 350));
     const adminPage = document.getElementById('page-admin');
     const adminHasConfig = !adminPage.classList.contains('hidden')
-      && !!adminPage.querySelector('#page-set-mail-email')
+      && !!adminPage.querySelector('#btn-google-login')
       && !!adminPage.querySelector('#page-set-shop-name')
-      && !!adminPage.querySelector('#page-set-printer-model')
-      && !!adminPage.querySelector('#page-set-terminal-id')
+      && !adminPage.querySelector('#page-set-printer-model')
+      && !adminPage.querySelector('#page-set-terminal-id')
+      && !adminPage.querySelector('#page-set-mail-email')
       && !adminPage.querySelector('#page-set-xerox-rate')
       && !adminPage.querySelector('#page-set-binding-rate');
 
@@ -956,12 +957,12 @@ async function run() {
     openModal('modal-create-bill');
     await new Promise(r => setTimeout(r, 300));
     const imgBtn = !!document.getElementById('btn-download-bill-image') || !!document.querySelector('[onclick*="downloadBillPdf"]');
-    const mailInput = !!document.getElementById('page-set-mail-email');
+    const googleLoginBtn = !!document.getElementById('btn-google-login');
     closeModal('modal-create-bill');
-    return { billModalVisible: !document.getElementById('modal-create-bill').classList.contains('hidden'), imgBtn, mailInput };
+    return { billModalVisible: !document.getElementById('modal-create-bill').classList.contains('hidden'), imgBtn, googleLoginBtn };
   })()`);
-  if (!billModalOk.imgBtn || !billModalOk.mailInput) {
-    throw new Error('Billing export or mail settings DOM check failed: ' + JSON.stringify(billModalOk));
+  if (!billModalOk.imgBtn || !billModalOk.googleLoginBtn) {
+    throw new Error('Billing export or Google login DOM check failed: ' + JSON.stringify(billModalOk));
   }
 
   if (consoleErrors.length || pageExceptions.length) {

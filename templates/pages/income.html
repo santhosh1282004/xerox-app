@@ -8,7 +8,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-emerald-500"></div>
             <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Total Income</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Income</span>
               <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-income-val">₹0.00</div>
               <span id="today-income-pct" class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-0.5 mt-0.5 truncate">
                 <span class="material-symbols-outlined text-[14px]">arrow_upward</span> +0% vs yesterday
@@ -22,7 +22,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-purple-600"></div>
             <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Transactions Today</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Entries</span>
               <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-tx-count">0</div>
               <span class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate" id="today-pm-summary">0 Cash</span>
             </div>
@@ -34,9 +34,9 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-blue-600"></div>
             <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Bills Generated Today</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Bills</span>
               <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-bills-count">0</div>
-              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5 block truncate">100% Invoiced</span>
+              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5 block truncate">Bills made today</span>
             </div>
             <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[26px]">receipt_long</span>
@@ -46,7 +46,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
             <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
             <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Total Unpaid Bills</span>
+              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Unpaid Dues</span>
               <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="unpaid-bills-val">₹0.00</div>
               <div id="unpaid-bills-count" class="text-[11px] font-headline text-slate-500 font-medium mt-0.5 flex items-center gap-1.5 truncate">
                 <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>0 unpaid bills</span>
@@ -72,7 +72,7 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-income-time')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
-                  <span id="income-time-btn-label">Time Period</span>
+                  <span id="income-time-btn-label">Date</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-income-time" class="hidden absolute top-11 left-0 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3">
@@ -105,7 +105,7 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-income-amount')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">currency_rupee</span>
-                  <span id="income-amt-btn-label">Amount Range</span>
+                  <span id="income-amt-btn-label">Amount</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-income-amount" class="absolute top-11 left-0 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
@@ -142,7 +142,7 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-income-pay')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
-                  <span id="income-pay-btn-label">Payment: All</span>
+                  <span id="income-pay-btn-label">Payment</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-income-pay" class="absolute top-11 left-0 w-60 bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-30 space-y-3 hidden">
@@ -169,6 +169,12 @@
                         <span class="material-symbols-outlined text-[16px] text-purple-600">credit_card</span> Card
                       </span>
                     </label>
+                    <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                      <input type="checkbox" id="filter-inc-pm-other" value="Other" checked class="rounded text-indigo-600 focus:ring-0">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        <span class="material-symbols-outlined text-[16px] text-slate-500">more_horiz</span> Other
+                      </span>
+                    </label>
                   </div>
 
                   <div class="flex justify-end items-center pt-2.5 border-t border-slate-100">
@@ -181,7 +187,7 @@
               <div class="relative">
                 <button type="button" id="income-status-btn" onclick="toggleDropdown('popover-income-status')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span id="income-status-icon" class="material-symbols-outlined text-[16px] text-slate-400">check_circle</span>
-                  <span id="income-status-btn-label">Status: All</span>
+                  <span id="income-status-btn-label">Status</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-income-status" class="absolute top-11 left-0 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
@@ -234,11 +240,11 @@
               <div class="relative">
                 <button type="button" onclick="toggleDropdown('popover-income-type')" class="h-9 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[12px] font-headline font-medium text-slate-700 flex items-center gap-1.5 transition-colors">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">category</span>
-                  <span id="income-cat-btn-label">Categories</span>
+                  <span id="income-cat-btn-label">Type</span>
                   <span class="material-symbols-outlined text-[16px] text-slate-400">expand_more</span>
                 </button>
                 <div id="popover-income-type" class="absolute top-11 left-0 w-56 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-30 space-y-2 hidden">
-                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Income Classification</span>
+                  <span class="text-[11px] font-headline font-bold text-slate-800 block">Income Type</span>
                   <div id="income-cat-filter-list" class="space-y-1.5 text-[12px] max-h-56 overflow-y-auto">
                     <!-- Populated dynamically from income_types master table -->
                   </div>
@@ -281,21 +287,21 @@
                       <span id="col-sort-inc-time" class="material-symbols-outlined text-[15px] text-indigo-600">arrow_downward</span>
                     </div>
                   </th>
-                  <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleIncomeSort('bill')" title="Click to toggle Bill # sorting">
+                  <th class="py-3 px-4 cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleIncomeSort('bill')" title="Click to toggle Bill No. sorting">
                     <div class="inline-flex items-center gap-1">
-                      <span>Bill #</span>
+                      <span>Bill No.</span>
                       <span id="col-sort-inc-bill" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
                     </div>
                   </th>
-                  <th class="py-3 px-4">Income Type &amp; Item</th>
+                  <th class="py-3 px-4">Type &amp; Details</th>
                   <th class="py-3 px-4 text-right cursor-pointer hover:text-indigo-600 transition-colors select-none" onclick="toggleIncomeSort('amount')" title="Click to toggle Amount sorting (Highest / Lowest)">
                     <div class="inline-flex items-center justify-end gap-1">
                       <span>Amount</span>
                       <span id="col-sort-inc-amt" class="material-symbols-outlined text-[15px] text-slate-300">unfold_more</span>
                     </div>
                   </th>
-                  <th class="py-3 px-4">Payment Method</th>
-                  <th class="py-3 px-4">Payment Status</th>
+                  <th class="py-3 px-4">Paid By</th>
+                  <th class="py-3 px-4">Status</th>
                   <th class="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>

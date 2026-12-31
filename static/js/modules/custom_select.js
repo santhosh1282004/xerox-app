@@ -63,11 +63,16 @@
   function _getVisualMeta(select, opt) {
     const kind = _detectKind(select);
     const val = opt ? opt.value : '';
-    const text = opt ? (opt.textContent || '').trim() : '';
+    const rawText = opt ? (opt.textContent || '').trim() : '';
+    const canTranslate = kind !== 'product' && kind !== 'master' && kind !== 'year' && kind !== 'language';
+    const text = (canTranslate && rawText && typeof window.i18nTranslate === 'function')
+      ? window.i18nTranslate(rawText)
+      : rawText;
 
     if (!opt || val === '') {
       if (kind === 'product') {
-        return { kind, label: text || 'Select product or service', icon: 'inventory_2', iconColor: '#94A3B8', isPlaceholder: true };
+        const phText = rawText || 'Select product or service';
+        return { kind, label: typeof window.i18nTranslate === 'function' ? window.i18nTranslate(phText) : phText, icon: 'inventory_2', iconColor: '#94A3B8', isPlaceholder: true };
       }
       return { kind, label: text || 'Select...', isPlaceholder: true };
     }

@@ -49,13 +49,23 @@ def save_shop_logo(file_storage):
     except Exception:
         return False, "Could not read that image. Please upload a valid PNG, JPG, or WEBP file."
 
+    _notify_logo_changed()
     return True, get_shop_logo_meta()
+
+
+def _notify_logo_changed():
+    try:
+        from services.google_service import mark_backup_needed
+        mark_backup_needed()
+    except Exception:
+        pass
 
 
 def remove_shop_logo():
     """Remove the uploaded company logo so the shop name displays instead."""
     if os.path.exists(SHOP_LOGO_PATH):
         os.remove(SHOP_LOGO_PATH)
+        _notify_logo_changed()
     return get_shop_logo_meta()
 
 _VALID_FONTS = ('default', 'lato', 'roboto')
@@ -67,7 +77,7 @@ _VALID_LANGS = ('en', 'ta', 'hi')
 
 
 def get_shop_settings():
-    """Retrieve single-row shop & terminal settings from admin_settings."""
+    """Retrieve single-row shop settings from admin_settings (7 clean columns)."""
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
@@ -80,13 +90,7 @@ def get_shop_settings():
                 "address": "",
                 "phone": "",
                 "bill_prefix": "BL",
-                "tax_invoiced": True,
                 "gst_number": "",
-                "printer_model": "PrimeLink C9070",
-                "terminal_id": "Admin Terminal #04",
-                "mail_email": "",
-                "smtp_host": DEFAULT_SMTP_HOST,
-                "smtp_port": DEFAULT_SMTP_PORT,
                 "has_logo": logo_meta["has_logo"],
                 "logo_url": logo_meta["logo_url"],
             }
@@ -96,20 +100,14 @@ def get_shop_settings():
             "address": s['address'] or '',
             "phone": s['phone'] or '',
             "bill_prefix": s['bill_prefix'] or 'BL',
-            "tax_invoiced": bool(s['tax_invoiced']),
             "gst_number": s['gst_number'] or '',
-            "printer_model": s['printer_model'] or 'PrimeLink C9070',
-            "terminal_id": s['terminal_id'] or 'Admin Terminal #04',
-            "mail_email": s['mail_email'] or '',
-            "smtp_host": s['smtp_host'] or DEFAULT_SMTP_HOST,
-            "smtp_port": int(s['smtp_port'] or DEFAULT_SMTP_PORT),
             "has_logo": logo_meta["has_logo"],
             "logo_url": logo_meta["logo_url"],
         }
 
 
 def update_shop_settings(data):
-    """Update shop branding, bill prefix, GST, printer model, and terminal ID in admin_settings."""
+    """Update shop branding, bill prefix, and GST number in admin_settings."""
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM admin_settings WHERE id = 1;")
@@ -121,8 +119,6 @@ def update_shop_settings(data):
         phone = (data.get('phone') if data.get('phone') is not None else (curr['phone'] if curr else '')).strip()
         bill_prefix = (data.get('bill_prefix') if data.get('bill_prefix') is not None else (curr['bill_prefix'] if curr else 'BL')).strip() or 'BL'
         gst_number = (data.get('gst_number') if data.get('gst_number') is not None else (curr['gst_number'] if curr else '')).strip()
-        printer_model = (data.get('printer_model') if data.get('printer_model') is not None else (curr['printer_model'] if curr else 'PrimeLink C9070')).strip() or 'PrimeLink C9070'
-        terminal_id = (data.get('terminal_id') if data.get('terminal_id') is not None else (curr['terminal_id'] if curr else 'Admin Terminal #04')).strip() or 'Admin Terminal #04'
 
         cursor.execute(
             """
@@ -132,34 +128,12 @@ def update_shop_settings(data):
                 address = ?,
                 phone = ?,
                 bill_prefix = ?,
-                gst_number = ?,
-                printer_model = ?,
-                terminal_id = ?
+                gst_number = ?
             WHERE id = 1;
             """,
-            (shop_name, tagline, address, phone, bill_prefix, gst_number, printer_model, terminal_id),
+            (shop_name, tagline, address, phone, bill_prefix, gst_number),
         )
     return get_shop_settings()
-
-
-def sync_mail_metadata_to_admin(mail_email, smtp_host, smtp_port):
-    """Mirror non-secret mail settings into admin_settings (password stays strictly in .env)."""
-    with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            UPDATE admin_settings SET
-                mail_email = ?,
-                smtp_host = ?,
-                smtp_port = ?
-            WHERE id = 1;
-            """,
-            (
-                (mail_email or '').strip(),
-                (smtp_host or DEFAULT_SMTP_HOST).strip() or DEFAULT_SMTP_HOST,
-                int(smtp_port) if str(smtp_port).strip().isdigit() else DEFAULT_SMTP_PORT,
-            ),
-        )
 
 
 def get_ui_settings():

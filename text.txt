@@ -1,0 +1,6 @@
+cd "/media/santhosh/New Volume/Bill Pay app"
+./.venv/bin/pip install "pywebview[gtk]" pyinstaller && ./.venv/bin/pip freeze > requirements.txt
+./.venv/bin/python scripts/generate_icons.py
+./.venv/bin/python desktop_app.py --smoke-test
+
+./.venv/bin/python desktop_app.py

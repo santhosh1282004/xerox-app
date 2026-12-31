@@ -6,20 +6,35 @@ import smtplib
 import textwrap
 from email.message import EmailMessage
 from PIL import Image, ImageDraw, ImageFont
-from config import SHOP_LOGO_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+from config import ASSETS_DIR, SHOP_LOGO_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
 from services.env_service import read_env_dict, get_mail_settings
 
+_BUNDLED_FONT_DIR = os.path.join(ASSETS_DIR, 'fonts')
 _FONT_REG_CANDIDATES = [
+    os.path.join(_BUNDLED_FONT_DIR, 'NotoSans-Regular.ttf'),
     '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    r'C:\Windows\Fonts\segoeui.ttf',
+    r'C:\Windows\Fonts\arial.ttf',
+    '/System/Library/Fonts/Supplemental/Arial.ttf',
+    '/Library/Fonts/Arial.ttf',
 ]
 _FONT_BOLD_CANDIDATES = [
+    os.path.join(_BUNDLED_FONT_DIR, 'NotoSans-Bold.ttf'),
     '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    r'C:\Windows\Fonts\segoeuib.ttf',
+    r'C:\Windows\Fonts\arialbd.ttf',
+    '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+    '/Library/Fonts/Arial Bold.ttf',
 ]
 _FONT_MONO_CANDIDATES = [
+    os.path.join(_BUNDLED_FONT_DIR, 'DejaVuSansMono.ttf'),
     '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
+    os.path.join(_BUNDLED_FONT_DIR, 'NotoSans-Regular.ttf'),
     '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+    r'C:\Windows\Fonts\consola.ttf',
+    '/System/Library/Fonts/Supplemental/Courier New.ttf',
 ]
 
 
@@ -339,7 +354,7 @@ def send_bill_pdf_email(bill, recipient_email, pdf_bytes):
     smtp_port = int(mail_cfg.get('smtp_port') or DEFAULT_SMTP_PORT)
 
     if not google_connected and (not sender_email or not sender_password):
-        raise ValueError("Please sign in with Google (or configure SMTP Mail ID & Password) in Admin Terminal.")
+        raise ValueError("Please sign in with Google in My Shop (or configure SMTP Mail ID & Password).")
 
     msg = EmailMessage()
     msg['Subject'] = f"Invoice {bill_number} from {shop_name}"

@@ -15,7 +15,7 @@ const state = {
     maxAmt: '',
     sortBy: 'time',
     sortOrder: 'desc',
-    paymentMethods: ['Cash', 'UPI', 'Card'],
+    paymentMethods: [],
     paymentStatus: '',
     categories: []
   },
@@ -28,7 +28,7 @@ const state = {
     maxAmt: '',
     startDate: '',
     endDate: '',
-    paymentMethods: ['Cash', 'UPI', 'Card'],
+    paymentMethods: [],
     sortBy: 'time',
     sortOrder: 'desc'
   },
@@ -91,7 +91,7 @@ const state = {
     endDate: '',
     minAmt: '',
     maxAmt: '',
-    paymentMethods: ['Cash', 'UPI', 'Card', 'Bank IMPS'],
+    paymentMethods: [],
     paymentStatus: '',
     categories: [],
     sortBy: 'deleted_at',
@@ -158,8 +158,8 @@ function showPage(pageId) {
   if (headerIcon && pageIcons[pageId]) headerIcon.textContent = pageIcons[pageId];
 
   if (pageId === 'income') {
-    headerTitle.textContent = 'Income & Billing';
-    headerSubtitle.textContent = 'Record transactions, manage customer payments, and generate bills.';
+    headerTitle.textContent = 'Income & Bills';
+    headerSubtitle.textContent = 'Add income, track payments, and make bills.';
     contextActions.innerHTML = `
       <button onclick="openModal('modal-add-income')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98] whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">add</span>
@@ -173,23 +173,23 @@ function showPage(pageId) {
     loadTodaySummary();
     loadIncomeRecords();
   } else if (pageId === 'spending') {
-    headerTitle.textContent = 'Spending Details';
-    headerSubtitle.textContent = 'Track shop expenses and monitor operating costs.';
+    headerTitle.textContent = 'Expenses';
+    headerSubtitle.textContent = 'Track daily shop costs and spending.';
     contextActions.innerHTML = `
       <button onclick="openModal('modal-add-spending')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98]">
         <span class="material-symbols-outlined text-[18px]">add</span>
-        <span>Add Spending</span>
+        <span>Add Expense</span>
       </button>
     `;
     loadSpendingSummary();
     loadSpendingRecords();
   } else if (pageId === 'analysis') {
-    headerTitle.textContent = 'Income Analysis';
-    headerSubtitle.textContent = 'Comprehensive revenue, expense velocity, and spool telemetry.';
+    headerTitle.textContent = 'Reports';
+    headerSubtitle.textContent = 'View profit, income, spend, and yearly activity.';
     contextActions.innerHTML = `
       <button onclick="exportAnalysisExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">download</span>
-        <span>Export Analytics</span>
+        <span>Export Excel</span>
       </button>
     `;
     loadAnalysisData();
@@ -222,13 +222,13 @@ function showPage(pageId) {
     showPage('products');
     return;
   } else if (pageId === 'settings') {
-    headerTitle.textContent = 'UI Settings & Preferences';
-    headerSubtitle.textContent = 'Configure text controls, interface theme (Light / Dark), accent color, contrast, and language.';
+    headerTitle.textContent = 'App Settings';
+    headerSubtitle.textContent = 'Change font, text size, theme, color, contrast, and language.';
     contextActions.innerHTML = '';
     syncAllAppearancePreferences();
   } else if (pageId === 'admin') {
-    headerTitle.textContent = (state.settings && state.settings.terminal_id) || 'Admin Terminal #04';
-    headerSubtitle.textContent = 'Configure shop details, receipt branding, terminal details, and email credentials (.env).';
+    headerTitle.textContent = 'My Shop Settings';
+    headerSubtitle.textContent = 'Manage your shop details, logo, bill prefix, and Google backup.';
     contextActions.innerHTML = '';
     loadSettingsPage();
   } else if (pageId === 'recycle') {
@@ -246,27 +246,46 @@ function showPage(pageId) {
   }
 
   if (typeof translateDOMSubtree === 'function') {
-    const lang = localStorage.getItem('app_language') || 'en';
+    const lang = (typeof window.safeStorageGet === 'function' ? window.safeStorageGet('app_language', 'en') : 'en') || 'en';
     if (lang !== 'en') setTimeout(() => translateDOMSubtree(document.body, lang), 40);
   }
 }
 
 
 // =========================================================================
-// 8. INITIALIZATION ON DOM READY
+// 8. INITIALIZATION ON DOM READY (readyState-safe + isolated guards)
 // =========================================================================
-document.addEventListener('DOMContentLoaded', () => {
-  syncAllAppearancePreferences();
-  loadUiSettingsFromServer();
-  setupIncomeFilters();
-  setupSpendingFilters();
-  syncIncomeSortUI();
-  syncSpendingSortUI();
-  syncCatalogSortUI();
-  loadMasterTypes();
-  loadShopSettings();
-  loadTodaySummary();
-  loadIncomeRecords();
-  loadProductsForBilling();
-  updateRecycleBadge();
-});
+function _safeStartupCall(name, fn) {
+  try {
+    const out = fn();
+    if (out && typeof out.catch === 'function') {
+      out.catch(err => console.error(`Startup async error in ${name}:`, err));
+    }
+  } catch (err) {
+    console.error(`Startup error in ${name}:`, err);
+  }
+}
+
+function _initBillPayApp() {
+  if (window.__billPayInitialized) return;
+  window.__billPayInitialized = true;
+  _safeStartupCall('syncAllAppearancePreferences', syncAllAppearancePreferences);
+  _safeStartupCall('loadUiSettingsFromServer', loadUiSettingsFromServer);
+  _safeStartupCall('setupIncomeFilters', setupIncomeFilters);
+  _safeStartupCall('setupSpendingFilters', setupSpendingFilters);
+  _safeStartupCall('syncIncomeSortUI', syncIncomeSortUI);
+  _safeStartupCall('syncSpendingSortUI', syncSpendingSortUI);
+  _safeStartupCall('syncCatalogSortUI', syncCatalogSortUI);
+  _safeStartupCall('loadMasterTypes', loadMasterTypes);
+  _safeStartupCall('loadShopSettings', loadShopSettings);
+  _safeStartupCall('loadTodaySummary', loadTodaySummary);
+  _safeStartupCall('loadIncomeRecords', loadIncomeRecords);
+  _safeStartupCall('loadProductsForBilling', loadProductsForBilling);
+  _safeStartupCall('updateRecycleBadge', updateRecycleBadge);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _initBillPayApp);
+} else {
+  _initBillPayApp();
+}

@@ -71,7 +71,7 @@ function showToast(message, type = 'success') {
   const icon = type === 'success' ? 'check_circle' : (type === 'error' ? 'error' : 'info');
   toast.innerHTML = `
     <span class="material-symbols-outlined text-[20px] text-${type === 'success' ? 'emerald-600' : (type === 'error' ? 'red-600' : 'indigo-600')}">${icon}</span>
-    <span>${message}</span>
+    <span>${escapeHtml(message)}</span>
   `;
   container.appendChild(toast);
   setTimeout(() => {
@@ -168,7 +168,11 @@ function renderLedgerPagination(containerId, { total, page, totalPages, perPage,
   `;
 
   if (typeof initCustomSelects === 'function') {
-    initCustomSelects(container);
+    try {
+      initCustomSelects(container);
+    } catch (err) {
+      console.error('Custom select init failed:', err);
+    }
   }
 }
 

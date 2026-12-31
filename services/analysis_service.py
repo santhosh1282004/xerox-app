@@ -83,7 +83,7 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
         cursor.execute(
             """
             SELECT i.id, i.created_at, i.income_type_name, i.amount_paise,
-                   COALESCE(c.name, c.phone, i.id) as cust_key
+                   COALESCE('c-' || c.id, 'w-' || i.id) as cust_key
             FROM income i
             LEFT JOIN customers c ON i.customer_id = c.id
             WHERE i.created_at >= ? AND i.created_at <= ?
@@ -153,12 +153,12 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
         if cat not in stream_paise:
             stream_paise[cat] = 0
             stream_cust_sets[cat] = set()
+        if active_streams is not None and cat not in active_streams:
+            continue
+
         stream_paise[cat] += amt_p
         stream_cust_sets[cat].add(cust_k)
         peak_day_paise[day_str] += amt_p
-
-        if active_streams is not None and cat not in active_streams:
-            continue
 
         total_revenue_paise += amt_p
         total_tx += 1
@@ -198,12 +198,12 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
     total_profit_paise = total_revenue_paise - total_spend_paise
     prior_profit_paise = prior_rev_paise - prior_spend_paise
 
-    rev_pct = round(((total_revenue_paise - prior_rev_paise) / prior_rev_paise) * 100, 1) if prior_rev_paise > 0 else 12.8
-    spend_pct = round(((total_spend_paise - prior_spend_paise) / prior_spend_paise) * 100, 1) if prior_spend_paise > 0 else -4.2
+    rev_pct = round(((total_revenue_paise - prior_rev_paise) / prior_rev_paise) * 100, 1) if prior_rev_paise > 0 else 0.0
+    spend_pct = round(((total_spend_paise - prior_spend_paise) / prior_spend_paise) * 100, 1) if prior_spend_paise > 0 else 0.0
     if prior_profit_paise != 0:
         profit_pct = round(((total_profit_paise - prior_profit_paise) / abs(prior_profit_paise)) * 100, 1)
     else:
-        profit_pct = 18.4 if total_profit_paise >= 0 else -18.4
+        profit_pct = 0.0
 
     tot_rev_val = paise_to_rupees(total_revenue_paise)
     stream_breakdown = {}
@@ -414,8 +414,12 @@ def get_spool_activity_data(year=None):
             ORDER BY yr DESC;
         """)
         db_years = [r['yr'] for r in cursor.fetchall() if r['yr'] and r['yr'].isdigit()]
-        now_year = str(datetime.datetime.now().year)
-        available_years = sorted(set(db_years + [now_year, "2025", "2024"]), reverse=True)
+        now_year_int = datetime.datetime.now().year
+        now_year = str(now_year_int)
+        available_years = sorted(
+            set(db_years + [now_year, str(now_year_int - 1), str(now_year_int - 2)]),
+            reverse=True,
+        )
 
         selected_year = str(year) if year and str(year) in available_years else (available_years[0] if available_years else now_year)
         year_start = f"{selected_year}-01-01"

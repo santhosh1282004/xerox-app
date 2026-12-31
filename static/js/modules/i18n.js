@@ -13,8 +13,132 @@
   const PHRASES = {
     // --- Navigation & Shell ---
     'Income & Billing': ['வருமானம் & பில்லிங்', 'आय और बिलिंग'],
+    'Income & Bills': ['வருமானம் & பில்', 'आय और बिल'],
     'Spending Details': ['செலவு விவரங்கள்', 'खर्च विवरण'],
+    'Expenses': ['செலவுகள்', 'खर्च'],
     'Income Analysis': ['வருமான பகுப்பாய்வு', 'आय विश्लेषण'],
+    'Reports': ['அறிக்கைகள்', 'रिपोर्ट'],
+    'App Settings': ['ஆப் அமைப்புகள்', 'ऐप सेटिंग्स'],
+    'My Shop': ['என் கடை', 'मेरी दुकान'],
+    'Logo, Bills & Backup': ['லோகோ, பில் & காப்பு', 'लोगो, बिल और बैकअप'],
+    'My Shop Settings': ['என் கடை அமைப்புகள்', 'मेरी दुकान सेटिंग्स'],
+    'Shop Details & Logo': ['கடை விவரம் & லோகோ', 'दुकान विवरण और लोगो'],
+    'Shown at the top of printed bills.': ['அச்சிடப்பட்ட பில்லின் மேலே காட்டப்படும்.', 'प्रिंट किए गए बिल के ऊपर दिखेगा।'],
+    'Manage your shop details, logo, bill prefix, and Google backup.': ['கடை விவரம், லோகோ, பில் முன்னொட்டு மற்றும் Google காப்பை நிர்வகிக்கவும்.', 'अपनी दुकान का विवरण, लोगो, बिल प्रीफ़िक्स और Google बैकअप संभालें।'],
+    'Add income, track payments, and make bills.': ['வருமானம் சேர், கட்டணங்களைப் பார், பில் உருவாக்கு.', 'आय जोड़ें, भुगतान देखें और बिल बनाएं।'],
+    'Track daily shop costs and spending.': ['தினசரி கடை செலவுகளைக் கண்காணிக்கவும்.', 'दैनिक दुकान खर्च ट्रैक करें।'],
+    'View profit, income, spend, and yearly activity.': ['லாபம், வருமானம், செலவு மற்றும் வருடாந்திர செயல்பாட்டைக் காண்க.', 'लाभ, आय, खर्च और वार्षिक गतिविधि देखें।'],
+    'Change font, text size, theme, color, contrast, and language.': ['எழுத்துரு, அளவு, தோற்றம், நிறம், மாறுபாடு மற்றும் மொழியை மாற்றவும்.', 'फ़ॉन्ट, टेक्स्ट आकार, थीम, रंग, कंट्रास्ट और भाषा बदलें।'],
+    'Change font, text size, light or dark theme, color, contrast, and language.': ['எழுத்துரு, அளவு, லைட்/டார்க் தோற்றம், நிறம், மாறுபாடு மற்றும் மொழியை மாற்றவும்.', 'फ़ॉन्ट, टेक्स्ट आकार, लाइट/डार्क थीम, रंग, कंट्रास्ट और भाषा बदलें।'],
+
+    // --- New Simplified Real-Shop Labels ---
+    "Today's Income": ['இன்றைய வருமானம்', 'आज की आय'],
+    "Today's Entries": ['இன்றைய பதிவுகள்', 'आज की प्रविष्टियाँ'],
+    "Today's Bills": ['இன்றைய பில்கள்', 'आज के बिल'],
+    'Bills made today': ['இன்று போட்ட பில்கள்', 'आज बने बिल'],
+    'Date': ['தேதி', 'तारीख'],
+    'Amount': ['தொகை', 'राशि'],
+    'Payment': ['கட்டணம்', 'भुगतान'],
+    'Status': ['நிலை', 'स्थिति'],
+    'Type': ['வகை', 'प्रकार'],
+    'Income Type': ['வருமான வகை', 'आय प्रकार'],
+    'Expense Type': ['செலவு வகை', 'खर्च प्रकार'],
+    'Bill No.': ['பில் எண்', 'बिल नंबर'],
+    'Type & Details': ['வகை & விவரம்', 'प्रकार और विवरण'],
+    'Paid By': ['செலுத்திய முறை', 'भुगतान माध्यम'],
+    'Add Expense': ['செலவு சேர்', 'खर्च जोड़ें'],
+    "Today's Spend": ['இன்றைய செலவு', 'आज का खर्च'],
+    'Total Entries': ['மொத்த பதிவுகள்', 'कुल प्रविष्टियाँ'],
+    'Saved this month': ['இந்த மாதம் சேமித்தவை', 'इस महीने दर्ज'],
+    'Export Excel': ['Excel ஏற்றுமதி', 'Excel निर्यात'],
+    'From Date': ['தொடக்க தேதி', 'शुरुआती तारीख'],
+    'To Date': ['முடிவு தேதி', 'अंतिम तारीख'],
+    'vs last period': ['கடந்த காலத்துடன்', 'पिछली अवधि से'],
+    'total earned': ['மொத்த வருமானம்', 'कुल कमाई'],
+    'unique buyers': ['தனிப்பட்ட வாடிக்கையாளர்கள்', 'अलग ग्राहक'],
+    'Daily income, spend & profit': ['தினசரி வருமானம், செலவு & லாபம்', 'दैनिक आय, खर्च और लाभ'],
+    'Income by Type': ['வகை வாரியான வருமானம்', 'प्रकार अनुसार आय'],
+    'Averages': ['சராசரிகள்', 'औसत'],
+    'Your average shop numbers': ['உங்கள் கடை சராசரி எண்கள்', 'आपकी दुकान के औसत आंकड़े'],
+    'Avg visits': ['சராசரி வருகை', 'औसत आगमन'],
+    'Avg earned': ['சராசரி வருமானம்', 'औसत कमाई'],
+    'Avg spent': ['சராசரி செலவு', 'औसत खर्च'],
+    'Avg Bill Size': ['சராசரி பில் தொகை', 'औसत बिल राशि'],
+    'Yearly Activity': ['வருடாந்திர செயல்பாடு', 'वार्षिक गतिविधि'],
+    'total entries': ['மொத்த பதிவுகள்', 'कुल प्रविष्टियाँ'],
+    'Working Days': ['வேலை நாட்கள்', 'कार्य दिवस'],
+    'Best Day': ['சிறந்த நாள்', 'सर्वश्रेष्ठ दिन'],
+    'Top Month': ['அதிகம் நடந்த மாதம்', 'शीर्ष महीना'],
+    'most entries': ['அதிக பதிவுகள்', 'सबसे अधिक प्रविष्टियाँ'],
+    'Color': ['நிறம்', 'रंग'],
+    'All Status': ['அனைத்து நிலைகள்', 'सभी स्थितियाँ'],
+    'Total saved': ['மொத்தம் சேமித்தவை', 'कुल सहेजे गए'],
+    'All-time sales': ['மொத்த விற்பனை', 'कुल बिक्री'],
+    'Email': ['மின்னஞ்சல்', 'ईमेल'],
+    'Search ID, code, name...': ['ID, குறியீடு, பெயர் தேடு...', 'ID, कोड, नाम खोजें...'],
+    'Income Trash': ['வருமான தொட்டி', 'आय कचरा'],
+    'Expense Trash': ['செலவு தொட்டி', 'खर्च कचरा'],
+    'Income Bin': ['வருமான தொட்டி', 'आय बिन'],
+    'Expense Bin': ['செலவு தொட்டி', 'खर्च बिन'],
+    'Income': ['வருமானம்', 'आय'],
+    'Text': ['எழுத்து', 'टेक्स्ट'],
+    'Theme & Color': ['தோற்றம் & நிறம்', 'थीम और रंग'],
+    'Theme': ['தோற்றம்', 'थीम'],
+    'Language': ['மொழி', 'भाषा'],
+
+    // --- Google & Cloud Backup ---
+    'Google & Cloud Backup': ['Google & கிளவுட் காப்பு', 'Google और क्लाउड बैकअप'],
+    'Google Account & Cloud Backup': ['Google கணக்கு & கிளவுட் காப்பு', 'Google खाता और क्लाउड बैकअप'],
+    'Not Connected': ['இணைக்கப்படவில்லை', 'कनेक्ट नहीं है'],
+    'Sign in with Google': ['Google-இல் உள்நுழை', 'Google से साइन इन करें'],
+    'Sign in Again': ['மீண்டும் உள்நுழை', 'फिर से साइन इन करें'],
+    'Waiting in Chrome': ['Chrome-இல் காத்திருக்கிறது', 'Chrome में प्रतीक्षा जारी'],
+    'Finish sign-in in Chrome': ['Chrome-இல் உள்நுழைவை முடிக்கவும்', 'Chrome में साइन इन पूरा करें'],
+    'Connected to Google': ['Google உடன் இணைந்துள்ளது', 'Google से जुड़ा हुआ है'],
+    'Sign out': ['வெளியேறு', 'साइन आउट'],
+    'Backup Now': ['இப்போது காப்பெடு', 'अभी बैकअप लें'],
+    'Retry Now': ['மீண்டும் முயற்சி', 'फिर से कोशिश करें'],
+    'Synced': ['ஒத்திசைந்தது', 'सिंक हो गया'],
+    'Syncing...': ['ஒத்திசைகிறது...', 'सिंक हो रहा है...'],
+    'Uploading...': ['பதிவேற்றப்படுகிறது...', 'अपलोड हो रहा है...'],
+    'Backup Queued': ['காப்பு வரிசையில்', 'बैकअप कतार में'],
+    'Auto Backup Off': ['தானியங்கி காப்பு நிறுத்தம்', 'ऑटो बैकअप बंद'],
+    'Offline · Paused': ['ஆஃப்லைன் · நிறுத்தப்பட்டது', 'ऑफ़लाइन · रुका हुआ'],
+    'No Internet': ['இணையம் இல்லை', 'इंटरनेट नहीं है'],
+    'Sync Error': ['ஒத்திசைவு பிழை', 'सिंक त्रुटि'],
+    'Cloud Data Found': ['கிளவுட் தரவு உள்ளது', 'क्लाउड डेटा मिला'],
+    'Different Account': ['வேறு கணக்கு', 'अलग खाता'],
+    'Email Sending': ['மின்னஞ்சல் அனுப்புதல்', 'ईमेल भेजना'],
+    'Gmail Ready': ['Gmail தயார்', 'Gmail तैयार'],
+    'Gmail (Google Login)': ['Gmail (Google உள்நுழைவு)', 'Gmail (Google लॉगिन)'],
+    'PDF bills send from your Gmail. No App Password needed.': ['உங்கள் Gmail வழியே PDF பில் செல்லும். App Password தேவையில்லை.', 'PDF बिल आपके Gmail से जाएंगे। App Password की ज़रूरत नहीं।'],
+    'Connect internet to send PDF bills.': ['PDF பில் அனுப்ப இணையத்தை இணைக்கவும்.', 'PDF बिल भेजने के लिए इंटरनेट जोड़ें।'],
+    'Drive Cloud Backup': ['Drive கிளவுட் காப்பு', 'Drive क्लाउड बैकअप'],
+    'Never': ['இல்லை', 'कभी नहीं'],
+    'All data saved in Drive': ['அனைத்து தரவும் Drive-இல் உள்ளது', 'सारा डेटा Drive में सुरक्षित है'],
+    'Saving soon...': ['விரைவில் சேமிக்கிறது...', 'जल्द सहेजा जा रहा है...'],
+    'Manual only': ['கைமுறை மட்டும்', 'केवल मैन्युअल'],
+    'Ready to restore': ['மீட்டெடுக்கத் தயார்', 'रीस्टोर के लिए तैयार'],
+    'Paused · Pick action': ['நிறுத்தம் · தேர்வு செய்க', 'रुका · विकल्प चुनें'],
+    'Data waiting to upload': ['பதிவேற்றக் காத்திருக்கும் தரவு', 'अपलोड के लिए बाकी डेटा'],
+    'Auto Backup:': ['தானியங்கி காப்பு:', 'ऑटो बैकअप:'],
+    'ON': ['இயக்கம்', 'चालू'],
+    'OFF': ['நிறுத்தம்', 'बंद'],
+    'Every new bill, edit, or delete saves to Drive when online.': ['இணையம் இருக்கும்போது ஒவ்வொரு புதிய பில், திருத்தம், நீக்கமும் Drive-இல் சேமிக்கும்.', 'इंटरनेट होने पर हर नया बिल, बदलाव और डिलीट अपने आप Drive में सहेजा जाएगा।'],
+    'Paused. Click Backup Now whenever you want to save.': ['நிறுத்தப்பட்டது. சேமிக்க இப்போது காப்பெடு என்பதை அழுத்தவும்.', 'रुका हुआ। सहेजने के लिए जब चाहें अभी बैकअप लें दबाएं।'],
+    'Restore from Cloud': ['கிளவுடிலிருந்து மீட்டெடு', 'क्लाउड से रीस्टोर करें'],
+    'Restore to This PC': ['இந்த கணினியில் மீட்டெடு', 'इस PC में रीस्टोर करें'],
+    'Overwrite Cloud': ['கிளவுடை மேலெழுது', 'क्लाउड ओवरराइट करें'],
+    'Backup found in your Google Drive': ['உங்கள் Google Drive-இல் காப்பு உள்ளது', 'आपके Google Drive में बैकअप मिला'],
+    'Restore your saved cloud data to this PC?': ['சேமித்த கிளவுட் தரவை இந்த கணினியில் மீட்டெடுக்கவா?', 'क्या सहेजा गया क्लाउड डेटा इस PC में रीस्टोर करें?'],
+    'Different Google account! Auto backup is paused.': ['வேறு Google கணக்கு! தானியங்கி காப்பு நிறுத்தப்பட்டது.', 'अलग Google खाता! ऑटो बैकअप रोक दिया गया है।'],
+    'No internet. Data is safe on this PC and saves automatically when online.': ['இணையம் இல்லை. தரவு இங்கே பாதுகாப்பாக உள்ளது; இணையம் வந்ததும் தானாக சேமிக்கும்.', 'इंटरनेट नहीं है। डेटा इस PC पर सुरक्षित है और ऑनलाइन आते ही अपने आप सहेजा जाएगा।'],
+    'Waiting for internet': ['இணையத்திற்காக காத்திருக்கிறது', 'इंटरनेट का इंतज़ार'],
+    'Missing data/client_secret.json file.': ['data/client_secret.json கோப்பு இல்லை.', 'data/client_secret.json फ़ाइल गायब है।'],
+    'Bill Pay Backups': ['Bill Pay காப்புகள்', 'Bill Pay बैकअप'],
+    'Sign out from Google?': ['Google-இலிருந்து வெளியேறவா?', 'Google से साइन आउट करें?'],
+    'Overwrite Cloud Backup?': ['கிளவுட் காப்பை மேலெழுதவா?', 'क्लाउड बैकअप ओवरराइट करें?'],
+    'Restore Data': ['தரவை மீட்டெடு', 'डेटा रीस्टोर करें'],
     'Products Catalog': ['பொருட்கள் பட்டியல்', 'उत्पाद सूची'],
     'Products & Types': ['பொருட்கள் & வகைகள்', 'उत्पाद और प्रकार'],
     'Master Types': ['வகைகள் மேலாண்மை', 'मास्टर प्रकार'],
@@ -161,7 +285,6 @@
     'End Date': ['முடிவு தேதி', 'अंतिम तिथि'],
     'Starting Date': ['தொடக்க தேதி', 'प्रारंभ तिथि'],
     'Ending Date': ['முடிவு தேதி', 'अंतिम तिथि'],
-    'Amount': ['தொகை', 'राशि'],
     'Amount Filter (₹)': ['தொகை வடிகட்டி (₹)', 'राशि फ़िल्टर (₹)'],
     'Amount Range': ['தொகை வரம்பு', 'राशि सीमा'],
     'Amount Range (₹)': ['தொகை வரம்பு (₹)', 'राशि सीमा (₹)'],
@@ -169,12 +292,10 @@
     'Max ₹': ['அதிகபட்சம் ₹', 'अधिकतम ₹'],
     'Min (₹)': ['குறைந்தபட்சம் (₹)', 'न्यूनतम (₹)'],
     'Max (₹)': ['அதிகபட்சம் (₹)', 'अधिकतम (₹)'],
-    'Payment': ['கட்டணம்', 'भुगतान'],
     'Payment: All': ['கட்டணம்: அனைத்தும்', 'भुगतान: सभी'],
     'Payment Method': ['கட்டண முறை', 'भुगतान का तरीका'],
     'Payment Modes (Cash)': ['கட்டண முறைகள் (ரொக்கம்)', 'भुगतान माध्यम (नकद)'],
     'Payment Status': ['கட்டண நிலை', 'भुगतान स्थिति'],
-    'Status': ['நிலை', 'स्थिति'],
     'Status: All': ['நிலை: அனைத்தும்', 'स्थिति: सभी'],
     'Categories': ['வகைகள்', 'श्रेणियाँ'],
     'Categories: All': ['வகைகள்: அனைத்தும்', 'श्रेणियाँ: सभी'],
@@ -183,7 +304,6 @@
     'Date & Time': ['தேதி & நேரம்', 'तारीख और समय'],
     'Bill #': ['பில் #', 'बिल #'],
     'Income Type & Item': ['வருமான வகை & விவரம்', 'आय प्रकार और विवरण'],
-    'Income Type': ['வருமான வகை', 'आय प्रकार'],
     'Income Classification': ['வருமான வகைப்பாடு', 'आय वर्गीकरण'],
     'Amount (₹)': ['தொகை (₹)', 'राशि (₹)'],
     'Amount / Rate (₹)': ['தொகை / விலை (₹)', 'राशि / दर (₹)'],
@@ -271,7 +391,6 @@
     'Income Types': ['வருமான வகைகள்', 'आय प्रकार'],
     'Expense Types': ['செலவு வகைகள்', 'खर्च प्रकार'],
     'Type Name': ['வகை பெயர்', 'प्रकार का नाम'],
-    'Color': ['நிறம்', 'रंग'],
     'Auto Color': ['தானியங்கி நிறம்', 'ऑटो रंग'],
     'Badge Color': ['பேட்ஜ் நிறம்', 'बैज रंग'],
     'Maximin RGB': ['Maximin RGB', 'Maximin RGB'],
@@ -500,11 +619,32 @@
     // "1 - 10" -> unchanged, "0 items (0 units)"
     { re: /^(\d+)\s+items?\s*\((\d+)\s+units?\)$/i, fn: (m, l) => l === 'ta' ? `${m[1]} பொருட்கள் (${m[2]} அலகுகள்)` : `${m[1]} आइटम (${m[2]} इकाइयाँ)` },
     { re: /^(\d+)\s+jobs?\s+recorded$/i, fn: (m, l) => l === 'ta' ? `${m[1]} பணிகள் பதிவு` : `${m[1]} कार्य दर्ज` },
-    // "Empty Income Billing" / "Restore All Spending Details"
-    { re: /^Empty\s+Income Billing$/i, fn: (m, l) => l === 'ta' ? 'வருமான தொட்டியைக் காலி செய்' : 'आय बिलिंग खाली करें' },
-    { re: /^Empty\s+Spending Details$/i, fn: (m, l) => l === 'ta' ? 'செலவு தொட்டியைக் காலி செய்' : 'खर्च विवरण खाली करें' },
-    { re: /^Restore All\s+Income Billing$/i, fn: (m, l) => l === 'ta' ? 'அனைத்து வருமானத்தையும் மீட்டெடு' : 'सभी आय पुनर्स्थापित करें' },
-    { re: /^Restore All\s+Spending Details$/i, fn: (m, l) => l === 'ta' ? 'அனைத்து செலவையும் மீட்டெடு' : 'सभी खर्च पुनर्स्थापित करें' },
+    // "Empty Income Bin" / "Restore All Income" / "Empty Expense Bin" / "Restore All Expenses"
+    { re: /^Empty\s+(?:Income Billing|Income Bin)$/i, fn: (m, l) => l === 'ta' ? 'வருமான தொட்டியைக் காலி செய்' : 'आय बिन खाली करें' },
+    { re: /^Empty\s+(?:Spending Details|Expense Bin)$/i, fn: (m, l) => l === 'ta' ? 'செலவு தொட்டியைக் காலி செய்' : 'खर्च बिन खाली करें' },
+    { re: /^Restore All\s+(?:Income Billing|Income)$/i, fn: (m, l) => l === 'ta' ? 'அனைத்து வருமானத்தையும் மீட்டெடு' : 'सभी आय पुनर्स्थापित करें' },
+    { re: /^Restore All\s+(?:Spending Details|Expenses)$/i, fn: (m, l) => l === 'ta' ? 'அனைத்து செலவையும் மீட்டெடு' : 'सभी खर्च पुनर्स्थापित करें' },
+    // Google dynamic rows/tables/pending/history/banners
+    { re: /^(\d+)\s+rows?\s*·\s*(\d+)\s+tables?$/i, fn: (m, l) => l === 'ta' ? `${m[1]} வரிசைகள் · ${m[2]} அட்டவணைகள்` : `${m[1]} पंक्तियाँ · ${m[2]} तालिकाएँ` },
+    { re: /^(\d+)\s+changes?\s+left(?:\s*\(\+([\d.]+\s*(?:KB|MB))\))?$/i, fn: (m, l) => {
+      const sz = m[2] ? ` (+${m[2]})` : '';
+      return l === 'ta' ? `${m[1]} மாற்றங்கள் பாக்கி${sz}` : `${m[1]} बदलाव बाकी${sz}`;
+    }},
+    { re: /^Bill Pay Backups\s*\((\d+)\s+kept\)$/i, fn: (m, l) => l === 'ta' ? `Bill Pay காப்புகள் (${m[1]} சேமிப்பு)` : `Bill Pay बैकअप (${m[1]} सुरक्षित)` },
+    { re: /^([\d.]+\s*(?:KB|MB))\s+saved in Drive(?:\s*·\s*(.+?))?\.\s*Restore it to set up this PC\?$/i, fn: (m, l) => {
+      const tm = m[2] ? ` · ${m[2]}` : '';
+      return l === 'ta' ? `${m[1]} Drive-இல் உள்ளது${tm}. இந்த கணினியில் மீட்டெடுக்கவா?` : `${m[1]} Drive में सहेजा गया है${tm}। क्या इसे इस PC में रीस्टोर करें?`;
+    }},
+    { re: /^This PC last backed up to (.+?)\.\s*(.+?)\s+already has\s+([\d.]+\s*(?:KB|MB))\s+in Drive(?:\s*·\s*(.+?))?\.\s*Nothing was overwritten\.$/i, fn: (m, l) => {
+      const tm = m[4] ? ` · ${m[4]}` : '';
+      return l === 'ta'
+        ? `கடைசி காப்பு ${m[1]} கணக்கில். ${m[2]}-இல் ஏற்கனவே ${m[3]} உள்ளது${tm}. எதுவும் மாற்றப்படவில்லை.`
+        : `पिछला बैकअप ${m[1]} से था। ${m[2]} के Drive में पहले से ${m[3]} है${tm}। कुछ भी बदला नहीं गया।`;
+    }},
+    { re: /^(\d+)\s+entries\s+recorded$/i, fn: (m, l) => l === 'ta' ? `${m[1]} பதிவுகள்` : `${m[1]} प्रविष्टियाँ दर्ज` },
+    { re: /^Type\s*\((\d+)\)$/i, fn: (m, l) => l === 'ta' ? `வகை (${m[1]})` : `प्रकार (${m[1]})` },
+    { re: /^Expense Type\s*\((\d+)\)$/i, fn: (m, l) => l === 'ta' ? `செலவு வகை (${m[1]})` : `खर्च प्रकार (${m[1]})` },
+    { re: /^Type:\s*None$/i, fn: (m, l) => l === 'ta' ? 'வகை: இல்லை' : 'प्रकार: कोई नहीं' },
     // "Categories (2)" / "Payment (1)"
     { re: /^Categories\s*\((\d+)\)$/i, fn: (m, l) => l === 'ta' ? `வகைகள் (${m[1]})` : `श्रेणियाँ (${m[1]})` },
     { re: /^Payment\s*\((\d+)\)$/i, fn: (m, l) => l === 'ta' ? `கட்டணம் (${m[1]})` : `भुगतान (${m[1]})` },
@@ -560,12 +700,23 @@
   let _isTranslating = false;
   let _rafScheduled = false;
 
+  function _getActiveLang() {
+    if (typeof window !== 'undefined' && typeof window.safeStorageGet === 'function') {
+      return window.safeStorageGet('app_language', 'en') || 'en';
+    }
+    try {
+      return localStorage.getItem('app_language') || 'en';
+    } catch (e) {
+      return 'en';
+    }
+  }
+
   function _idx(lang) {
     return lang === 'ta' ? 0 : (lang === 'hi' ? 1 : -1);
   }
 
   function translatePhrase(raw, lang) {
-    const useLang = lang || localStorage.getItem('app_language') || 'en';
+    const useLang = lang || _getActiveLang();
     const idx = _idx(useLang);
     if (idx < 0 || !raw) return raw;
     const trimmed = String(raw).replace(/\s+/g, ' ').trim();
@@ -582,7 +733,6 @@
   function _shouldSkipElement(el) {
     if (!el || el.nodeType !== 1) return true;
     if (SKIP_TAGS.has(el.tagName)) return true;
-    if (el.id === 'header-title' && typeof state !== 'undefined' && state.activePage === 'admin') return true;
     if (el.closest && el.closest(SKIP_SELECTORS)) return true;
     return false;
   }
@@ -608,6 +758,7 @@
 
     if (lang === 'en') {
       if (node.nodeValue !== orig) node.nodeValue = orig;
+      node.__i18nLastTranslated = orig;
       return;
     }
 
@@ -617,6 +768,9 @@
       const trail = (orig.match(/\s*$/) || [''])[0];
       const nextVal = lead + translated + trail;
       if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+      node.__i18nLastTranslated = nextVal;
+    } else {
+      node.__i18nLastTranslated = orig;
     }
   }
 
@@ -642,7 +796,7 @@
 
   function translateDOMSubtree(root, lang) {
     if (!root || _isTranslating) return;
-    const activeLang = lang || localStorage.getItem('app_language') || 'en';
+    const activeLang = lang || _getActiveLang();
     _isTranslating = true;
     try {
       if (_observer) _observer.disconnect();
@@ -667,12 +821,12 @@
 
   function _scheduleTranslate() {
     if (_rafScheduled || _isTranslating) return;
-    const lang = localStorage.getItem('app_language') || 'en';
+    const lang = _getActiveLang();
     if (lang === 'en') return;
     _rafScheduled = true;
     requestAnimationFrame(() => {
       _rafScheduled = false;
-      translateDOMSubtree(document.body, localStorage.getItem('app_language') || 'en');
+      translateDOMSubtree(document.body, _getActiveLang());
     });
   }
 
@@ -690,7 +844,7 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       startI18nObserver();
-      translateDOMSubtree(document.body, localStorage.getItem('app_language') || 'en');
+      translateDOMSubtree(document.body, _getActiveLang());
     });
   } else {
     startI18nObserver();

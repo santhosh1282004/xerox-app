@@ -6,7 +6,7 @@ from utils.formatters import paise_to_rupees
 
 
 def _next_deletion_id(conn, record_type: str) -> str:
-    """Generate unique deletion ID like DEL-INC-2026-0001 or DEL-EXP-2026-0001."""
+    """Generate unique deletion ID like DEL-INC-2026-0001 or DEL-EXP-2026-0001 without reusing recent IDs."""
     table = 'income_recycle_bin' if record_type == 'income' else 'expense_recycle_bin'
     prefix = 'DEL-INC' if record_type == 'income' else 'DEL-EXP'
     year = datetime.datetime.now().year
@@ -16,14 +16,16 @@ def _next_deletion_id(conn, record_type: str) -> str:
         (f"{prefix}-{year}-%",),
     )
     row = cursor.fetchone()
+    max_num = 0
     if row and row['deletion_id']:
         try:
-            next_num = int(row['deletion_id'].split('-')[-1]) + 1
+            max_num = int(row['deletion_id'].split('-')[-1])
         except (ValueError, IndexError):
-            next_num = 1
-    else:
-        cursor.execute(f"SELECT COUNT(*) as cnt FROM {table};")
-        next_num = (cursor.fetchone()['cnt'] or 0) + 1
+            max_num = 0
+    cursor.execute("SELECT seq FROM sqlite_sequence WHERE name = ?;", (table,))
+    seq_row = cursor.fetchone()
+    seq_val = int(seq_row['seq'] or 0) if seq_row else 0
+    next_num = max(max_num, seq_val) + 1
     return f"{prefix}-{year}-{next_num:04d}"
 
 
@@ -187,16 +189,16 @@ def list_recycle_records(
     is_expense = record_type == 'expense'
     direction = 'ASC' if str(sort_order or 'desc').lower() == 'asc' else 'DESC'
     exp_sort_map = {
-        'deletion_id': f"deletion_id {direction}, id {direction}",
+        'deletion_id': f"CAST(substr(deletion_id, -4) AS INTEGER) {direction}, deletion_id {direction}, id {direction}",
         'deleted_at': f"deleted_at {direction}, id {direction}",
-        'code': f"exp_number {direction}, id {direction}",
+        'code': f"CAST(substr(exp_number, instr(exp_number, '-') + 1) AS INTEGER) {direction}, exp_number {direction}, id {direction}",
         'amount': f"amount_paise {direction}, id {direction}",
         'auto_delete': f"deleted_at {direction}, id {direction}",
     }
     inc_sort_map = {
-        'deletion_id': f"ir.deletion_id {direction}, ir.id {direction}",
+        'deletion_id': f"CAST(substr(ir.deletion_id, -4) AS INTEGER) {direction}, ir.deletion_id {direction}, ir.id {direction}",
         'deleted_at': f"ir.deleted_at {direction}, ir.id {direction}",
-        'code': f"ir.tx_number {direction}, ir.id {direction}",
+        'code': f"CAST(substr(ir.tx_number, instr(ir.tx_number, '-') + 1) AS INTEGER) {direction}, ir.tx_number {direction}, ir.id {direction}",
         'amount': f"ir.amount_paise {direction}, ir.id {direction}",
         'auto_delete': f"ir.deleted_at {direction}, ir.id {direction}",
     }
@@ -307,8 +309,13 @@ def list_recycle_records(
                 conditions.append(f"ir.income_type_name IN ({ph})")
                 params.extend(categories)
             if payment_status:
-                conditions.append("COALESCE(ir.payment_status, 'Paid') = ?")
-                params.append(payment_status.strip())
+                ps_clean = payment_status.strip().lower()
+                if ps_clean in ('not paid', 'unpaid'):
+                    conditions.append("UPPER(COALESCE(ir.payment_status, 'Paid')) IN ('NOT PAID', 'UNPAID')")
+                elif ps_clean == 'paid':
+                    conditions.append("UPPER(COALESCE(ir.payment_status, 'Paid')) = 'PAID'")
+                elif ps_clean == 'cancelled':
+                    conditions.append("UPPER(COALESCE(ir.payment_status, 'Paid')) = 'CANCELLED'")
 
             where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
             rows, total_records, safe_page, safe_per_page, total_pages = paginated_fetch(

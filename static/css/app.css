@@ -1,4 +1,4 @@
-/* Sri Sakthi Xerox - Main App Styles */
+/* Bill Pay - Main App Styles */
 
 :root {
   --brand-50: #eef2ff;
@@ -241,6 +241,7 @@ html.dark[data-accent] .bg-indigo-50,
 html.dark[data-accent] .bg-indigo-50\/60,
 html.dark[data-accent] .bg-indigo-50\/70,
 html.dark[data-accent] .bg-indigo-100 {
+  background-color: #1f2433 !important;
   background-color: color-mix(in srgb, var(--brand-700) 16%, #1c1c1c) !important;
 }
 html.dark[data-accent] .hover\:bg-indigo-100:hover,
@@ -253,6 +254,7 @@ html.dark[data-accent] .text-indigo-500,
 html.dark[data-accent] .text-indigo-800,
 html.dark[data-accent] .hover\:text-indigo-600:hover,
 html.dark[data-accent] .hover\:text-indigo-700:hover {
+  color: #a5b4fc !important;
   color: color-mix(in srgb, var(--brand-600) 48%, #f5f5f5) !important;
 }
 html.dark[data-accent] .border-indigo-200,
@@ -361,6 +363,7 @@ html.dark .modal-backdrop > .bg-white.rounded-2xl {
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/30,
+html.dark .bg-slate-50\/40,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/70,
@@ -370,13 +373,18 @@ html.dark .bg-slate-50\/90 {
   border-color: #2c2c31 !important;
 }
 html.dark .bg-slate-100,
+html.dark .bg-slate-100\/60,
 html.dark .bg-slate-100\/70,
 html.dark .bg-slate-100\/80,
 html.dark .bg-slate-100\/90,
 html.dark .bg-slate-200,
+html.dark .bg-slate-200\/60,
 html.dark .bg-slate-200\/70 {
   background-color: #262626 !important;
   border-color: #363636 !important;
+}
+html.dark .bg-slate-300 {
+  background-color: #3f3f46 !important;
 }
 html.dark .bg-slate-900,
 html.dark .bg-slate-900\/95 {
@@ -391,6 +399,7 @@ html.dark .hover\:bg-slate-100:hover,
 html.dark .hover\:bg-slate-100\/80:hover,
 html.dark .hover\:bg-slate-200:hover,
 html.dark .hover\:bg-slate-200\/50:hover,
+html.dark .hover\:bg-slate-200\/60:hover,
 html.dark .hover\:bg-slate-200\/70:hover,
 html.dark .hover\:bg-white:hover {
   background-color: #333333 !important;
@@ -443,8 +452,11 @@ html.dark[data-accent] button.bg-indigo-50\/70,
 html.dark[data-accent] button.bg-indigo-100,
 html.dark[data-accent] a.bg-indigo-50,
 html.dark[data-accent] button.bg-blue-50 {
+  background-color: #1f2433 !important;
   background-color: color-mix(in srgb, var(--btn-bg, #2563eb) 22%, #1b1b1f) !important;
+  border-color: #3b4b75 !important;
   border-color: color-mix(in srgb, var(--btn-bg, #2563eb) 46%, #34343a) !important;
+  color: #dbeafe !important;
   color: color-mix(in srgb, var(--btn-hover, #3b82f6) 36%, #f4f4f5) !important;
 }
 html.dark[data-accent] button.bg-indigo-50:hover:not(:disabled),
@@ -652,7 +664,8 @@ html.dark .border-slate-300\/60,
 html.dark .border-slate-700,
 html.dark .border-slate-700\/80,
 html.dark .border-slate-800,
-html.dark .border-neutral-200 {
+html.dark .border-neutral-200,
+html.dark .border-neutral-800 {
   border-color: #2b2b2b !important;
 }
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
@@ -759,6 +772,7 @@ html.dark .bg-blue-50,
 html.dark .bg-blue-50\/60 {
   background-color: rgba(59, 130, 246, 0.14) !important;
 }
+html.dark .border-blue-100,
 html.dark .border-blue-200,
 html.dark .border-blue-200\/60 {
   border-color: rgba(59, 130, 246, 0.30) !important;
@@ -782,6 +796,7 @@ html.dark .text-sky-700 {
 html.dark .bg-purple-50 {
   background-color: rgba(168, 85, 247, 0.14) !important;
 }
+html.dark .border-purple-100,
 html.dark .border-purple-100\/60,
 html.dark .border-purple-200,
 html.dark .border-purple-200\/60 {
