@@ -25,7 +25,10 @@ def api_next_bill_number():
 def api_create_bill():
     """Create an invoice with line items and link it into income transactions."""
     data = request.get_json(silent=True) or {}
-    return jsonify(create_bill(data)), 201
+    try:
+        return jsonify(create_bill(data)), 201
+    except ValueError as ve:
+        return jsonify({"error": str(ve)}), 400
 
 
 @billing_bp.route('/api/bills/<bill_id>', methods=['GET'])

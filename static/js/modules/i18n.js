@@ -455,7 +455,7 @@
     'Customize the text spacing for improved readability and visual clarity.': ['தெளிவான காட்சிக்கு எழுத்து இடைவெளியை மாற்றவும்.', 'स्पष्ट दृश्यता के लिए अक्षरों के बीच अंतराल चुनें।'],
     'UI Appearance Controls': ['தோற்ற கட்டுப்பாடுகள்', 'UI दिखावट नियंत्रण'],
     'User Interface Mode': ['பயனர் இடைமுக பயன்முறை', 'यूज़र इंटरफ़ेस मोड'],
-    'Choose from a preferred light or dark mode, or let the system decide based on time.': ['லைட், டார்க் அல்லது நேரத்திற்கு ஏற்ப ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.', 'लाइट, डार्क या समय के अनुसार ऑटो मोड चुनें।'],
+    'Choose light or dark mode, or follow your computer theme automatically.': ['லைட், டார்க் அல்லது உங்கள் கணினி தோற்றத்தை தானாகப் பின்பற்ற ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.', 'लाइट, डार्क या अपने कंप्यूटर की थीम अपने आप अपनाने के लिए ऑटो मोड चुनें।'],
     'Accent Color': ['முதன்மை நிறம்', 'एक्सेंट रंग'],
     'Select a desired accent color to use in Bill Pay.': ['செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.', 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।'],
     'Contrast Level': ['மாறுபாடு நிலை', 'कंट्रास्ट स्तर'],

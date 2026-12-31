@@ -38,14 +38,23 @@ def create_bill(data):
         cust_id = find_or_create_customer(cursor, cust_name, cust_phone, cust_email)
 
         items = data.get('items') or []
+        if not items:
+            raise ValueError("Bill must contain at least one item.")
         subtotal_paise = 0
         has_xerox = False
         has_product = False
         prepared_items = []
 
         for it in items:
-            qty = int(it.get('qty', 1))
+            try:
+                qty = int(it.get('qty', 1))
+            except (TypeError, ValueError):
+                raise ValueError("Item quantity must be a whole number.")
+            if qty <= 0:
+                raise ValueError("Item quantity must be greater than zero.")
             rate_paise = rupees_to_paise(it.get('rate', 0))
+            if rate_paise < 0:
+                raise ValueError("Item rate cannot be negative.")
             line_tot_paise = qty * rate_paise
             subtotal_paise += line_tot_paise
 
@@ -62,6 +71,8 @@ def create_bill(data):
 
         disc_paise = rupees_to_paise(data.get('discount', 0))
         extra_paise = rupees_to_paise(data.get('extra_charges', 0))
+        if disc_paise < 0 or extra_paise < 0:
+            raise ValueError("Discount and extra charges cannot be negative.")
         total_paise = max(0, subtotal_paise - disc_paise + extra_paise)
         payment_method = data.get('payment_method') or 'Cash'
 

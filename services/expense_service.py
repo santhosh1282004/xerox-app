@@ -123,6 +123,8 @@ def create_expense(data):
 
         description = (data.get('description') or '').strip()
         amount_paise = rupees_to_paise(data.get('amount', 0))
+        if amount_paise < 0:
+            raise ValueError("Expense amount cannot be negative.")
         payment_method = data.get('payment_method') or 'Cash'
         payee = (data.get('payee') or '').strip()
 
@@ -199,6 +201,8 @@ def update_expense(expense_id, data):
             if ('amount' in data and data.get('amount') is not None)
             else existing['amount_paise']
         )
+        if amount_paise < 0:
+            return False, "Expense amount cannot be negative."
 
         cursor.execute(
             """

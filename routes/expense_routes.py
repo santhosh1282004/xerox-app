@@ -31,7 +31,10 @@ def api_list_expenses():
 def api_create_expense():
     """Record a new shop expense."""
     data = request.get_json(silent=True) or {}
-    return jsonify(create_expense(data)), 201
+    try:
+        return jsonify(create_expense(data)), 201
+    except ValueError as ve:
+        return jsonify({"error": str(ve)}), 400
 
 
 @expense_bp.route('/api/expenses/<int:expense_id>', methods=['GET'])

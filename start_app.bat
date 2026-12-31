@@ -1,6 +1,6 @@
 @echo off
-title Sri Sakthi Xerox - Shop Manager
-echo Starting Sri Sakthi Xerox Local Server...
+title Bill Pay - Shop Manager
+echo Starting Bill Pay Local Server...
 
 :: Check if virtualenv exists
 if exist .venv\Scripts\python.exe (

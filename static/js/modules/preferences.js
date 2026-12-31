@@ -29,10 +29,75 @@ function _setPref(key, val) {
 }
 
 function _resolveAutoIsDark() {
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const hour = new Date().getHours();
-  return prefersDark || (hour >= 19 || hour < 6);
+  if (typeof window !== 'undefined' && window.__DESKTOP_MODE__ && (window.__OS_SYSTEM_THEME__ === 'dark' || window.__OS_SYSTEM_THEME__ === 'light')) {
+    return window.__OS_SYSTEM_THEME__ === 'dark';
+  }
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return !!window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return typeof window !== 'undefined' && window.__OS_SYSTEM_THEME__ === 'dark';
 }
+
+function _rerenderThemeAwareCharts() {
+  if (typeof state !== 'undefined' && state.analysis) {
+    if (state.analysis.rawTrajectory && typeof renderTrajectoryChart === 'function') {
+      renderTrajectoryChart(state.analysis.rawTrajectory);
+    }
+    if (state.analysis.lastData) {
+      const d = state.analysis.lastData;
+      if (typeof renderDonutChart === 'function') {
+        renderDonutChart(d.stream_yield || {}, d.kpis ? d.kpis.total_revenue : 0, d.kpis ? d.kpis.total_people : 0);
+      }
+      if (typeof renderSpendingCharts === 'function') {
+        renderSpendingCharts(d.spending_breakdown || [], d.spending_summary || {}, d.kpis ? d.kpis.total_spend : 0);
+      }
+    }
+    if (state.analysis.spoolData && typeof renderHeatmap === 'function') {
+      renderHeatmap(state.analysis.spoolData.heatmap_data, state.analysis.spoolData.year);
+    }
+  }
+}
+
+let _osThemePollTimer = null;
+
+async function _pollDesktopSystemThemeOnce() {
+  try {
+    const res = await fetch('/api/system-theme', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && (data.theme === 'dark' || data.theme === 'light')) {
+      window.onSystemThemeChanged(data.theme);
+    }
+  } catch (e) {}
+}
+
+function _syncDesktopThemePolling() {
+  const shouldPoll = typeof window !== 'undefined' && window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto';
+  if (shouldPoll && !_osThemePollTimer) {
+    _pollDesktopSystemThemeOnce();
+    _osThemePollTimer = setInterval(_pollDesktopSystemThemeOnce, 1500);
+  } else if (!shouldPoll && _osThemePollTimer) {
+    clearInterval(_osThemePollTimer);
+    _osThemePollTimer = null;
+  }
+}
+
+window.onSystemThemeChanged = function(theme) {
+  if (theme !== 'dark' && theme !== 'light') return;
+  const changed = window.__OS_SYSTEM_THEME__ !== theme;
+  window.__OS_SYSTEM_THEME__ = theme;
+  if (_getPref('theme', 'light') !== 'auto') return;
+  const wantDark = theme === 'dark';
+  const hasDark = document.documentElement.classList.contains('dark');
+  if (changed || wantDark !== hasDark) {
+    _applyThemeClass('auto');
+    updateThemeUI();
+    updateFontFamilyUI();
+    updateFontScaleUI();
+    updateTextSpacingUI();
+    _rerenderThemeAwareCharts();
+  }
+};
 
 function _applyThemeClass(mode) {
   const isDark = mode === 'dark' || (mode === 'auto' && _resolveAutoIsDark());
@@ -134,26 +199,8 @@ function setTheme(theme) {
   updateFontScaleUI();
   updateTextSpacingUI();
   _persistUiSettings({ ui_mode: mode });
-
-  // Re-render SVG charts and heatmap cells so palette switches immediately without reload
-  if (typeof state !== 'undefined' && state.analysis) {
-    if (state.analysis.rawTrajectory && typeof renderTrajectoryChart === 'function') {
-      renderTrajectoryChart(state.analysis.rawTrajectory);
-    }
-    if (state.analysis.lastData) {
-      if (typeof renderDonutChart === 'function') {
-        const d = state.analysis.lastData;
-        renderDonutChart(d.stream_yield || {}, d.kpis ? d.kpis.total_revenue : 0, d.kpis ? d.kpis.total_people : 0);
-      }
-      if (typeof renderSpendingCharts === 'function') {
-        const d = state.analysis.lastData;
-        renderSpendingCharts(d.spending_breakdown || [], d.spending_summary || {}, d.kpis ? d.kpis.total_spend : 0);
-      }
-    }
-    if (state.analysis.spoolData && typeof renderHeatmap === 'function') {
-      renderHeatmap(state.analysis.spoolData.heatmap_data, state.analysis.spoolData.year);
-    }
-  }
+  _syncDesktopThemePolling();
+  _rerenderThemeAwareCharts();
 }
 
 function toggleTheme() {
@@ -448,7 +495,7 @@ const I18N_DICT = {
     settings_text_spacing_desc: 'Customize the text spacing for improved readability and visual clarity.',
     settings_ui_appearance: 'Theme & Color',
     settings_ui_mode: 'Theme',
-    settings_ui_mode_desc: 'Choose from a preferred light or dark mode, or let the system decide based on time.',
+    settings_ui_mode_desc: 'Choose light or dark mode, or follow your computer theme automatically.',
     settings_accent_color: 'Accent Color',
     settings_accent_color_desc: 'Select a desired accent color to use in Bill Pay.',
     settings_contrast: 'Contrast Level',
@@ -475,7 +522,7 @@ const I18N_DICT = {
     settings_text_spacing_desc: 'தெளிவான காட்சிக்கு எழுத்து இடைவெளியை மாற்றவும்.',
     settings_ui_appearance: 'தோற்றம் & நிறம்',
     settings_ui_mode: 'தோற்றம்',
-    settings_ui_mode_desc: 'லைட், டார்க் அல்லது நேரத்திற்கு ஏற்ப ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.',
+    settings_ui_mode_desc: 'லைட், டார்க் அல்லது உங்கள் கணினி தோற்றத்தை தானாகப் பின்பற்ற ஆட்டோ பயன்முறையைத் தேர்ந்தெடுக்கவும்.',
     settings_accent_color: 'முதன்மை நிறம் (Accent Color)',
     settings_accent_color_desc: 'செயலியில் பயன்படுத்த விரும்பும் நிறத்தைத் தேர்ந்தெடுக்கவும்.',
     settings_contrast: 'மாறுபாடு நிலை (Contrast)',
@@ -502,7 +549,7 @@ const I18N_DICT = {
     settings_text_spacing_desc: 'स्पष्ट दृश्यता के लिए अक्षरों के बीच अंतराल चुनें।',
     settings_ui_appearance: 'थीम और रंग',
     settings_ui_mode: 'थीम',
-    settings_ui_mode_desc: 'लाइट, डार्क या समय के अनुसार ऑटो मोड चुनें।',
+    settings_ui_mode_desc: 'लाइट, डार्क या अपने कंप्यूटर की थीम अपने आप अपनाने के लिए ऑटो मोड चुनें।',
     settings_accent_color: 'एक्सेंट रंग',
     settings_accent_color_desc: 'ऐप के लिए अपना पसंदीदा मुख्य रंग चुनें।',
     settings_contrast: 'कंट्रास्ट स्तर',
@@ -554,15 +601,34 @@ function syncAllAppearancePreferences() {
   updateAccentColorUI();
   updateContrastLevelUI();
   updateLanguageUI();
+  _syncDesktopThemePolling();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => {
+    if (window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto') {
+      _pollDesktopSystemThemeOnce();
+    }
+  });
 }
 
 if (window.matchMedia) {
   try {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (_getPref('theme', 'light') === 'auto') {
+    const _sysDarkMql = window.matchMedia('(prefers-color-scheme: dark)');
+    const _onSysThemeChange = () => {
+      if (!window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto') {
         _applyThemeClass('auto');
         updateThemeUI();
+        updateFontFamilyUI();
+        updateFontScaleUI();
+        updateTextSpacingUI();
+        _rerenderThemeAwareCharts();
       }
-    });
+    };
+    if (typeof _sysDarkMql.addEventListener === 'function') {
+      _sysDarkMql.addEventListener('change', _onSysThemeChange);
+    } else if (typeof _sysDarkMql.addListener === 'function') {
+      _sysDarkMql.addListener(_onSysThemeChange);
+    }
   } catch (e) {}
 }

@@ -45,8 +45,6 @@ function openModal(id) {
     renderBillItemsTable();
     calculateBillTotals();
     fetchNextBillNumber();
-  } else if (id === 'modal-settings') {
-    loadSettingsIntoModal();
   }
 }
 

@@ -158,7 +158,7 @@ async function loadAnalysisData() {
     if (data.spool_activity) {
       updateSpoolActivityUI(data.spool_activity);
     } else {
-      loadSpoolActivity(state.analysis.spoolYear || '2026');
+      loadSpoolActivity(state.analysis.spoolYear || String(new Date().getFullYear()));
     }
 
   } catch (err) {
@@ -348,7 +348,7 @@ function updateSpoolActivityUI(data) {
 }
 
 async function loadSpoolActivity(year) {
-  const targetYear = year || state.analysis.spoolYear || '2026';
+  const targetYear = year || state.analysis.spoolYear || String(new Date().getFullYear());
   state.analysis.spoolYear = String(targetYear);
 
   try {
@@ -381,7 +381,7 @@ function renderHeatmap(heatmapData, targetYear) {
   const greenColors = isDark
     ? ['#222222', '#14532d', '#166534', '#22c55e', '#4ade80']
     : ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
-  const yr = parseInt(targetYear || state.analysis.spoolYear || '2026', 10);
+  const yr = parseInt(targetYear || state.analysis.spoolYear || String(new Date().getFullYear()), 10);
 
   // Find start Sunday (day 0) on or before Jan 1 of targetYear
   const jan1 = new Date(yr, 0, 1);

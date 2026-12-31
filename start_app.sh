@@ -1,5 +1,5 @@
 #!/bin/bash
-echo "Starting Sri Sakthi Xerox Local Server..."
+echo "Starting Bill Pay Local Server..."
 
 if [ -f "./.venv/bin/python" ]; then
     PYTHON_EXEC="./.venv/bin/python"

@@ -41,8 +41,6 @@
 
 {% include 'modals/spending_add_modal.html' %}
 
-{% include 'modals/settings_modal.html' %}
-
 {% include 'modals/bill_preview_modal.html' %}
 
 {% include 'modals/expense_edit_modal.html' %}
@@ -63,20 +61,20 @@
   <div id="toast-container"></div>
 
   <!-- Client Application Modules -->
-  <script src="{{ url_for('static', filename='js/modules/ui.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/custom_select.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/master.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/i18n.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/preferences.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/charts.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/income.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/billing.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/spending.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/analysis.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/products.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/customers.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/settings.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/modules/recycle_bin.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/ui.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/custom_select.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/master.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/i18n.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/preferences.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/charts.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/income.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/billing.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/spending.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/analysis.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/products.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/customers.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/settings.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/recycle_bin.js') }}?v={{ asset_v }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ asset_v }}"></script>
 </body>
 </html>

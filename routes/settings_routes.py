@@ -12,6 +12,7 @@ from services.settings_service import (
     update_shop_settings,
     update_ui_settings,
 )
+from services.system_theme_service import get_system_theme
 
 settings_bp = Blueprint('settings', __name__)
 
@@ -69,6 +70,14 @@ def api_update_ui_settings():
     data = request.get_json(silent=True) or {}
     updated = update_ui_settings(data)
     return jsonify({"message": "UI preferences saved", "settings": updated})
+
+
+@settings_bp.route('/api/system-theme', methods=['GET'])
+def api_get_system_theme():
+    """Return the host OS theme ('dark' or 'light') for desktop Auto mode."""
+    resp = jsonify({"theme": get_system_theme()})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 @settings_bp.route('/api/settings/mail', methods=['GET'])

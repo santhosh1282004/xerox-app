@@ -190,6 +190,7 @@ def main():
         from app import app as flask_app
         from services.google_service import cancel_google_login
 
+        flask_app.config['DESKTOP_MODE'] = True
         port = _pick_local_port(DEFAULT_DESKTOP_PORT)
         url = f'http://127.0.0.1:{port}/'
         server, server_thread = _start_flask_server(flask_app, port)

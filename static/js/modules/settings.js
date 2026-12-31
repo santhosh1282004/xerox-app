@@ -38,7 +38,7 @@ function applyShopSettingsToUI() {
     if (hasLogo) {
       sideName.innerHTML = `
         <div class="flex flex-col items-center justify-center text-center gap-1.5 relative z-10 w-full">
-          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-20 w-auto max-w-full object-contain select-none" />
+          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-20 w-auto max-w-full object-contain select-none logo-dark-plate" />
           <div class="min-w-0 w-full pt-1 border-t border-slate-200/70">
             <div class="font-headline font-extrabold text-[14px] text-slate-900 leading-tight break-words">${escapeHtml(resolvedShopName)}</div>
             ${resolvedTagline ? `<div class="text-[10.5px] font-body text-slate-500 mt-1 leading-snug break-words whitespace-normal" title="${escapeHtml(resolvedTagline)}">${escapeHtml(resolvedTagline)}</div>` : ''}
@@ -68,7 +68,7 @@ function applyShopSettingsToUI() {
     if (hasLogo) {
       adminPrev.innerHTML = `
         <div class="flex flex-col items-center justify-center text-center gap-1 w-full h-full px-1">
-          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-12 w-auto max-w-full object-contain" />
+          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-12 w-auto max-w-full object-contain logo-dark-plate" />
           <div class="w-full min-w-0 leading-tight">
             <div class="text-[10.5px] font-headline font-bold text-slate-900 break-words leading-tight">${escapeHtml(resolvedShopName)}</div>
             ${resolvedTagline ? `<div class="text-[9.5px] font-body text-slate-500 break-words leading-snug mt-0.5 whitespace-normal">${escapeHtml(resolvedTagline)}</div>` : ''}
@@ -100,19 +100,7 @@ function applyShopSettingsToUI() {
   if (adminRemoveBtn) adminRemoveBtn.classList.toggle('hidden', !hasLogo);
   if (adminUploadLabel) adminUploadLabel.textContent = hasLogo ? 'Change Logo' : 'Upload Logo';
 
-  // 3. Settings Modal Preview (if opened)
-  const modalPrev = document.getElementById('modal-logo-preview-wrap');
-  const modalShopName = document.getElementById('modal-brand-shop-name');
-  if (modalPrev) {
-    if (hasLogo) {
-      modalPrev.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-12 w-auto max-w-[180px] object-contain" />`;
-    } else {
-      modalPrev.innerHTML = `<span class="text-[12px] font-headline font-extrabold text-slate-900 text-center px-1">${escapeHtml(resolvedShopName)}</span>`;
-    }
-  }
-  if (modalShopName) modalShopName.textContent = resolvedShopName;
-
-  // 4. Billing Modal Receipt Preview Header (Logo if uploaded, else shop name)
+  // 3. Billing Modal Receipt Preview Header (Logo if uploaded, else shop name)
   const prevLogo = document.getElementById('preview-shop-logo');
   const prevName = document.getElementById('preview-shop-name');
   const prevAddr = document.getElementById('preview-shop-address');
@@ -553,56 +541,6 @@ async function handleSettingsPageSubmit(e) {
   }
 }
 
-
-async function loadSettingsIntoModal() {
-  try {
-    const res = await fetch('/api/settings');
-    if (!res.ok) return;
-    const s = await res.json();
-    const nameEl = document.getElementById('set-shop-name');
-    const tagEl = document.getElementById('set-shop-tagline');
-    const addrEl = document.getElementById('set-shop-addr');
-    const phoneEl = document.getElementById('set-shop-phone');
-    const prefixEl = document.getElementById('set-bill-prefix');
-    const gstEl = document.getElementById('set-gst-number');
-
-    if (nameEl) nameEl.value = s.shop_name || '';
-    if (tagEl) tagEl.value = s.tagline || '';
-    if (addrEl) addrEl.value = s.address || '';
-    if (phoneEl) phoneEl.value = s.phone || '';
-    if (prefixEl) prefixEl.value = s.bill_prefix || 'BL';
-    if (gstEl) gstEl.value = s.gst_number || '';
-  } catch (e) {
-    console.error("Could not load settings", e);
-  }
-}
-
-async function handleSettingsSubmit(e) {
-  e.preventDefault();
-  const data = {
-    shop_name: document.getElementById('set-shop-name')?.value || '',
-    tagline: document.getElementById('set-shop-tagline')?.value || '',
-    address: document.getElementById('set-shop-addr')?.value || '',
-    phone: document.getElementById('set-shop-phone')?.value || '',
-    bill_prefix: document.getElementById('set-bill-prefix')?.value || 'BL',
-    gst_number: document.getElementById('set-gst-number')?.value || ''
-  };
-
-  try {
-    const res = await fetch('/api/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!res.ok) throw new Error("Failed to save settings");
-    showToast("Shop settings updated!");
-    closeModal('modal-settings');
-    await loadShopSettings();
-    fetchNextBillNumber();
-  } catch (err) {
-    showToast("Error updating settings", "error");
-  }
-}
 
 // =========================================================================
 // GOOGLE OAUTH LOGIN, GMAIL & CLOUD BACKUP CONTROLLERS (OPTION B)

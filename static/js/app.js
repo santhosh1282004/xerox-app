@@ -45,7 +45,7 @@ const state = {
     streams: [],
     velocityPeriod: 'daily',
     rawVelocity: null,
-    spoolYear: '2026',
+    spoolYear: String(new Date().getFullYear()),
     spoolFilterDay: '',
     spoolSearch: '',
     spoolPage: 1,
@@ -200,7 +200,6 @@ function showPage(pageId) {
     switchProductsTypesTab(state.productsTypesTab || 'products');
     loadMasterTypes();
     loadProductsCatalog();
-    loadNextProductCode();
   } else if (pageId === 'customers') {
     headerTitle.textContent = 'Customers';
     headerSubtitle.textContent = 'Directory of shop customers, visit frequency, total spending, and purchase history.';
