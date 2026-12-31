@@ -154,8 +154,8 @@ jobs:
         run: |
           sudo apt-get install -y ./release/BillPay-Linux.deb
           mkdir -p /tmp/bp-ci-data
-          XDG_DATA_HOME=/tmp/bp-ci-data BILLPAY_DESKTOP_PORT=19876 /usr/bin/billpay --smoke-test
-          DISPLAY="" BILLPAY_PACKAGED=1 PYTHONNOUSERSITE=1 PYTHONPATH=/opt/billpay/vendor XDG_DATA_HOME=/tmp/bp-ci-data /usr/bin/python3 -c "
+          env -u LD_LIBRARY_PATH XDG_DATA_HOME=/tmp/bp-ci-data BILLPAY_DESKTOP_PORT=19876 /usr/bin/billpay --smoke-test
+          env -u LD_LIBRARY_PATH DISPLAY="" BILLPAY_PACKAGED=1 PYTHONNOUSERSITE=1 PYTHONPATH=/opt/billpay/vendor XDG_DATA_HOME=/tmp/bp-ci-data /usr/bin/python3 -c "
           import sys
           sys.path.insert(0, '/opt/billpay')
           import webview.platforms.gtk as wgtk

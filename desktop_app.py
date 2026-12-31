@@ -155,17 +155,20 @@ def _pick_local_port(preferred=DEFAULT_DESKTOP_PORT):
 
 
 def _wait_for_server(url, timeout=15.0):
-    """Poll localhost directly (ignoring system proxies) until Flask replies HTTP 200."""
+    """Poll localhost directly (ignoring system proxies) until Flask replies HTTP < 500."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.time() + timeout
+    last_err = None
     while time.time() < deadline:
         try:
-            with opener.open(url, timeout=1.5) as resp:
+            with opener.open(url, timeout=5.0) as resp:
                 if resp.status < 500:
-                    return True
-        except Exception:
+                    return True, None
+                last_err = f'HTTP {resp.status}'
+        except Exception as exc:
+            last_err = repr(exc)
             time.sleep(0.1)
-    return False
+    return False, last_err
 
 
 def _start_flask_server(flask_app, port):
@@ -205,9 +208,9 @@ def main():
         server, server_thread = _start_flask_server(flask_app, port)
 
         try:
-            ready = _wait_for_server(url, timeout=15.0)
+            ready, last_err = _wait_for_server(url, timeout=15.0)
             if not ready:
-                sys.stderr.write(f'Could not start local server at {url}\n')
+                sys.stderr.write(f'Could not start local server at {url} (last error: {last_err})\n')
                 return 1
 
             if smoke_test:

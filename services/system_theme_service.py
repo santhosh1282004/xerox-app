@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 _LINUX_PORTAL_BUS = 'org.freedesktop.portal.Desktop'
 _LINUX_PORTAL_PATH = '/org/freedesktop/portal/desktop'
@@ -20,6 +21,7 @@ _LINUX_SCHEMA = 'org.gnome.desktop.interface'
 _lock = threading.Lock()
 _portal_proxy_cache = None
 _portal_checked = False
+_portal_retry_after = 0.0
 _gio_settings_cache = None
 _gio_checked = False
 
@@ -63,6 +65,12 @@ def _get_portal_proxy():
 
 def _read_xdg_portal_color_scheme():
     """Return 'dark', 'light', or None from the XDG Desktop Portal standard."""
+    global _portal_retry_after
+    if not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+        return None
+    now = time.monotonic()
+    if now < _portal_retry_after:
+        return None
     proxy = _get_portal_proxy()
     if proxy is None:
         return None
@@ -71,7 +79,7 @@ def _read_xdg_portal_color_scheme():
         args = GLib.Variant('(ss)', (_LINUX_APPEARANCE_NS, 'color-scheme'))
         for method in ('ReadOne', 'Read'):
             try:
-                res = proxy.call_sync(method, args, 0, 1000, None)
+                res = proxy.call_sync(method, args, 0, 350, None)
                 code = _unpack_portal_uint(res)
                 if code == 1:
                     return 'dark'
@@ -81,6 +89,8 @@ def _read_xdg_portal_color_scheme():
                 continue
     except Exception:
         pass
+    # Cool down briefly if portal is unavailable/slow so page loads never stall.
+    _portal_retry_after = now + 30.0
     return None
 
 
@@ -144,7 +154,7 @@ def _get_linux_theme():
             ['gsettings', 'get', _LINUX_SCHEMA, 'color-scheme'],
             stderr=subprocess.DEVNULL,
             text=True,
-            timeout=1.5,
+            timeout=0.5,
         )
         parsed = _interpret_color_scheme_str(out)
         if parsed is not None:
@@ -157,7 +167,7 @@ def _get_linux_theme():
             ['gsettings', 'get', _LINUX_SCHEMA, 'gtk-theme'],
             stderr=subprocess.DEVNULL,
             text=True,
-            timeout=1.5,
+            timeout=0.5,
         ).strip().lower()
         if theme:
             return 'dark' if 'dark' in theme else 'light'
