@@ -325,8 +325,7 @@ function renderRecyclePagination(total, page, totalPages) {
 }
 
 function changeRecyclePerPage(val) {
-  const n = parseInt(val, 10);
-  state.recycle.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.recycle.perPage = normalizePerPage(val);
   state.recycle.page = 1;
   loadRecycleBinRecords();
 }

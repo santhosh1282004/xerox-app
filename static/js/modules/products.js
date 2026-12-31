@@ -245,8 +245,7 @@ function changeCatalogPage(newPage) {
 }
 
 function changeCatalogPerPage(val) {
-  const n = parseInt(val, 10);
-  state.catalogPerPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.catalogPerPage = normalizePerPage(val);
   state.catalogPage = 1;
   renderCatalogTable();
 }
@@ -499,7 +498,7 @@ async function openEditProduct(id) {
     document.getElementById('edit-prod-id').value = p.id;
     document.getElementById('edit-prod-code').value = p.product_code;
     document.getElementById('edit-prod-name').value = p.name;
-    document.getElementById('edit-prod-category').value = p.category || 'Xerox Services';
+    document.getElementById('edit-prod-category').value = p.category || 'Services';
     document.getElementById('edit-prod-price').value = p.price;
     _editProductIsActive = p.is_active !== false;
     _renderEditProductActiveBtn();

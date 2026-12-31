@@ -70,10 +70,7 @@ async function loadSpendingRecords() {
     tbody.innerHTML = data.items.map(item => {
       const catBadge = buildTypeBadgeHtml('expense', item.category, item.expense_type_color);
       const pm = String(item.payment_method || 'Cash');
-      const payClass = pm === 'UPI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        : (pm === 'Card' ? 'bg-blue-50 text-blue-700 border border-blue-200'
-          : ((pm === 'NetBanking' || pm === 'Bank IMPS') ? 'bg-purple-50 text-purple-700 border border-purple-200'
-            : 'bg-slate-100 text-slate-700 border border-slate-200'));
+      const payClass = getPaymentBadgeClass(pm);
 
       return `
         <tr class="hover:bg-slate-50/60 transition-colors">
@@ -122,8 +119,7 @@ function changeSpendingPage(newPage) {
 }
 
 function changeSpendingPerPage(val) {
-  const n = parseInt(val, 10);
-  state.spending.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.spending.perPage = normalizePerPage(val);
   state.spending.page = 1;
   loadSpendingRecords();
 }

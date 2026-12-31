@@ -7,13 +7,13 @@ from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetim
 
 
 def generate_bill_number(conn):
-    """Generate next sequential bill number like BL-YYYY-1083."""
+    """Generate next sequential bill number (starts at BL-YYYY-1 on fresh DB)."""
     year = datetime.datetime.now().strftime('%Y')
     cursor = conn.cursor()
     cursor.execute("SELECT bill_prefix FROM admin_settings WHERE id = 1;")
     s_row = cursor.fetchone()
     prefix = s_row['bill_prefix'] if s_row and s_row['bill_prefix'] else 'BL'
-    return next_prefixed_sequence(cursor, 'bill', 'bill_number', f"{prefix}-{year}-", min_seq=1082)
+    return next_prefixed_sequence(cursor, 'bill', 'bill_number', f"{prefix}-{year}-", min_seq=0)
 
 
 def get_next_bill_number():
@@ -41,7 +41,7 @@ def create_bill(data):
         if not items:
             raise ValueError("Bill must contain at least one item.")
         subtotal_paise = 0
-        has_xerox = False
+        has_service = False
         has_product = False
         prepared_items = []
 
@@ -60,8 +60,8 @@ def create_bill(data):
 
             item_name = it.get('name') or 'Service Item'
             name_lower = item_name.lower()
-            if any(k in name_lower for k in ('xerox', 'copy', 'print', 'binding', 'scan', 'lamination')):
-                has_xerox = True
+            if any(k in name_lower for k in ('service', 'xerox', 'copy', 'print', 'binding', 'scan', 'lamination')):
+                has_service = True
             else:
                 has_product = True
 
@@ -100,14 +100,19 @@ def create_bill(data):
             [(bill_id, pc, name, qty, rate_p, line_p) for pc, name, qty, rate_p, line_p in prepared_items],
         )
 
-        if has_xerox and has_product:
+        if has_service and has_product:
             raw_cat = 'Combo Services'
         elif has_product:
             raw_cat = 'Product Sales'
         else:
-            raw_cat = 'Xerox Services'
+            raw_cat = 'Services'
 
-        type_id, type_name = resolve_type_ref(cursor, 'income', type_name=raw_cat, default_name='Xerox Services')
+        type_id, type_name = resolve_type_ref(cursor, 'income', type_name=raw_cat, default_name='Services')
+        if type_id is None and raw_cat == 'Services':
+            cursor.execute("SELECT id, name FROM income_types WHERE is_active = 1 ORDER BY id ASC LIMIT 1;")
+            first_type = cursor.fetchone()
+            if first_type:
+                type_id, type_name = first_type['id'], first_type['name']
 
         next_tx = generate_tx_number(conn)
         item_names = [f"{it.get('qty', 1)}x {it.get('name')}" for it in items[:2]]

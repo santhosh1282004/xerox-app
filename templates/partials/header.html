@@ -1,3 +1,4 @@
+{% from 'partials/ui_macros.html' import bp_btn %}
     <!-- PERSISTENT TOP HEADER -->
     <header class="sticky top-0 w-full z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-8 py-4 flex items-center justify-between">
       <div class="flex items-center gap-3.5 min-w-0">
@@ -24,14 +25,8 @@
 
         <!-- Dynamic Contextual Action Buttons in Header -->
         <div id="header-context-actions" class="flex items-center gap-2">
-          <button onclick="openAddIncome()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98]">
-            <span class="material-symbols-outlined text-[18px]">add</span>
-            <span>Add Income</span>
-          </button>
-          <button onclick="openModal('modal-create-bill')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98]">
-            <span class="material-symbols-outlined text-[18px]">receipt</span>
-            <span>Generate Bill</span>
-          </button>
+          {{ bp_btn('Add Income', icon='add', variant='primary', onclick='openAddIncome()') }}
+          {{ bp_btn('Generate Bill', icon='receipt', variant='soft', onclick="openModal('modal-create-bill')") }}
         </div>
       </div>
     </header>

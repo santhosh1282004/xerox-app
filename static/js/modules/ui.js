@@ -113,6 +113,41 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const VALID_PER_PAGE = [10, 25, 50, 100, 200];
+
+function normalizePerPage(val, fallback = 10) {
+  const n = parseInt(val, 10);
+  return VALID_PER_PAGE.includes(n) ? n : fallback;
+}
+
+function getPaymentBadgeClass(method) {
+  const pm = String(method || 'Cash').trim();
+  if (pm === 'UPI') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  if (pm === 'Card') return 'bg-blue-50 text-blue-700 border border-blue-200';
+  if (pm === 'NetBanking' || pm === 'Bank IMPS') return 'bg-purple-50 text-purple-700 border border-purple-200';
+  return 'bg-slate-100 text-slate-700 border border-slate-200';
+}
+
+function formatCompactInr(rawVal, { decimals = 2, minExactLen = 0, roundExact = false } = {}) {
+  const num = Number(rawVal || 0);
+  const val = roundExact ? Math.round(num) : num;
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  const exact = roundExact
+    ? `${sign}₹${abs.toLocaleString('en-IN')}`
+    : `${sign}₹${abs.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  let display = exact;
+  let compact = false;
+  if (abs >= 1e7) {
+    display = `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
+    compact = true;
+  } else if (abs >= 1e5 && (!minExactLen || exact.length > minExactLen)) {
+    display = `${sign}₹${(abs / 1e5).toFixed(2)} L`;
+    compact = true;
+  }
+  return { display, exact, compact };
+}
+
 function renderLedgerPagination(containerId, { total, page, totalPages, perPage, onPageFnName, onPerPageFnName = '', label = 'entries', hideWhenEmpty = false }) {
   const container = document.getElementById(containerId);
   if (!container) return;

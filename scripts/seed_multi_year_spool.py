@@ -16,18 +16,18 @@ from services.master_service import resolve_type_ref  # noqa: E402
 def seed_years():
     init_db()
     sample_items = [
-        ("Xerox Services", "B&W Xerox A4 (50 copies)", 7500),
-        ("Xerox Services", "Engineering Drawing Color Prints", 12500),
-        ("Xerox Services", "Spiral Binding with OHP Sheets (3 sets)", 18000),
-        ("Xerox Services", "Legal Document Duplex Copies (40 pages)", 8000),
-        ("Xerox Services", "A4 High Speed Duplex Booklet Printing", 35000),
+        ("Services", "B&W Print A4 (50 copies)", 7500),
+        ("Services", "Engineering Drawing Color Prints", 12500),
+        ("Services", "Spiral Binding with OHP Sheets (3 sets)", 18000),
+        ("Services", "Legal Document Duplex Copies (40 pages)", 8000),
+        ("Services", "A4 High Speed Duplex Booklet Printing", 35000),
         ("Product Sales", "A4 Thermal Lamination Pouches (Pack)", 5000),
         ("Product Sales", "Executive Project File Folders", 20000),
-        ("Xerox Services", "Passport Size Photos (8 copies sheet)", 16000),
-        ("Xerox Services", "Project Thesis Binding & Golden Emboss", 24000),
+        ("Services", "Passport Size Photos (8 copies sheet)", 16000),
+        ("Services", "Project Thesis Binding & Golden Emboss", 24000),
         ("Product Sales", "Stationery Kit (Stapler, Pins, Tape)", 15000),
-        ("Xerox Services", "Color Brochure Glossy Prints", 18000),
-        ("Xerox Services", "Syllabus Notes Spiral Binding", 22000),
+        ("Services", "Color Brochure Glossy Prints", 18000),
+        ("Services", "Syllabus Notes Spiral Binding", 22000),
         ("Product Sales", "Glossy Photo Paper Ream (50 sheets)", 45000),
     ]
     customers = [
@@ -53,7 +53,7 @@ def seed_years():
                 for day in day_rule(month):
                     cat, desc, amt = random.choice(sample_items)
                     cust_id = find_or_create_customer(cur, random.choice(customers))
-                    type_id, type_name = resolve_type_ref(cur, 'income', type_name=cat, default_name='Xerox Services')
+                    type_id, type_name = resolve_type_ref(cur, 'income', type_name=cat, default_name='Services')
                     dt_str = f"{year}-{month:02d}-{day:02d} {random.randint(9, 19):02d}:{random.randint(10, 55):02d}"
                     tx_code = f"TX-{tx_counter}"
                     tx_counter += 1

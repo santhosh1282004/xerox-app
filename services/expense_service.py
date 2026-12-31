@@ -7,7 +7,7 @@ from utils.formatters import paise_to_rupees, rupees_to_paise, normalize_datetim
 def generate_exp_number(conn):
     """Generate next expense number like EXP-089."""
     cursor = conn.cursor()
-    return next_prefixed_sequence(cursor, 'expense', 'exp_number', 'EXP-', min_seq=88, pad=3)
+    return next_prefixed_sequence(cursor, 'expense', 'exp_number', 'EXP-', min_seq=0, pad=3)
 
 
 def _serialize_expense(r):

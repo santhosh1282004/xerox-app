@@ -57,7 +57,7 @@ def _seed_legacy_data_if_needed():
     exe_data_dir = os.path.join(os.path.dirname(os.path.abspath(sys.executable)), 'data')
     if os.path.abspath(exe_data_dir) == os.path.abspath(DATA_DIR) or not os.path.isdir(exe_data_dir):
         return
-    for rel in ('xerox_shop.db', os.path.join('uploads', 'shop_logo.png'), 'google_token.json', 'google_sync_state.json'):
+    for rel in ('billpay.db', os.path.join('uploads', 'shop_logo.png'), 'google_token.json', 'google_sync_state.json'):
         src = os.path.join(exe_data_dir, rel)
         dst = os.path.join(DATA_DIR, rel)
         if os.path.exists(src) and not os.path.exists(dst):
@@ -66,6 +66,14 @@ def _seed_legacy_data_if_needed():
                 shutil.copy2(src, dst)
             except Exception:
                 pass
+    legacy_src = os.path.join(exe_data_dir, 'xerox_shop.db')
+    db_dst = os.path.join(DATA_DIR, 'billpay.db')
+    if os.path.exists(legacy_src) and not os.path.exists(db_dst):
+        try:
+            os.makedirs(os.path.dirname(db_dst), exist_ok=True)
+            shutil.copy2(legacy_src, db_dst)
+        except Exception:
+            pass
 
 
 def _seed_bundled_client_secret():
@@ -83,7 +91,7 @@ def _seed_bundled_client_secret():
 
 
 class _SingleInstanceLock:
-    """OS-level file lock so two Bill Pay windows never write to xerox_shop.db at once."""
+    """OS-level file lock so two Bill Pay windows never write to billpay.db at once."""
 
     def __init__(self, lock_path):
         self.lock_path = lock_path

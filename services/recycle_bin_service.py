@@ -54,8 +54,19 @@ def _compute_retention_meta(deleted_at_str):
     return expires_dt.strftime('%Y-%m-%d'), days_left
 
 
-def purge_expired_recycle_records(cursor=None, days: int = RECYCLE_RETENTION_DAYS) -> int:
-    """Automatically delete records older than `days` (default 30) from both recycle bin tables."""
+_PURGE_INTERVAL_SECONDS = 300.0
+_last_auto_purge_ts = 0.0
+_last_auto_purge_db = ''
+
+
+def purge_expired_recycle_records(cursor=None, days: int = RECYCLE_RETENTION_DAYS, force: bool = False) -> int:
+    """Delete records older than `days` (default 30), throttled to avoid needless writes on every read."""
+    global _last_auto_purge_ts, _last_auto_purge_db
+    import time
+    from config import DB_PATH
+    now_ts = time.monotonic()
+    if not force and _last_auto_purge_db == DB_PATH and (now_ts - _last_auto_purge_ts) < _PURGE_INTERVAL_SECONDS:
+        return 0
     cutoff = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime('%Y-%m-%d %H:%M:%S')
 
     def _run(cur):
@@ -65,18 +76,25 @@ def purge_expired_recycle_records(cursor=None, days: int = RECYCLE_RETENTION_DAY
         del_exp = cur.rowcount or 0
         return del_inc + del_exp
 
-    if cursor is not None:
-        return _run(cursor)
-    with get_db() as conn:
-        return _run(conn.cursor())
+    deleted = _run(cursor) if cursor is not None else None
+    if deleted is None:
+        with get_db() as conn:
+            deleted = _run(conn.cursor())
+    _last_auto_purge_ts = now_ts
+    _last_auto_purge_db = DB_PATH
+    return deleted
 
 
 def _fetch_type_counts(cursor):
-    cursor.execute("SELECT COUNT(*) as cnt FROM income_recycle_bin;")
-    inc_cnt = cursor.fetchone()['cnt'] or 0
-    cursor.execute("SELECT COUNT(*) as cnt FROM expense_recycle_bin;")
-    exp_cnt = cursor.fetchone()['cnt'] or 0
-    return inc_cnt, exp_cnt
+    cursor.execute(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM income_recycle_bin) AS inc_cnt,
+            (SELECT COUNT(*) FROM expense_recycle_bin) AS exp_cnt;
+        """
+    )
+    row = cursor.fetchone()
+    return (row['inc_cnt'] or 0), (row['exp_cnt'] or 0)
 
 
 def _fetch_bill_details(cursor, bill_id):

@@ -11,9 +11,9 @@ from utils.formatters import (
 
 
 def generate_tx_number(conn):
-    """Generate next unique TX number (e.g. TX-1043)."""
+    """Generate next unique TX number (starts at TX-1 on fresh DB)."""
     cursor = conn.cursor()
-    return next_prefixed_sequence(cursor, 'income', 'tx_number', 'TX-', min_seq=1000)
+    return next_prefixed_sequence(cursor, 'income', 'tx_number', 'TX-', min_seq=0)
 
 
 def _serialize_income_row(r):
@@ -23,7 +23,7 @@ def _serialize_income_row(r):
     cust_email = r['customer_email'] if 'customer_email' in row_keys else None
     bill_num = r['bill_number'] if 'bill_number' in row_keys else None
     type_color = r['income_type_color'] if 'income_type_color' in row_keys else None
-    type_name = r['income_type_name'] or 'Xerox Services'
+    type_name = r['income_type_name'] or 'Services'
 
     return {
         "id": r['id'],
@@ -187,9 +187,9 @@ def create_income(data):
             cust_id = find_or_create_customer(cursor, cust_name, cust_phone, cust_email)
 
         raw_type_id = data.get('income_type_id')
-        raw_type_name = data.get('income_type_name') or data.get('category') or 'Xerox Services'
+        raw_type_name = data.get('income_type_name') or data.get('category') or 'Services'
         type_id, type_name = resolve_type_ref(
-            cursor, 'income', type_id=raw_type_id, type_name=raw_type_name, default_name='Xerox Services'
+            cursor, 'income', type_id=raw_type_id, type_name=raw_type_name, default_name='Services'
         )
 
         description = (data.get('description') or type_name or 'Counter Service').strip()

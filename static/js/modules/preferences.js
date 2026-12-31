@@ -72,7 +72,8 @@ async function _pollDesktopSystemThemeOnce() {
 }
 
 function _syncDesktopThemePolling() {
-  const shouldPoll = typeof window !== 'undefined' && window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto';
+  const isVisible = typeof document === 'undefined' || !document.hidden;
+  const shouldPoll = typeof window !== 'undefined' && window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto' && isVisible;
   if (shouldPoll && !_osThemePollTimer) {
     _pollDesktopSystemThemeOnce();
     _osThemePollTimer = setInterval(_pollDesktopSystemThemeOnce, 1500);
@@ -609,6 +610,9 @@ if (typeof window !== 'undefined') {
     if (window.__DESKTOP_MODE__ && _getPref('theme', 'light') === 'auto') {
       _pollDesktopSystemThemeOnce();
     }
+  });
+  document.addEventListener('visibilitychange', () => {
+    _syncDesktopThemePolling();
   });
 }
 

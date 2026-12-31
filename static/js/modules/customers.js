@@ -245,8 +245,7 @@ function changeCustomerPage(p) {
 }
 
 function changeCustomerPerPage(val) {
-  const n = parseInt(val, 10);
-  state.customers.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.customers.perPage = normalizePerPage(val);
   state.customers.page = 1;
   loadCustomers();
 }

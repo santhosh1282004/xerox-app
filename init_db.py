@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sri Sakthi Xerox - Database Management CLI Tool
+Bill Pay - Database Management CLI Tool
 =================================================
 Use this script to create, verify, inspect, or reset the SQLite database.
 
@@ -18,7 +18,7 @@ import sqlite3
 # Ensure project root is in Python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from repositories.database import DB_PATH, DB_DIR, init_db, get_db, seed_initial_data
+from repositories.database import DB_PATH, DB_DIR, init_db, get_db
 
 def show_info():
     """Display full schema, table row counts, and indexes."""
@@ -28,7 +28,7 @@ def show_info():
         return
 
     print("=" * 65)
-    print(f"  Sri Sakthi Xerox Database Status: {DB_PATH}")
+    print(f"  Bill Pay Database Status: {DB_PATH}")
     print(f"  File Size: {os.path.getsize(DB_PATH):,} bytes")
     print("=" * 65)
 
@@ -89,7 +89,7 @@ def reset_db():
     show_info()
 
 def main():
-    parser = argparse.ArgumentParser(description="Sri Sakthi Xerox Database Management")
+    parser = argparse.ArgumentParser(description="Bill Pay Database Management")
     parser.add_argument('--info', action='store_true', help="Show table counts, columns, and index info")
     parser.add_argument('--reset', action='store_true', help="Drop all tables and re-initialize from scratch")
     args = parser.parse_args()

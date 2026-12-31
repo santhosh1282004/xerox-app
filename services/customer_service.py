@@ -182,31 +182,69 @@ def get_next_customer_id():
     return next_id
 
 
-def create_customer(data):
-    """Create a new customer when ANY ONE of name, phone, or email is provided."""
+def _normalize_customer_payload(data):
+    """Validate and normalize customer create/update fields."""
     name = str(data.get('name') or '').strip()
     phone = str(data.get('phone') or '').strip()
     email = str(data.get('email') or '').strip()
-
     if not name and not phone and not email:
-        return None, "Enter at least one: Name, Phone Number, or Email ID", 400
-
-    norm_phone = _normalize_phone(phone)
-    norm_email = email.lower()
+        return None, "Enter at least one: Name, Phone Number, or Email ID"
     fallback_name = name or (email.split('@')[0] if email else phone)
+    return {
+        'name': fallback_name,
+        'phone': phone or None,
+        'email': email or None,
+        'norm_phone': _normalize_phone(phone),
+        'norm_email': email.lower(),
+    }, None
+
+
+def _check_duplicate_customer(conn, norm_phone, norm_email, exclude_id=None):
+    """Check email (indexed SQL) and normalized phone digits without scanning empty rows."""
+    if norm_email:
+        if exclude_id is None:
+            row = conn.execute(
+                "SELECT id, name FROM customers WHERE LOWER(TRIM(COALESCE(email, ''))) = ? LIMIT 1;",
+                (norm_email,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT id, name FROM customers WHERE id != ? AND LOWER(TRIM(COALESCE(email, ''))) = ? LIMIT 1;",
+                (exclude_id, norm_email),
+            ).fetchone()
+        if row:
+            return f"Email ID already exists for #{row['id']} ({row['name']})"
+
+    if norm_phone:
+        if exclude_id is None:
+            rows = conn.execute(
+                "SELECT id, name, phone FROM customers WHERE phone IS NOT NULL AND phone != '';"
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, name, phone FROM customers WHERE id != ? AND phone IS NOT NULL AND phone != '';",
+                (exclude_id,),
+            ).fetchall()
+        for row in rows:
+            if _normalize_phone(row['phone']) == norm_phone:
+                return f"Phone number already exists for #{row['id']} ({row['name']})"
+    return None
+
+
+def create_customer(data):
+    """Create a new customer when ANY ONE of name, phone, or email is provided."""
+    payload, err = _normalize_customer_payload(data)
+    if err:
+        return None, err, 400
 
     with get_db() as conn:
-        if norm_phone or norm_email:
-            existing = conn.execute("SELECT id, name, phone, email FROM customers;").fetchall()
-            for row in existing:
-                if norm_phone and _normalize_phone(row['phone']) == norm_phone:
-                    return None, f"Phone number already exists for #{row['id']} ({row['name']})", 409
-                if norm_email and str(row['email'] or '').strip().lower() == norm_email:
-                    return None, f"Email ID already exists for #{row['id']} ({row['name']})", 409
+        dup_err = _check_duplicate_customer(conn, payload['norm_phone'], payload['norm_email'])
+        if dup_err:
+            return None, dup_err, 409
 
         cursor = conn.execute(
             "INSERT INTO customers (name, phone, email) VALUES (?, ?, ?);",
-            (fallback_name, phone or None, email or None),
+            (payload['name'], payload['phone'], payload['email']),
         )
         new_id = cursor.lastrowid
         created = conn.execute(
@@ -225,33 +263,22 @@ def create_customer(data):
 
 def update_customer(customer_id, data):
     """Update a customer when ANY ONE of name, phone, or email is provided."""
-    name = str(data.get('name') or '').strip()
-    phone = str(data.get('phone') or '').strip()
-    email = str(data.get('email') or '').strip()
-
-    if not name and not phone and not email:
-        return None, "Enter at least one: Name, Phone Number, or Email ID", 400
-
-    norm_phone = _normalize_phone(phone)
-    norm_email = email.lower()
-    fallback_name = name or (email.split('@')[0] if email else phone)
+    payload, err = _normalize_customer_payload(data)
+    if err:
+        return None, err, 400
 
     with get_db() as conn:
         cur_row = conn.execute("SELECT id FROM customers WHERE id = ?;", (customer_id,)).fetchone()
         if not cur_row:
             return None, "Customer not found", 404
 
-        if norm_phone or norm_email:
-            others = conn.execute("SELECT id, name, phone, email FROM customers WHERE id != ?;", (customer_id,)).fetchall()
-            for row in others:
-                if norm_phone and _normalize_phone(row['phone']) == norm_phone:
-                    return None, f"Phone number already exists for #{row['id']} ({row['name']})", 409
-                if norm_email and str(row['email'] or '').strip().lower() == norm_email:
-                    return None, f"Email ID already exists for #{row['id']} ({row['name']})", 409
+        dup_err = _check_duplicate_customer(conn, payload['norm_phone'], payload['norm_email'], exclude_id=customer_id)
+        if dup_err:
+            return None, dup_err, 409
 
         conn.execute(
             "UPDATE customers SET name = ?, phone = ?, email = ? WHERE id = ?;",
-            (fallback_name, phone or None, email or None, customer_id),
+            (payload['name'], payload['phone'], payload['email'], customer_id),
         )
         updated = conn.execute(
             "SELECT id, name, phone, email, created_at FROM customers WHERE id = ?;",
@@ -369,7 +396,7 @@ def get_customer_history(customer_id):
                 "tx_number": r['tx_number'] or '',
                 "date": date_part,
                 "time": time_part,
-                "category": r['income_type_name'] or 'Xerox Services',
+                "category": r['income_type_name'] or 'Services',
                 "description": r['description'] or '',
                 "payment_method": r['payment_method'] or 'Cash',
                 "payment_status": status,

@@ -1,3 +1,4 @@
+{% from 'partials/ui_macros.html' import bp_kpi_card %}
       <!-- =================================================================
            PAGE 1: INCOME & BILLING
            ================================================================= -->
@@ -5,57 +6,10 @@
         
         <!-- Today's Income Summary Metric Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-emerald-500"></div>
-            <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Income</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-income-val">₹0.00</div>
-              <span id="today-income-pct" class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-0.5 mt-0.5 truncate">
-                <span class="material-symbols-outlined text-[14px]">arrow_upward</span> +0% vs yesterday
-              </span>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[26px]">payments</span>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-purple-600"></div>
-            <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Entries</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-tx-count">0</div>
-              <span class="text-[11px] font-mono text-slate-500 mt-0.5 block truncate" id="today-pm-summary">0 Cash</span>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[26px]">point_of_sale</span>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-blue-600"></div>
-            <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Today's Bills</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="today-bills-count">0</div>
-              <span class="text-[11px] font-mono text-blue-700 font-medium mt-0.5 block truncate">Bills made today</span>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[26px]">receipt_long</span>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex items-center justify-between gap-3">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-amber-500"></div>
-            <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-semibold block truncate">Unpaid Dues</span>
-              <div class="text-[28px] font-headline font-extrabold text-slate-900 mt-1 truncate tabular-nums" id="unpaid-bills-val">₹0.00</div>
-              <div id="unpaid-bills-count" class="text-[11px] font-headline text-slate-500 font-medium mt-0.5 flex items-center gap-1.5 truncate">
-                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>0 unpaid bills</span>
-              </div>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[26px]">pending_actions</span>
-            </div>
-          </div>
+          {{ bp_kpi_card("Today's Income", 'today-income-val', 'payments', 'bg-emerald-500', 'bg-emerald-50 text-emerald-600', initial='₹0.00', sub_id='today-income-pct', sub_text='<span class="material-symbols-outlined text-[14px]">arrow_upward</span> +0% vs yesterday', sub_cls='text-emerald-600 font-semibold', compact_row=true) }}
+          {{ bp_kpi_card("Today's Entries", 'today-tx-count', 'point_of_sale', 'bg-purple-600', 'bg-purple-50 text-purple-600', initial='0', sub_id='today-pm-summary', sub_text='0 Cash', sub_cls='text-slate-500', compact_row=true) }}
+          {{ bp_kpi_card("Today's Bills", 'today-bills-count', 'receipt_long', 'bg-blue-600', 'bg-blue-50 text-blue-600', initial='0', sub_text='Bills made today', sub_cls='text-blue-700', compact_row=true) }}
+          {{ bp_kpi_card('Unpaid Dues', 'unpaid-bills-val', 'pending_actions', 'bg-amber-500', 'bg-amber-50 text-amber-600', initial='₹0.00', sub_id='unpaid-bills-count', sub_text='<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>0 unpaid bills</span>', sub_cls='text-slate-500 font-headline', compact_row=true) }}
         </div>
 
         <!-- Redesigned Filter Toolbar for Income -->

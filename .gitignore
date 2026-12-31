@@ -1,4 +1,7 @@
 .env
+data/billpay.db
+data/billpay.db-wal
+data/billpay.db-shm
 data/xerox_shop.db
 data/client_secret.json
 data/google_token.json

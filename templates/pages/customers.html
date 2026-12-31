@@ -1,3 +1,4 @@
+{% from 'partials/ui_macros.html' import bp_kpi_card %}
       <!-- =================================================================
            PAGE: CUSTOMERS DIRECTORY & PURCHASE HISTORY
            ================================================================= -->
@@ -5,57 +6,10 @@
 
         <!-- TOP 4 KPI CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- 1. Total Customers -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 to-fuchsia-600"></div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total Customers</span>
-              <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100/60 group-hover:scale-105 transition-transform shrink-0">
-                <span class="material-symbols-outlined text-[20px]">group</span>
-              </div>
-            </div>
-            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-2" id="cust-kpi-total">0</div>
-            <p class="text-[11px] font-mono text-slate-500 mt-auto pt-2.5">Total saved</p>
-          </div>
-
-          <!-- 2. Total Spent -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-600 to-blue-600"></div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Total Spent</span>
-              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 group-hover:scale-105 transition-transform shrink-0">
-                <span class="material-symbols-outlined text-[20px]">payments</span>
-              </div>
-            </div>
-            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-2 truncate" id="cust-kpi-spent">₹0</div>
-            <p class="text-[11px] font-mono text-slate-500 mt-auto pt-2.5">All-time sales</p>
-          </div>
-
-          <!-- 3. Repeat Visitors -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Repeat Visitors</span>
-              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/60 group-hover:scale-105 transition-transform shrink-0">
-                <span class="material-symbols-outlined text-[20px]">refresh</span>
-              </div>
-            </div>
-            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-slate-900 tracking-tight tabular-nums leading-tight mt-2" id="cust-kpi-repeat">0</div>
-            <p class="text-[11px] font-mono text-emerald-600 mt-auto pt-2.5" id="cust-kpi-repeat-pct">0% visited 2+ times</p>
-          </div>
-
-          <!-- 4. Unpaid Dues -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs relative overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all duration-200 group">
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 to-orange-500"></div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-headline uppercase tracking-wider text-slate-500 font-bold">Unpaid Dues</span>
-              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100/60 group-hover:scale-105 transition-transform shrink-0">
-                <span class="material-symbols-outlined text-[20px]">schedule</span>
-              </div>
-            </div>
-            <div class="text-[28px] sm:text-[30px] font-headline font-extrabold text-amber-600 tracking-tight tabular-nums leading-tight mt-2 truncate" id="cust-kpi-due">₹0</div>
-            <p class="text-[11px] font-mono text-slate-500 mt-auto pt-2.5" id="cust-kpi-due-sub">Across 0 customers</p>
-          </div>
+          {{ bp_kpi_card('Total Customers', 'cust-kpi-total', 'group', 'bg-gradient-to-r from-purple-600 to-fuchsia-600', 'bg-purple-50 text-purple-600 border border-purple-100/60', initial='0', sub_text='Total saved') }}
+          {{ bp_kpi_card('Total Spent', 'cust-kpi-spent', 'payments', 'bg-gradient-to-r from-indigo-600 to-blue-600', 'bg-blue-50 text-blue-600 border border-blue-100', initial='₹0', sub_text='All-time sales') }}
+          {{ bp_kpi_card('Repeat Visitors', 'cust-kpi-repeat', 'refresh', 'bg-gradient-to-r from-emerald-500 to-teal-500', 'bg-emerald-50 text-emerald-600 border border-emerald-100/60', initial='0', sub_id='cust-kpi-repeat-pct', sub_text='0% visited 2+ times', sub_cls='text-emerald-600') }}
+          {{ bp_kpi_card('Unpaid Dues', 'cust-kpi-due', 'schedule', 'bg-gradient-to-r from-amber-500 to-orange-500', 'bg-amber-50 text-amber-700 border border-amber-100/60', initial='₹0', sub_id='cust-kpi-due-sub', sub_text='Across 0 customers', value_cls='text-amber-600') }}
         </div>
 
         <!-- Single-Line Search & Filter Toolbar -->

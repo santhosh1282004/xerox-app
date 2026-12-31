@@ -157,41 +157,28 @@ function showPage(pageId) {
   };
   if (headerIcon && pageIcons[pageId]) headerIcon.textContent = pageIcons[pageId];
 
+function _headerBtn(label, icon, variant, onclick) {
+  return `<button type="button" onclick="${onclick}" class="bp-btn bp-btn-${variant}"><span class="material-symbols-outlined text-[18px]">${icon}</span><span>${label}</span></button>`;
+}
+
   if (pageId === 'income') {
     headerTitle.textContent = 'Income & Bills';
     headerSubtitle.textContent = 'Add income, track payments, and make bills.';
-    contextActions.innerHTML = `
-      <button onclick="openModal('modal-add-income')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98] whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">add</span>
-        <span>Add Income</span>
-      </button>
-      <button onclick="openModal('modal-create-bill')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">receipt</span>
-        <span>Generate Bill</span>
-      </button>
-    `;
+    contextActions.innerHTML =
+      _headerBtn('Add Income', 'add', 'primary', "openModal('modal-add-income')") +
+      _headerBtn('Generate Bill', 'receipt', 'soft', "openModal('modal-create-bill')");
     loadTodaySummary();
     loadIncomeRecords();
   } else if (pageId === 'spending') {
     headerTitle.textContent = 'Expenses';
     headerSubtitle.textContent = 'Track daily shop costs and spending.';
-    contextActions.innerHTML = `
-      <button onclick="openModal('modal-add-spending')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98]">
-        <span class="material-symbols-outlined text-[18px]">add</span>
-        <span>Add Expense</span>
-      </button>
-    `;
+    contextActions.innerHTML = _headerBtn('Add Expense', 'add', 'primary', "openModal('modal-add-spending')");
     loadSpendingSummary();
     loadSpendingRecords();
   } else if (pageId === 'analysis') {
     headerTitle.textContent = 'Reports';
     headerSubtitle.textContent = 'View profit, income, spend, and yearly activity.';
-    contextActions.innerHTML = `
-      <button onclick="exportAnalysisExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">download</span>
-        <span>Export Excel</span>
-      </button>
-    `;
+    contextActions.innerHTML = _headerBtn('Export Excel', 'download', 'soft', 'exportAnalysisExcel()');
     loadAnalysisData();
   } else if (pageId === 'products') {
     headerTitle.textContent = 'Products & Types';
@@ -203,16 +190,9 @@ function showPage(pageId) {
   } else if (pageId === 'customers') {
     headerTitle.textContent = 'Customers';
     headerSubtitle.textContent = 'Directory of shop customers, visit frequency, total spending, and purchase history.';
-    contextActions.innerHTML = `
-      <button onclick="exportCustomersCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98] whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">download</span>
-        <span>Export</span>
-      </button>
-      <button onclick="openAddCustomerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-headline text-[13px] font-semibold hover:bg-indigo-800 transition-all shadow-sm active:scale-[0.98] whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">person_add</span>
-        <span>Add Customer</span>
-      </button>
-    `;
+    contextActions.innerHTML =
+      _headerBtn('Export', 'download', 'soft', 'exportCustomersCsv()') +
+      _headerBtn('Add Customer', 'person_add', 'primary', 'openAddCustomerModal()');
     setupCustomerFilters();
     loadCustomers();
   } else if (pageId === 'master') {
@@ -233,12 +213,7 @@ function showPage(pageId) {
   } else if (pageId === 'recycle') {
     headerTitle.textContent = 'Recycle Bin';
     headerSubtitle.textContent = 'Deleted records are automatically removed forever after 30 days.';
-    contextActions.innerHTML = `
-      <button onclick="refreshRecycleBin()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-headline text-[13px] font-semibold hover:bg-indigo-100 transition-all active:scale-[0.98]">
-        <span class="material-symbols-outlined text-[18px]">refresh</span>
-        <span>Refresh Bin</span>
-      </button>
-    `;
+    contextActions.innerHTML = _headerBtn('Refresh Bin', 'refresh', 'soft', 'refreshRecycleBin()');
     if (typeof syncRecycleCategoryCheckboxes === 'function') syncRecycleCategoryCheckboxes();
     loadRecycleBinRecords();
     updateRecycleBadge();
@@ -269,7 +244,9 @@ function _initBillPayApp() {
   if (window.__billPayInitialized) return;
   window.__billPayInitialized = true;
   _safeStartupCall('syncAllAppearancePreferences', syncAllAppearancePreferences);
-  _safeStartupCall('loadUiSettingsFromServer', loadUiSettingsFromServer);
+  if (!window.__DB_UI_SETTINGS__ || Object.keys(window.__DB_UI_SETTINGS__).length === 0) {
+    _safeStartupCall('loadUiSettingsFromServer', loadUiSettingsFromServer);
+  }
   _safeStartupCall('setupIncomeFilters', setupIncomeFilters);
   _safeStartupCall('setupSpendingFilters', setupSpendingFilters);
   _safeStartupCall('syncIncomeSortUI', syncIncomeSortUI);

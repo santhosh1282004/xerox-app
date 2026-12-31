@@ -1,41 +1,82 @@
 import datetime
 import json
 import os
+import shutil
 import sqlite3
 from contextlib import contextmanager
-from config import DATA_DIR, DB_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT
+from config import DATA_DIR, DB_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT, LEGACY_DB_PATH
 
 DB_DIR = DATA_DIR
 
 DEFAULT_INCOME_TYPES = [
-    ("Xerox Services", "#4338CA"),
+    ("Services", "#4338CA"),
     ("Product Sales", "#059669"),
     ("Combo Services", "#D97706"),
 ]
 
 DEFAULT_EXPENSE_TYPES = [
-    ("Stationery Items", "#6366F1"),
-    ("Paper", "#D97706"),
-    ("Photo Sheets", "#059669"),
-    ("Spirals", "#0284C7"),
-    ("Service Charges", "#2563EB"),
-    ("Toner / Ink", "#DC2626"),
-    ("EB Bill", "#7C3AED"),
-    ("Shop Rent", "#475569"),
+    ("Stock / Supplies", "#6366F1"),
+    ("Rent", "#475569"),
+    ("Electricity / Bills", "#7C3AED"),
+    ("Staff / Salary", "#059669"),
+    ("Transport", "#0284C7"),
+    ("Maintenance", "#D97706"),
+    ("Marketing", "#2563EB"),
+    ("Other", "#64748B"),
 ]
 
 LEGACY_TABLES = ("income_transactions", "expenses", "products", "bills", "settings", "recycle_bin")
 
 
+_ensured_dirs = set()
+_migrated_db_pairs = set()
+
+
+def migrate_legacy_db_filename():
+    """One-time safe rename of legacy data/xerox_shop.db -> data/billpay.db."""
+    pair = (DB_PATH, LEGACY_DB_PATH)
+    if pair in _migrated_db_pairs:
+        return
+    if os.path.exists(DB_PATH) or not os.path.exists(LEGACY_DB_PATH):
+        _migrated_db_pairs.add(pair)
+        return
+    if DB_DIR not in _ensured_dirs:
+        os.makedirs(DB_DIR, exist_ok=True)
+        _ensured_dirs.add(DB_DIR)
+    # Flush any WAL frames into the main database file before renaming.
+    try:
+        conn = sqlite3.connect(LEGACY_DB_PATH, timeout=10.0)
+        try:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchall()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    shutil.move(LEGACY_DB_PATH, DB_PATH)
+    for suffix in ('-wal', '-shm'):
+        old_sidecar = f"{LEGACY_DB_PATH}{suffix}"
+        if os.path.exists(old_sidecar):
+            try:
+                shutil.move(old_sidecar, f"{DB_PATH}{suffix}")
+            except Exception:
+                pass
+    _migrated_db_pairs.add(pair)
+
+
 def get_db_connection():
-    """Create a lightweight SQLite connection with foreign keys and optimized pragmas."""
-    os.makedirs(DB_DIR, exist_ok=True)
+    """Create a lightweight, tuned SQLite connection with foreign keys and low-I/O pragmas."""
+    if DB_DIR not in _ensured_dirs:
+        os.makedirs(DB_DIR, exist_ok=True)
+        _ensured_dirs.add(DB_DIR)
+    migrate_legacy_db_filename()
     conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA synchronous = NORMAL;")
     conn.execute("PRAGMA busy_timeout = 5000;")
     conn.execute("PRAGMA temp_store = MEMORY;")
+    conn.execute("PRAGMA cache_size = -8000;")
+    conn.execute("PRAGMA mmap_size = 33554432;")
     return conn
 
 
@@ -136,7 +177,7 @@ def _create_v2_tables(cursor):
             name TEXT NOT NULL,
             price_paise INTEGER NOT NULL,
             income_type_id INTEGER REFERENCES income_types(id) ON DELETE SET NULL,
-            category TEXT NOT NULL DEFAULT 'Xerox Services',
+            category TEXT NOT NULL DEFAULT 'Services',
             is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT DEFAULT (datetime('now', 'localtime'))
         );
@@ -253,6 +294,7 @@ def _create_indexes(cursor):
         "CREATE INDEX IF NOT EXISTS idx_income_type_name ON income(income_type_name);",
         "CREATE INDEX IF NOT EXISTS idx_income_type_created ON income(income_type_name, created_at);",
         "CREATE INDEX IF NOT EXISTS idx_income_pay_status ON income(payment_status);",
+        "CREATE INDEX IF NOT EXISTS idx_income_status_amt ON income(payment_status, amount_paise);",
         "CREATE INDEX IF NOT EXISTS idx_income_customer_id ON income(customer_id);",
         "CREATE INDEX IF NOT EXISTS idx_income_bill_id ON income(bill_id);",
         "CREATE INDEX IF NOT EXISTS idx_bill_number ON bill(bill_number);",
@@ -263,6 +305,7 @@ def _create_indexes(cursor):
         "CREATE INDEX IF NOT EXISTS idx_product_active ON product(is_active);",
         "CREATE INDEX IF NOT EXISTS idx_expense_date ON expense(expense_date);",
         "CREATE INDEX IF NOT EXISTS idx_expense_type_id ON expense(expense_type_id);",
+        "CREATE INDEX IF NOT EXISTS idx_expense_type_date ON expense(expense_type_id, expense_date);",
         "CREATE INDEX IF NOT EXISTS idx_expense_category ON expense(category);",
         "CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);",
         "CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);",
@@ -279,18 +322,22 @@ def _create_indexes(cursor):
 
 
 def seed_default_types(cursor):
-    """Ensure baseline income and expense types exist in master tables."""
+    """Seed baseline income and expense types only when each master table is empty."""
     now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
-    for name, color in DEFAULT_INCOME_TYPES:
-        cursor.execute(
-            "INSERT OR IGNORE INTO income_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
-            (name, color, now_str),
-        )
-    for name, color in DEFAULT_EXPENSE_TYPES:
-        cursor.execute(
-            "INSERT OR IGNORE INTO expense_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
-            (name, color, now_str),
-        )
+    cursor.execute("SELECT COUNT(*) as cnt FROM income_types;")
+    if cursor.fetchone()['cnt'] == 0:
+        for name, color in DEFAULT_INCOME_TYPES:
+            cursor.execute(
+                "INSERT OR IGNORE INTO income_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
+                (name, color, now_str),
+            )
+    cursor.execute("SELECT COUNT(*) as cnt FROM expense_types;")
+    if cursor.fetchone()['cnt'] == 0:
+        for name, color in DEFAULT_EXPENSE_TYPES:
+            cursor.execute(
+                "INSERT OR IGNORE INTO expense_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
+                (name, color, now_str),
+            )
 
 
 def _get_or_create_type_id(cursor, table, name, default_color='#0D9488'):
@@ -436,7 +483,7 @@ def _migrate_legacy_schema_if_needed(conn):
     if _table_exists(cursor, 'products'):
         cursor.execute("SELECT * FROM products ORDER BY id ASC;")
         for p in cursor.fetchall():
-            cat = (p['category'] or 'Xerox Services').strip()
+            cat = (p['category'] or 'Services').strip()
             type_id = _get_or_create_type_id(cursor, 'income_types', cat, '#4338CA')
             cursor.execute(
                 """
@@ -459,7 +506,7 @@ def _migrate_legacy_schema_if_needed(conn):
             if cust_id is None and (c_name or c_phone):
                 cust_id = find_or_create_customer(cursor, c_name, c_phone)
 
-            type_name = (row['category'] or 'Xerox Services').strip()
+            type_name = (row['category'] or 'Services').strip()
             type_id = _get_or_create_type_id(cursor, 'income_types', type_name, '#4338CA')
 
             desc = (row['description'] or '').strip()
@@ -521,7 +568,7 @@ def _migrate_legacy_schema_if_needed(conn):
                 if cust_id is None and (c_name and c_name.lower() != 'walk-in customer' or c_phone):
                     cust_id = find_or_create_customer(cursor, c_name, c_phone)
 
-                type_name = (parsed.get('category') or r['category'] or 'Xerox Services').strip()
+                type_name = (parsed.get('category') or r['category'] or 'Services').strip()
                 type_id = _get_or_create_type_id(cursor, 'income_types', type_name, '#4338CA')
 
                 desc = (parsed.get('description') or r['description'] or '').strip()
@@ -673,28 +720,18 @@ def init_db():
                 """
             )
 
-        # Seed products if empty
-        cursor.execute("SELECT COUNT(*) as count FROM product;")
-        if cursor.fetchone()['count'] == 0:
-            seed_products(conn)
-
-        # Seed sample shop data only on a brand-new empty DB
-        cursor.execute("SELECT COUNT(*) as count FROM income;")
-        if cursor.fetchone()['count'] == 0:
-            seed_initial_data(conn)
-
 
 def seed_products(conn):
-    """Seed initial Xerox and printing shop product/service catalog items."""
+    """Seed initial shop product and service catalog items for a fresh database."""
     products = [
-        ("1", "B&W Xerox A4", 150, "Xerox Services"),
-        ("2", "Color Print A4", 1000, "Xerox Services"),
-        ("3", "Legal Size Xerox", 200, "Xerox Services"),
-        ("4", "Spiral Binding", 6000, "Xerox Services"),
-        ("5", "A4 Lamination Pouch", 2500, "Product Sales"),
-        ("6", "Executive Project File Folder", 5000, "Product Sales"),
-        ("7", "Glossy Photo Print (Passport 8x)", 8000, "Xerox Services"),
-        ("8", "Soft Cover Book Binding", 12000, "Xerox Services"),
+        ("1", "Standard Service", 5000, "Services"),
+        ("2", "Express Service", 10000, "Services"),
+        ("3", "B&W Print A4", 150, "Services"),
+        ("4", "Color Print A4", 1000, "Services"),
+        ("5", "Spiral Binding", 6000, "Services"),
+        ("6", "A4 Lamination Pouch", 2500, "Product Sales"),
+        ("7", "Executive File Folder", 5000, "Product Sales"),
+        ("8", "Passport Photo Pack", 8000, "Services"),
     ]
     cursor = conn.cursor()
     for code, name, price, cat in products:
@@ -720,9 +757,9 @@ def seed_initial_data(conn):
             "date": f"{today_str} 10:14",
             "cust_name": "Ramesh Chandra",
             "cust_phone": "+91 98765 43210",
-            "items": [{"name": "B&W Xerox A4", "qty": 160, "rate": 150, "total": 24000}],
+            "items": [{"name": "B&W Print A4", "qty": 160, "rate": 150, "total": 24000}],
             "subtotal": 24000, "disc": 0, "extra": 0, "total": 24000,
-            "pay": "UPI", "cat": "Xerox Services", "desc": "B&W Xerox A4 (160 pages)",
+            "pay": "UPI", "cat": "Services", "desc": "B&W Print A4 (160 pages)",
         },
         {
             "num": f"BL-{year_str}-1081",
@@ -784,7 +821,7 @@ def seed_initial_data(conn):
 
     seed_expenses = [
         {"exp": "EXP-088", "days_ago": 3, "time": "16:30", "cat": "Paper", "desc": "JK Copier A4 Paper (5 boxes)", "amt": 420000, "pay": "UPI", "payee": "Sri Balaji Paper Mart"},
-        {"exp": "EXP-087", "days_ago": 7, "time": "14:15", "cat": "Toner / Ink", "desc": "Xerox High Yield Black Toner 006R01731", "amt": 380000, "pay": "Bank IMPS", "payee": "PrintTech Solutions"},
+        {"exp": "EXP-087", "days_ago": 7, "time": "14:15", "cat": "Toner / Ink", "desc": "High Yield Black Toner Cartridge", "amt": 380000, "pay": "Bank IMPS", "payee": "PrintTech Solutions"},
     ]
     for e in seed_expenses:
         exp_date = (now - datetime.timedelta(days=e["days_ago"])).strftime('%Y-%m-%d') + f" {e['time']}"

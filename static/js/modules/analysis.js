@@ -48,30 +48,12 @@ async function loadAnalysisData() {
     // 1. Update Top 4 KPI Cards (compact Cr/L when large + exact full value below)
     const setAnalysisMoneyKpi = (mainEl, exactEl, rawVal) => {
       if (!mainEl) return;
-      const val = Math.round(Number(rawVal || 0));
-      const abs = Math.abs(val);
-      const sign = val < 0 ? '-' : '';
-      const exactText = `${sign}₹${abs.toLocaleString('en-IN')}`;
-      mainEl.title = exactText;
-
-      if (abs >= 1e7) {
-        mainEl.textContent = `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
-        if (exactEl) {
-          exactEl.textContent = exactText;
-          exactEl.classList.remove('hidden');
-        }
-      } else if (abs >= 1e5) {
-        mainEl.textContent = `${sign}₹${(abs / 1e5).toFixed(2)} L`;
-        if (exactEl) {
-          exactEl.textContent = exactText;
-          exactEl.classList.remove('hidden');
-        }
-      } else {
-        mainEl.textContent = exactText;
-        if (exactEl) {
-          exactEl.textContent = '';
-          exactEl.classList.add('hidden');
-        }
+      const { display, exact, compact } = formatCompactInr(rawVal, { roundExact: true });
+      mainEl.title = exact;
+      mainEl.textContent = display;
+      if (exactEl) {
+        exactEl.textContent = compact ? exact : '';
+        exactEl.classList.toggle('hidden', !compact);
       }
     };
 

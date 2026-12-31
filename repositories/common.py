@@ -72,7 +72,7 @@ def find_or_create_customer(cursor, name, phone='', email=''):
     return cursor.lastrowid
 
 
-def next_prefixed_sequence(cursor, table, column, prefix, min_seq=1000, pad=0):
+def next_prefixed_sequence(cursor, table, column, prefix, min_seq=0, pad=0):
     """
     Generate the next sequential identifier like 'TX-1043', 'EXP-089', or 'BL-2026-1083'.
     Uses SQL LIKE filtering on the prefixed column and computes the numeric tail maximum.

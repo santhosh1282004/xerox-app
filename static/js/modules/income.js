@@ -5,16 +5,8 @@
 // =========================================================================
 function _setSmartMoneyKpi(el, rawVal) {
   if (!el) return;
-  const val = Number(rawVal || 0);
-  const fullText = `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  el.title = fullText;
-  const abs = Math.abs(val);
-  let display = fullText;
-  if (abs >= 1e7) {
-    display = `${val < 0 ? '-' : ''}₹${(abs / 1e7).toFixed(2)} Cr`;
-  } else if (abs >= 1e5 && fullText.length > 13) {
-    display = `${val < 0 ? '-' : ''}₹${(abs / 1e5).toFixed(2)} L`;
-  }
+  const { display, exact } = formatCompactInr(rawVal, { decimals: 2, minExactLen: 13 });
+  el.title = exact;
   el.textContent = display;
   if (display.length > 12) {
     el.style.setProperty('font-size', '20px', 'important');
@@ -114,8 +106,7 @@ async function loadIncomeRecords() {
 
     tbody.innerHTML = data.items.map(item => {
       const catBadge = buildTypeBadgeHtml('income', item.income_type_name || item.category, item.income_type_color);
-      const payClass = item.payment_method === 'UPI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                       (item.payment_method === 'Card' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700');
+      const payClass = getPaymentBadgeClass(item.payment_method);
       const rawStatus = String(item.payment_status || 'Paid').trim().toUpperCase();
       const isCancelled = rawStatus === 'CANCELLED';
       const isPaid = rawStatus === 'PAID';
@@ -181,8 +172,7 @@ function changeIncomePage(newPage) {
 }
 
 function changeIncomePerPage(val) {
-  const n = parseInt(val, 10);
-  state.income.perPage = [10, 25, 50, 100, 200].includes(n) ? n : 10;
+  state.income.perPage = normalizePerPage(val);
   state.income.page = 1;
   loadIncomeRecords();
 }
@@ -314,7 +304,7 @@ async function openEditIncome(id) {
 
     const typeEl = document.getElementById('inc-form-type');
     if (typeEl) {
-      const targetName = item.income_type_name || item.category || 'Xerox Services';
+      const targetName = item.income_type_name || item.category || 'Services';
       if (!Array.from(typeEl.options).some(o => o.value === targetName)) {
         const opt = document.createElement('option');
         opt.value = targetName;
@@ -419,7 +409,7 @@ async function handleIncomeFormSubmit(e) {
   const isEdit = !!id;
 
   const typeSelect = document.getElementById('inc-form-type');
-  const category = typeSelect?.value || 'Xerox Services';
+  const category = typeSelect?.value || 'Services';
   const selectedOpt = typeSelect?.options?.[typeSelect.selectedIndex];
   const incomeTypeId = selectedOpt?.getAttribute('data-type-id') ? parseInt(selectedOpt.getAttribute('data-type-id'), 10) : null;
   const description = document.getElementById('inc-form-desc')?.value.trim() || category;
@@ -476,7 +466,7 @@ async function handleIncomeFormSubmit(e) {
 }
 
 function saveAndGenerateBillFromIncomeForm() {
-  const category = document.getElementById('inc-form-type')?.value || 'Xerox Services';
+  const category = document.getElementById('inc-form-type')?.value || 'Services';
   const desc = document.getElementById('inc-form-desc')?.value.trim() || category;
   const rate = calcIncomeFormTotal();
 

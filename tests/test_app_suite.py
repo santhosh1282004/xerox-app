@@ -1,5 +1,5 @@
 """
-Comprehensive automated verification suite for Sri Sakthi Xerox Management System.
+Comprehensive automated verification suite for Bill Pay Management System.
 
 Validates:
 1. SQLite PRAGMAs (WAL mode, foreign_keys, busy_timeout) and index utilization.
@@ -34,10 +34,10 @@ from app import app  # noqa: E402
 
 
 class StateBackup:
-    """Safely back up and restore data/xerox_shop.db (including WAL/SHM) and .env."""
+    """Safely back up and restore data/billpay.db (including WAL/SHM) and .env."""
 
     def __init__(self):
-        self.tmp_dir = tempfile.mkdtemp(prefix='xerox_test_backup_')
+        self.tmp_dir = tempfile.mkdtemp(prefix='billpay_test_backup_')
         self.db_files = [DB_PATH, f"{DB_PATH}-wal", f"{DB_PATH}-shm"]
         self.env_existed = os.path.exists(ENV_PATH)
 

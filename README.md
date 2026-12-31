@@ -1,6 +1,6 @@
-# Sri Sakthi Xerox — Shop Billing & Income-Analysis Software
+# Bill Pay — Shop Billing & Income-Analysis Software
 
-A lightweight, high-performance local web application built specifically for single-PC Xerox & Print Shop operations. Engineered to run smoothly on legacy hardware (Intel 3rd Gen CPU, 8 GB RAM, HDD, and very limited disk space <1 GB).
+A lightweight, high-performance local desktop and web application built for single-PC retail and service shop operations. Engineered to run smoothly on legacy hardware (Intel 3rd Gen CPU, 8 GB RAM, HDD, and very limited disk space <1 GB).
 
 ---
 
@@ -11,14 +11,14 @@ A lightweight, high-performance local web application built specifically for sin
 - **Ultra-Low Memory Footprint:** Python Flask + SQLite consumes only **~30–50 MB of RAM** at runtime.
 - **100% Offline Operation:** All assets (Tailwind JS engine, Material Symbols font, Inter/System typography) are bundled locally in `static/`. Operates completely without an internet connection.
 - **Safe Monetary Math:** All financial transactions (Income, Bills, Expenses) are calculated in integer paise in SQLite (`₹240.50` = `24050`) to eliminate floating-point rounding errors.
-- **Embedded SQLite Database:** Single-file database located at `data/xerox_shop.db`. Configured with Write-Ahead Logging (`PRAGMA journal_mode = WAL`), foreign keys (`PRAGMA foreign_keys = ON`), and indexed queries for instant lookups on slow HDDs.
+- **Embedded SQLite Database:** Single-file database located at `data/billpay.db`. Configured with Write-Ahead Logging (`PRAGMA journal_mode = WAL`), foreign keys (`PRAGMA foreign_keys = ON`), and indexed queries for instant lookups on slow HDDs.
 
 ---
 
 ## 📂 Project Directory Structure
 
 ```text
-xerox-app/
+bill-pay-app/
 ├── app.py                      # Flask application factory, error handlers & server entrypoint
 ├── config.py                   # Centralized paths (DB, .env, logo), server & SMTP defaults
 ├── init_db.py                  # Database CLI helper (--info / --reset)
@@ -26,7 +26,7 @@ xerox-app/
 ├── start_app.bat               # Windows 1-click startup script (launches browser)
 ├── start_app.sh                # Linux/Mac startup script
 ├── data/
-│   └── xerox_shop.db           # SQLite database file (WAL mode + composite indexes)
+│   └── billpay.db              # SQLite database file (WAL mode + composite indexes)
 ├── utils/
 │   ├── __init__.py
 │   └── formatters.py           # Currency conversions, datetimes, payment status & query parsing
@@ -122,10 +122,10 @@ python app.py
 - **Top 4 KPI Cards:** Total Profit, Total Spend, Total Revenue, and Unique Retail Customers with growth indicators.
 - **Preset Filters:** Quick toggles for *Today*, *This Week*, *This Month*, and *This Year*, plus custom date pickers.
 - **Chart A (Comparative Trajectory):** Pure SVG multi-line visualization of Revenue, Spending, and Profit trends (switchable between Daily, Weekly, and Monthly views). Zero canvas memory overhead!
-- **Chart B (Stream Yield Donut):** Pure SVG donut visualization showing breakdown across *Xerox Services*, *Product Sales*, and *Combo Services*.
+- **Chart B (Stream Yield Donut):** Pure SVG donut visualization showing breakdown across *Services*, *Product Sales*, and *Combo Services*.
 - **Operational Velocity:** 5 auto-calibrated throughput metrics (*Avg Customers/day, Avg Revenue/day, Avg Spending/day, Avg Profit/day, Avg Spend/Customer*).
 - **Spool Activity & Print Ledger:** 52-week GitHub-style activity heatmap powered by actual SQLite print job telemetry.
-- **CSV Telemetry Export:** 1-click download of the complete fiscal ledger (`docuflow_fiscal_telemetry.csv`).
+- **CSV Telemetry Export:** 1-click download of the complete fiscal ledger (`billpay_fiscal_telemetry.csv`).
 
 ### 4. Master Types & Dynamic Categories (`Page 5`)
 - Manage **Income Types** and **Expense Types** in real SQLite tables (`income_types`, `expense_types`) with custom colors and active/inactive toggles.
@@ -149,5 +149,5 @@ python app.py
 ## 💾 Database Backup & Maintenance
 
 Because SQLite stores all data in a single file, backup is as simple as copying one file:
-- Database path: `data/xerox_shop.db`
-- Recommended practice for low disk space: Periodically copy `data/xerox_shop.db` to a secondary USB drive or external folder.
+- Database path: `data/billpay.db`
+- Recommended practice for low disk space: Periodically copy `data/billpay.db` to a secondary USB drive or external folder.
