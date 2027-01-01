@@ -58,47 +58,19 @@ function applyShopSettingsToUI() {
     }
   }
 
-  // 2. Admin Terminal Company Logo Upload Card Preview
+  // 2. Centered Shop Profile Badge (Option C)
   const adminPrev = document.getElementById('admin-logo-preview-wrap');
-  const adminBadge = document.getElementById('admin-logo-status-badge');
-  const adminViewBtn = document.getElementById('admin-logo-view-btn');
-  const adminRemoveBtn = document.getElementById('admin-logo-remove-btn');
-  const adminUploadLabel = document.getElementById('admin-logo-upload-label');
+  const adminProfileName = document.getElementById('admin-logo-profile-name');
+  const adminActions = document.getElementById('admin-logo-actions');
   if (adminPrev) {
     if (hasLogo) {
-      adminPrev.innerHTML = `
-        <div class="flex flex-col items-center justify-center text-center gap-1 w-full h-full px-1">
-          <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="max-h-12 w-auto max-w-full object-contain logo-dark-plate" />
-          <div class="w-full min-w-0 leading-tight">
-            <div class="text-[10.5px] font-headline font-bold text-slate-900 break-words leading-tight">${escapeHtml(resolvedShopName)}</div>
-            ${resolvedTagline ? `<div class="text-[9.5px] font-body text-slate-500 break-words leading-snug mt-0.5 whitespace-normal">${escapeHtml(resolvedTagline)}</div>` : ''}
-          </div>
-        </div>
-      `;
+      adminPrev.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(resolvedShopName)}" class="w-full h-full object-contain p-2 logo-dark-plate" />`;
     } else {
-      adminPrev.innerHTML = `
-        <div class="flex flex-col items-center justify-center text-center gap-1 px-1">
-          <div class="w-8 h-8 rounded-lg bg-indigo-700 text-white text-[12px] font-headline font-extrabold flex items-center justify-center">${escapeHtml(_getShopInitials(resolvedShopName))}</div>
-          <span class="text-[11px] font-headline font-bold text-slate-800 leading-tight break-words">${escapeHtml(resolvedShopName)}</span>
-          ${resolvedTagline ? `<span class="text-[9.5px] font-body text-slate-500 break-words leading-snug mt-0.5 whitespace-normal max-w-full">${escapeHtml(resolvedTagline)}</span>` : ''}
-        </div>
-      `;
+      adminPrev.innerHTML = `<span class="text-[28px] font-headline font-extrabold tracking-tight text-slate-800">${escapeHtml(_getShopInitials(resolvedShopName))}</span>`;
     }
   }
-  if (adminBadge) {
-    if (hasLogo) {
-      adminBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1';
-      adminBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">verified</span> Custom Logo Active';
-    } else {
-      adminBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1';
-      adminBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">store</span> Showing Shop Name';
-    }
-  }
-  if (adminViewBtn) {
-    adminViewBtn.classList.toggle('hidden', !hasLogo);
-  }
-  if (adminRemoveBtn) adminRemoveBtn.classList.toggle('hidden', !hasLogo);
-  if (adminUploadLabel) adminUploadLabel.textContent = hasLogo ? 'Change Logo' : 'Upload Logo';
+  if (adminProfileName) adminProfileName.textContent = resolvedShopName;
+  if (adminActions) adminActions.classList.toggle('hidden', !hasLogo);
 
   // 3. Billing Modal Receipt Preview Header (Logo if uploaded, else shop name)
   const prevLogo = document.getElementById('preview-shop-logo');
@@ -461,7 +433,19 @@ function _readShopFormSnapshot() {
   );
 }
 
+function _syncAdminProfilePreview() {
+  const liveName = (document.getElementById('page-set-shop-name')?.value || state.settings?.shop_name || 'Bill Pay').trim() || 'Bill Pay';
+  const nameEl = document.getElementById('admin-logo-profile-name');
+  if (nameEl) nameEl.textContent = liveName;
+  const hasLogo = Boolean(state.settings?.has_logo && state.settings?.logo_url);
+  if (!hasLogo) {
+    const prev = document.getElementById('admin-logo-preview-wrap');
+    if (prev) prev.innerHTML = `<span class="text-[28px] font-headline font-extrabold tracking-tight text-slate-800">${escapeHtml(_getShopInitials(liveName))}</span>`;
+  }
+}
+
 function _syncShopSaveButtonVisibility() {
+  _syncAdminProfilePreview();
   const footer = document.getElementById('admin-save-footer');
   if (!footer) return;
   const dirty = _savedShopSnapshot !== '' && _readShopFormSnapshot() !== _savedShopSnapshot;
