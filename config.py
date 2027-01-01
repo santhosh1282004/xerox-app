@@ -4,7 +4,7 @@ import sys
 
 
 APP_NAME = 'Bill Pay'
-APP_VERSION = '1.0.0'
+APP_VERSION = '1.1.1'
 GITHUB_REPO = 'santhosh1282004/xerox-app'
 APP_FOLDER_NAME = 'BillPay'
 IS_FROZEN = bool(getattr(sys, 'frozen', False))

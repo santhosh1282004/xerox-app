@@ -40,6 +40,17 @@ jobs:
         shell: bash
         run: python scripts/generate_icons.py
 
+      - name: Stamp app version into config.py (Windows)
+        shell: bash
+        run: |
+          VER="$(python -c "import re, pathlib; m=re.search(r\"^APP_VERSION\s*=\s*'([^']+)'\", pathlib.Path('config.py').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '1.0.0')")"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+            python -c "import re, pathlib; p=pathlib.Path('config.py'); s=p.read_text(encoding='utf-8'); n,c=re.subn(r\"^APP_VERSION\s*=\s*'[^']*'\", \"APP_VERSION = '${VER}'\", s, count=1, flags=re.M); assert c==1, 'APP_VERSION line not found'; p.write_text(n, encoding='utf-8')"
+          fi
+          echo "BUILD_VERSION=${VER}" >> "$GITHUB_ENV"
+          echo "Windows build APP_VERSION=${VER}"
+
       - name: Optional bundled Google client_secret (from GitHub Secret)
         env:
           GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.GOOGLE_CLIENT_SECRET_JSON }}
@@ -101,10 +112,7 @@ jobs:
       - name: Build Windows Setup installer (Inno Setup)
         shell: pwsh
         run: |
-          $ver = "1.0.0"
-          if ($env:GITHUB_REF -like "refs/tags/v*") {
-            $ver = $env:GITHUB_REF.Substring(11)
-          }
+          $ver = if ($env:BUILD_VERSION) { $env:BUILD_VERSION } else { "1.0.0" }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             throw "Inno Setup compiler not found at $iscc"
@@ -152,6 +160,16 @@ jobs:
 
       - name: Generate Bill Pay app icons
         run: python scripts/generate_icons.py
+
+      - name: Stamp app version into config.py (macOS)
+        run: |
+          VER="$(python -c "import re, pathlib; m=re.search(r\"^APP_VERSION\s*=\s*'([^']+)'\", pathlib.Path('config.py').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '1.0.0')")"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+            python -c "import re, pathlib; p=pathlib.Path('config.py'); s=p.read_text(encoding='utf-8'); n,c=re.subn(r\"^APP_VERSION\s*=\s*'[^']*'\", \"APP_VERSION = '${VER}'\", s, count=1, flags=re.M); assert c==1, 'APP_VERSION line not found'; p.write_text(n, encoding='utf-8')"
+          fi
+          echo "BUILD_VERSION=${VER}" >> "$GITHUB_ENV"
+          echo "macOS build APP_VERSION=${VER}"
 
       - name: Optional bundled Google client_secret (from GitHub Secret)
         env:
@@ -245,10 +263,12 @@ jobs:
       - name: Build pure-Python BillPay-Linux.deb
         run: |
           chmod +x scripts/build_deb.sh
-          VERSION="1.0.0"
+          VERSION="$(python -c "import re, pathlib; m=re.search(r\"^APP_VERSION\s*=\s*'([^']+)'\", pathlib.Path('config.py').read_text(encoding='utf-8'), re.M); print(m.group(1) if m else '1.0.0')")"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF#refs/tags/v}"
+            python -c "import re, pathlib; p=pathlib.Path('config.py'); s=p.read_text(encoding='utf-8'); n,c=re.subn(r\"^APP_VERSION\s*=\s*'[^']*'\", \"APP_VERSION = '${VERSION}'\", s, count=1, flags=re.M); assert c==1, 'APP_VERSION line not found'; p.write_text(n, encoding='utf-8')"
           fi
+          echo "Linux build APP_VERSION=${VERSION}"
           bash scripts/build_deb.sh \
             --version "${VERSION}" \
             --output release/BillPay-Linux.deb \
