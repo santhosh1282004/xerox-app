@@ -19,6 +19,7 @@ import urllib.request
 from werkzeug.serving import make_server
 
 from config import (
+    APP_ICON_ICO,
     APP_ICON_PNG,
     APP_NAME,
     BACKUP_DIR,
@@ -295,6 +296,13 @@ def _start_flask_server(flask_app, port):
     return server, thread
 
 
+def _get_window_icon_path():
+    """Pick an OS-safe window icon (.ico for Windows WinForms, .png elsewhere)."""
+    if sys.platform == 'win32':
+        return APP_ICON_ICO if os.path.exists(APP_ICON_ICO) else None
+    return APP_ICON_PNG if os.path.exists(APP_ICON_PNG) else None
+
+
 def _verify_desktop_runtime():
     """Verify bundled GUI dependencies inside packaged binaries during --smoke-test."""
     import webview  # noqa: F401
@@ -302,6 +310,15 @@ def _verify_desktop_runtime():
         import clr  # noqa: F401
         import pythonnet  # noqa: F401
         import webview.platforms.winforms  # noqa: F401
+        icon_path = _get_window_icon_path()
+        if icon_path:
+            from System.Drawing import Icon
+            ico = Icon(icon_path)
+            try:
+                if ico.Width <= 0 or ico.Height <= 0:
+                    raise RuntimeError(f'Invalid Windows icon size: {icon_path}')
+            finally:
+                ico.Dispose()
 
 
 def main():
@@ -378,8 +395,9 @@ def main():
                         'private_mode': False,
                         'storage_path': webview_storage_dir,
                     }
-                    if os.path.exists(APP_ICON_PNG):
-                        start_kwargs['icon'] = APP_ICON_PNG
+                    icon_path = _get_window_icon_path()
+                    if icon_path:
+                        start_kwargs['icon'] = icon_path
                     try:
                         webview.start(**start_kwargs)
                     except TypeError:

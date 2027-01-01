@@ -17,6 +17,7 @@ dist/
 data/.billpay.lock
 data/.secret_key
 data/webview/
+.venv-win/
 
 
 

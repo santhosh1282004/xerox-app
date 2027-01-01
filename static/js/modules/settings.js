@@ -931,9 +931,9 @@ async function toggleGoogleAutoBackup() {
   }
 }
 
-async function triggerGoogleBackupNow() {
+async function triggerGoogleBackupNow(confirmOverwrite = false) {
   const st = _lastGoogleStatus || {};
-  if (st.account_mismatch) {
+  if (!confirmOverwrite && (st.account_mismatch || st.overwrite_confirm_required)) {
     const cSize = _formatBytes(st.cloud_file_size || st.last_backup_size || 0);
     const ok = await showConfirmModal({
       title: 'Overwrite Cloud Backup?',
@@ -944,6 +944,7 @@ async function triggerGoogleBackupNow() {
       tone: 'red',
     });
     if (!ok) return;
+    confirmOverwrite = true;
   }
 
   const btn = document.getElementById('btn-google-backup');
@@ -951,9 +952,30 @@ async function triggerGoogleBackupNow() {
   if (btn) btn.disabled = true;
   if (owBtn) owBtn.disabled = true;
   try {
-    const res = await fetch('/api/google/backup-now', { method: 'POST' });
+    const res = await fetch('/api/google/backup-now', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm_overwrite: Boolean(confirmOverwrite) }),
+    });
     const data = await res.json();
     _renderGoogleStatus(data.status);
+    if (res.status === 409 && data.needs_confirm && !confirmOverwrite) {
+      const cSize = _formatBytes((data.status && data.status.cloud_file_size) || 0);
+      const ok = await showConfirmModal({
+        title: 'Overwrite Cloud Backup?',
+        badge: `${cSize} in Drive`,
+        message: data.message || 'Drive has a larger backup. Overwrite it with this PC data? We keep the old cloud copy in history first.',
+        confirmLabel: 'Overwrite Cloud',
+        confirmIcon: 'cloud_upload',
+        tone: 'red',
+      });
+      if (ok) {
+        if (btn) btn.disabled = false;
+        if (owBtn) owBtn.disabled = false;
+        return await triggerGoogleBackupNow(true);
+      }
+      return;
+    }
     if (!res.ok) {
       showToast(data.message || 'Backup paused or failed', 'error');
       return;

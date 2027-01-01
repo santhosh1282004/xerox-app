@@ -53,8 +53,17 @@ def api_google_auto_backup():
 @google_bp.route('/api/google/backup-now', methods=['POST'])
 def api_google_backup_now():
     """Trigger an immediate Google Drive backup of the SQLite database."""
-    ok, msg = perform_drive_backup(force=True)
-    return jsonify({'ok': ok, 'message': msg, 'status': get_google_status()}), (200 if ok else 400)
+    payload = request.get_json(silent=True) or {}
+    confirm_overwrite = bool(payload.get('confirm_overwrite', False))
+    ok, msg = perform_drive_backup(force=True, confirm_overwrite=confirm_overwrite)
+    status = get_google_status()
+    needs_confirm = bool(not ok and status.get('overwrite_confirm_required'))
+    return jsonify({
+        'ok': ok,
+        'needs_confirm': needs_confirm,
+        'message': msg,
+        'status': status,
+    }), (200 if ok else (409 if needs_confirm else 400))
 
 
 @google_bp.route('/api/google/restore', methods=['POST'])

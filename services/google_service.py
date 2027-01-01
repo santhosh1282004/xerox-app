@@ -54,6 +54,9 @@ _auth_error = ''
 
 _db_stats_cache = {'ts': 0.0, 'size': 0, 'tables': 0, 'rows': 0}
 
+_BUSINESS_TABLES = (
+    'income', 'expense', 'bill', 'customers', 'product', 'income_types', 'expense_types',
+)
 _dirty_version = 0
 _uploaded_version = 0
 _sync_status = 'not_connected'  # not_connected | synced | syncing | pending | offline | cloud_found | account_mismatch | manual | error
@@ -65,11 +68,13 @@ _sync_meta = {
     'last_backup_at': '',
     'last_backup_size': 0,
     'last_backup_rows': 0,
+    'last_backup_business_rows': 0,
     'last_backup_tables': 0,
     'pending': False,
     'pending_changes': 0,
     'cloud_backup_found': False,
     'account_mismatch': False,
+    'overwrite_confirm_required': False,
     'cloud_file_size': 0,
     'cloud_modified_at': '',
     'backup_history_count': 0,
@@ -80,8 +85,8 @@ _sync_meta = {
 
 _META_KEYS = (
     'email', 'last_backup_email', 'auto_backup', 'last_backup_at', 'last_backup_size',
-    'last_backup_rows', 'last_backup_tables', 'pending', 'pending_changes',
-    'cloud_backup_found', 'account_mismatch', 'cloud_file_size', 'cloud_modified_at',
+    'last_backup_rows', 'last_backup_business_rows', 'last_backup_tables', 'pending', 'pending_changes',
+    'cloud_backup_found', 'account_mismatch', 'overwrite_confirm_required', 'cloud_file_size', 'cloud_modified_at',
     'backup_history_count', 'last_history_at',
     'drive_folder_id', 'drive_file_id',
 )
@@ -279,6 +284,79 @@ def _get_db_file_stats(path):
     return size_bytes, tables, rows
 
 
+def _get_db_business_rows(path):
+    """Count rows in core shop tables (excludes singleton settings rows)."""
+    if not path or not os.path.exists(path):
+        return 0
+    total = 0
+    conn = None
+    try:
+        conn = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=5.0)
+        cur = conn.cursor()
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
+        existing = {r[0] for r in cur.fetchall()}
+        for name in _BUSINESS_TABLES:
+            if name in existing:
+                cur.execute(f'SELECT COUNT(*) FROM "{name}";')
+                total += int(cur.fetchone()[0] or 0)
+    except Exception:
+        pass
+    finally:
+        if conn:
+            conn.close()
+    return total
+
+
+def _is_shrink_overwrite_risk(local_biz_rows, snap_size, cloud_size, last_biz_rows=0):
+    """Return True if upload would replace a larger/populated Drive DB with an empty or much smaller DB."""
+    if cloud_size <= 0:
+        return False
+    if local_biz_rows == 0 and (cloud_size > snap_size + 1024 or last_biz_rows > 0):
+        return True
+    if cloud_size >= 65536 and snap_size < cloud_size * 0.75:
+        return True
+    return False
+
+
+def _replace_db_file_safely(tmp_path, target_path):
+    """Replace live SQLite DB safely across Linux, macOS, and Windows file locks."""
+    last_err = None
+    # Try flushing WAL first so sidecars are quiet before replacement.
+    try:
+        c = sqlite3.connect(target_path, timeout=5.0)
+        try:
+            c.execute('PRAGMA wal_checkpoint(TRUNCATE);').fetchall()
+        finally:
+            c.close()
+    except Exception:
+        pass
+
+    for attempt in range(3):
+        try:
+            for sidecar in (f'{target_path}-wal', f'{target_path}-shm'):
+                if os.path.exists(sidecar):
+                    os.remove(sidecar)
+            os.replace(tmp_path, target_path)
+            return
+        except (PermissionError, OSError) as exc:
+            last_err = exc
+            time.sleep(0.2 * (attempt + 1))
+
+    # Windows fallback: overwrite DB contents via SQLite online backup API (works with WAL/readers).
+    try:
+        src = sqlite3.connect(tmp_path, timeout=10.0)
+        dst = sqlite3.connect(target_path, timeout=10.0)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+    except Exception:
+        raise last_err
+
+
 def _get_local_db_stats(force=False):
     now = time.time()
     if not force and (now - _db_stats_cache['ts']) < 5.0:
@@ -375,7 +453,7 @@ def _archive_existing_cloud_backup(drive_svc, folder_id, file_id, force_archive=
         pass
 
 
-def perform_drive_backup(force=False):
+def perform_drive_backup(force=False, confirm_overwrite=False):
     """Upload the latest SQLite snapshot to Google Drive (updates in place + keeps 3 history copies)."""
     global _sync_status, _sync_error, _uploaded_version, _dirty_version
     if not is_google_connected():
@@ -421,18 +499,24 @@ def perform_drive_backup(force=False):
 
         snap_path, snap_size = _create_sqlite_snapshot()
         _, snap_tables, snap_rows = _get_db_file_stats(snap_path)
+        snap_biz_rows = _get_db_business_rows(snap_path)
         drive_svc = build('drive', 'v3', credentials=creds, cache_discovery=False)
         folder_id = _ensure_backup_folder(drive_svc)
 
         with _state_lock:
             file_id = _sync_meta.get('drive_file_id') or ''
+            cached_cloud_size = int(_sync_meta.get('cloud_file_size') or 0)
+            last_biz_rows = int(_sync_meta.get('last_backup_business_rows') or 0)
 
         media = MediaFileUpload(snap_path, mimetype='application/x-sqlite3', resumable=False)
         exists = False
+        existing_cloud_size = cached_cloud_size
         if file_id:
             try:
-                meta = drive_svc.files().get(fileId=file_id, fields='id, trashed').execute()
+                meta = drive_svc.files().get(fileId=file_id, fields='id, trashed, size').execute()
                 exists = bool(meta and not meta.get('trashed'))
+                if exists and meta.get('size') is not None:
+                    existing_cloud_size = int(meta.get('size') or 0)
             except Exception:
                 exists = False
 
@@ -442,13 +526,34 @@ def perform_drive_backup(force=False):
                 f"and '{folder_id}' in parents "
                 "and trashed = false"
             )
-            found = drive_svc.files().list(q=q, spaces='drive', fields='files(id)', pageSize=5).execute()
+            found = drive_svc.files().list(q=q, spaces='drive', fields='files(id, size)', pageSize=5).execute()
             if found.get('files'):
-                file_id = found['files'][0]['id']
+                f0 = found['files'][0]
+                file_id = f0['id']
+                if f0.get('size') is not None:
+                    existing_cloud_size = int(f0.get('size') or 0)
                 exists = True
 
         if exists and file_id:
-            _archive_existing_cloud_backup(drive_svc, folder_id, file_id, force_archive=(force or was_mismatch))
+            if not confirm_overwrite and _is_shrink_overwrite_risk(
+                snap_biz_rows, snap_size, existing_cloud_size, last_biz_rows
+            ):
+                with _state_lock:
+                    _sync_meta['drive_file_id'] = file_id
+                    _sync_meta['cloud_file_size'] = existing_cloud_size
+                    _sync_meta['cloud_backup_found'] = True
+                    _sync_meta['overwrite_confirm_required'] = True
+                    _sync_status = 'cloud_found'
+                    _sync_error = (
+                        'Safety pause: Google Drive has a larger backup while this PC looks empty '
+                        'or much smaller. Restore from Cloud first, or confirm overwrite.'
+                    )
+                _save_sync_meta()
+                return False, _sync_error
+
+            _archive_existing_cloud_backup(
+                drive_svc, folder_id, file_id, force_archive=(force or was_mismatch or confirm_overwrite)
+            )
             updated = drive_svc.files().update(
                 fileId=file_id, media_body=media, fields='id, size, modifiedTime'
             ).execute()
@@ -465,7 +570,7 @@ def perform_drive_backup(force=False):
             cloud_size = int(created.get('size') or snap_size)
             cloud_mod = _format_drive_mtime(created.get('modifiedTime', ''))
 
-        # Sync shop logo alongside DB so restore on a new PC/desktop build keeps the logo too
+        # Sync shop logo alongside DB (never delete an existing cloud logo just because this PC has none yet).
         try:
             lq = (
                 f"name = '{DRIVE_LOGO_FILE_NAME}' "
@@ -484,9 +589,6 @@ def perform_drive_backup(force=False):
                         media_body=logo_media,
                         fields='id',
                     ).execute()
-            else:
-                for lf in logo_files:
-                    drive_svc.files().delete(fileId=lf['id']).execute()
         except Exception:
             pass
 
@@ -498,11 +600,13 @@ def perform_drive_backup(force=False):
                 _sync_meta['last_backup_email'] = _sync_meta['email']
             _sync_meta['last_backup_size'] = snap_size
             _sync_meta['last_backup_rows'] = snap_rows
+            _sync_meta['last_backup_business_rows'] = snap_biz_rows
             _sync_meta['last_backup_tables'] = snap_tables
             _sync_meta['cloud_file_size'] = cloud_size
             _sync_meta['cloud_modified_at'] = cloud_mod or now
             _sync_meta['cloud_backup_found'] = False
             _sync_meta['account_mismatch'] = False
+            _sync_meta['overwrite_confirm_required'] = False
             _uploaded_version = max(_uploaded_version, target_version)
             if force:
                 _uploaded_version = max(_uploaded_version, _dirty_version)
@@ -593,11 +697,8 @@ def restore_from_cloud():
                 dst.close()
                 src.close()
 
-        # Cleanly replace live SQLite DB and remove old WAL/SHM sidecars
-        for sidecar in (f'{DB_PATH}-wal', f'{DB_PATH}-shm'):
-            if os.path.exists(sidecar):
-                os.remove(sidecar)
-        os.replace(tmp_path, DB_PATH)
+        # Safely replace live SQLite DB (handles transient Windows file locks).
+        _replace_db_file_safely(tmp_path, DB_PATH)
         tmp_path = ''
 
         # Restore shop logo from Drive if present (non-fatal if DB-only backup)
@@ -634,12 +735,14 @@ def restore_from_cloud():
                 os.environ['BILLPAY_DISABLE_AUTO_SYNC'] = prev_disable
 
         db_size, db_tables, db_rows = _get_local_db_stats(force=True)
+        db_biz_rows = _get_db_business_rows(DB_PATH)
         now = _now_str()
         with _state_lock:
             _sync_meta['drive_folder_id'] = cloud_info['folder_id']
             _sync_meta['drive_file_id'] = cloud_info['file_id']
             _sync_meta['cloud_backup_found'] = False
             _sync_meta['account_mismatch'] = False
+            _sync_meta['overwrite_confirm_required'] = False
             if _sync_meta.get('email'):
                 _sync_meta['last_backup_email'] = _sync_meta['email']
             _sync_meta['cloud_file_size'] = cloud_info['size'] or db_size
@@ -647,6 +750,7 @@ def restore_from_cloud():
             _sync_meta['last_backup_at'] = cloud_info['modified_at'] or now
             _sync_meta['last_backup_size'] = db_size
             _sync_meta['last_backup_rows'] = db_rows
+            _sync_meta['last_backup_business_rows'] = db_biz_rows
             _sync_meta['last_backup_tables'] = db_tables
             _sync_meta['pending'] = False
             _sync_meta['pending_changes'] = 0
@@ -826,12 +930,14 @@ def get_google_status():
             'last_backup_at': _sync_meta.get('last_backup_at', ''),
             'last_backup_size': last_size,
             'last_backup_rows': int(_sync_meta.get('last_backup_rows') or 0),
+            'last_backup_business_rows': int(_sync_meta.get('last_backup_business_rows') or 0),
             'last_backup_tables': int(_sync_meta.get('last_backup_tables') or 0),
             'local_db_size': local_size,
             'local_rows': local_rows,
             'local_tables': local_tables,
             'cloud_backup_found': bool(_sync_meta.get('cloud_backup_found')) if connected else False,
             'account_mismatch': bool(_sync_meta.get('account_mismatch')) if connected else False,
+            'overwrite_confirm_required': bool(_sync_meta.get('overwrite_confirm_required')) if connected else False,
             'cloud_file_size': int(_sync_meta.get('cloud_file_size') or last_size) if connected else 0,
             'cloud_modified_at': _sync_meta.get('cloud_modified_at', '') if connected else '',
             'backup_history_count': int(_sync_meta.get('backup_history_count') or 0) if connected else 0,
@@ -1314,6 +1420,7 @@ def disconnect_google():
         _sync_meta['pending_changes'] = 0
         _sync_meta['cloud_backup_found'] = False
         _sync_meta['account_mismatch'] = False
+        _sync_meta['overwrite_confirm_required'] = False
         _sync_meta['drive_folder_id'] = ''
         _sync_meta['drive_file_id'] = ''
     _save_sync_meta()
