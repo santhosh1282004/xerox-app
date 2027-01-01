@@ -16,25 +16,120 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build (${{ matrix.label }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            label: windows
-            sep: ';'
-            icon: assets/billpay.ico
-            mode: --onefile
-            artifact_name: BillPay-Windows
-          - os: macos-latest
-            label: macos
-            sep: ':'
-            icon: assets/billpay.icns
-            mode: --onedir
-            artifact_name: BillPay-macOS
+  build-windows:
+    name: Build (windows - Win 10/11 x64 Setup)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pywebview pyinstaller
+
+      - name: Generate Bill Pay app icons
+        shell: bash
+        run: python scripts/generate_icons.py
+
+      - name: Optional bundled Google client_secret (from GitHub Secret)
+        env:
+          GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.GOOGLE_CLIENT_SECRET_JSON }}
+        shell: bash
+        run: |
+          if [ -n "$GOOGLE_CLIENT_SECRET_JSON" ]; then
+            mkdir -p data
+            printf '%s' "$GOOGLE_CLIENT_SECRET_JSON" > data/client_secret.json
+          fi
+
+      - name: Build Windows app (--onedir with pythonnet & clr_loader)
+        shell: bash
+        run: |
+          EXTRA_DATA=""
+          if [ -f data/client_secret.json ]; then
+            EXTRA_DATA="--add-data data/client_secret.json;data"
+          fi
+          pyinstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --onedir \
+            --name BillPay \
+            --icon "assets/billpay.ico" \
+            --collect-all webview \
+            --collect-all pythonnet \
+            --collect-all clr_loader \
+            --collect-data certifi \
+            --add-data "templates;templates" \
+            --add-data "static;static" \
+            --add-data "assets;assets" \
+            $EXTRA_DATA \
+            desktop_app.py
+
+      - name: Smoke-test real BillPay.exe on Windows CI
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem -Path "dist\BillPay" -Recurse -Filter "Python.Runtime.dll" -ErrorAction SilentlyContinue
+          if (-not $dll) {
+            throw "Python.Runtime.dll missing from dist\BillPay"
+          }
+          Write-Host "Found Python.Runtime.dll at $($dll.FullName)"
+          $tmpData = Join-Path $env:RUNNER_TEMP "bp-win-smoke"
+          New-Item -ItemType Directory -Force -Path $tmpData | Out-Null
+          $env:APPDATA = $tmpData
+          $env:BILLPAY_DESKTOP_PORT = "19876"
+          $proc = Start-Process -FilePath "dist\BillPay\BillPay.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            $log = Join-Path $tmpData "BillPay\crash.log"
+            if (Test-Path $log) {
+              Write-Host "=== crash.log ==="
+              Get-Content $log
+            }
+            throw "BillPay.exe --smoke-test failed with exit code $($proc.ExitCode)"
+          }
+          Write-Host "WINDOWS EXE SMOKE TEST OK (exit 0)"
+          Remove-Item -Recurse -Force $tmpData -ErrorAction SilentlyContinue
+
+      - name: Build Windows Setup installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "1.0.0"
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $ver = $env:GITHUB_REF.Substring(11)
+          }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler not found at $iscc"
+          }
+          & $iscc "/DMyAppVersion=$ver" "scripts\billpay.iss"
+          if (-not (Test-Path "release\BillPay-Windows-Setup.exe")) {
+            throw "BillPay-Windows-Setup.exe was not generated"
+          }
+          Get-Item "release\BillPay-Windows-Setup.exe" | Select-Object Name, Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BillPay-Windows
+          path: release/BillPay-Windows-Setup.exe
+
+      - name: Attach to GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/BillPay-Windows-Setup.exe
+
+  build-macos:
+    name: Build (macos)
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -50,7 +145,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pywebview pyinstaller
-        shell: bash
 
       - name: Generate Bill Pay app icons
         run: python scripts/generate_icons.py
@@ -58,7 +152,6 @@ jobs:
       - name: Optional bundled Google client_secret (from GitHub Secret)
         env:
           GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.GOOGLE_CLIENT_SECRET_JSON }}
-        shell: bash
         run: |
           if [ -n "$GOOGLE_CLIENT_SECRET_JSON" ]; then
             mkdir -p data
@@ -66,48 +159,53 @@ jobs:
           fi
 
       - name: Build with PyInstaller
-        shell: bash
         run: |
           EXTRA_DATA=""
           if [ -f data/client_secret.json ]; then
-            EXTRA_DATA="--add-data data/client_secret.json${{ matrix.sep }}data"
+            EXTRA_DATA="--add-data data/client_secret.json:data"
           fi
           pyinstaller \
             --noconfirm \
             --clean \
             --windowed \
-            ${{ matrix.mode }} \
+            --onedir \
             --name BillPay \
-            --icon "${{ matrix.icon }}" \
+            --icon "assets/billpay.icns" \
             --collect-all webview \
             --collect-data certifi \
-            --add-data "templates${{ matrix.sep }}templates" \
-            --add-data "static${{ matrix.sep }}static" \
-            --add-data "assets${{ matrix.sep }}assets" \
+            --add-data "templates:templates" \
+            --add-data "static:static" \
+            --add-data "assets:assets" \
             $EXTRA_DATA \
             desktop_app.py
 
+      - name: Smoke-test real BillPay.app on macOS CI
+        run: |
+          TMP_HOME="${RUNNER_TEMP}/bp-mac-smoke"
+          mkdir -p "${TMP_HOME}"
+          if ! HOME="${TMP_HOME}" BILLPAY_DESKTOP_PORT=19876 dist/BillPay.app/Contents/MacOS/BillPay --smoke-test; then
+            CRASH_LOG="${TMP_HOME}/Library/Application Support/BillPay/crash.log"
+            [ -f "${CRASH_LOG}" ] && cat "${CRASH_LOG}"
+            exit 1
+          fi
+          rm -rf "${TMP_HOME}"
+
       - name: Package output
-        shell: bash
         run: |
           mkdir -p release
-          if [ "${{ matrix.label }}" = "windows" ]; then
-            cp dist/BillPay.exe release/BillPay-Windows.exe
-          else
-            ditto -c -k --keepParent dist/BillPay.app release/BillPay-macOS.zip
-          fi
+          ditto -c -k --keepParent dist/BillPay.app release/BillPay-macOS.zip
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: release/*
+          name: BillPay-macOS
+          path: release/BillPay-macOS.zip
 
       - name: Attach to GitHub Release (on version tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: release/*
+          files: release/BillPay-macOS.zip
 
   build-linux:
     name: Build (linux .deb - Ubuntu/Mint/Debian/Kali)

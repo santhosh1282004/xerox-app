@@ -97,8 +97,10 @@ function getMasterColor(kind, name) {
 }
 
 function buildTypeBadgeHtml(kind, name, overrideColor) {
-  const color = overrideColor || getMasterColor(kind, name);
-  return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border" style="background-color: ${color}1A; color: ${color}; border-color: ${color}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${color};"></span>${escapeHtml(name)}</span>`;
+  const clean = (name || '').trim();
+  if (!clean) return `<span class="text-slate-400 text-[11px]">—</span>`;
+  const color = overrideColor || getMasterColor(kind, clean);
+  return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border" style="background-color: ${color}1A; color: ${color}; border-color: ${color}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${color};"></span>${escapeHtml(clean)}</span>`;
 }
 
 async function loadMasterTypes() {

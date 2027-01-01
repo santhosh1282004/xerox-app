@@ -143,7 +143,7 @@ def get_analysis_data(start_date=None, end_date=None, preset='month', stream_fil
     stream_cust_sets = {name: set() for name in inc_type_colors}
 
     for row in period_income_rows:
-        cat = row['income_type_name'] or 'Services'
+        cat = row['income_type_name'] or 'General'
         amt_p = row['amount_paise'] or 0
         cust_k = row['cust_key']
         raw_dt = row['created_at'] or ''

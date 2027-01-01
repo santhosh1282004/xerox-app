@@ -23,7 +23,7 @@ def _serialize_income_row(r):
     cust_email = r['customer_email'] if 'customer_email' in row_keys else None
     bill_num = r['bill_number'] if 'bill_number' in row_keys else None
     type_color = r['income_type_color'] if 'income_type_color' in row_keys else None
-    type_name = r['income_type_name'] or 'Services'
+    type_name = r['income_type_name'] or ''
 
     return {
         "id": r['id'],
@@ -187,9 +187,9 @@ def create_income(data):
             cust_id = find_or_create_customer(cursor, cust_name, cust_phone, cust_email)
 
         raw_type_id = data.get('income_type_id')
-        raw_type_name = data.get('income_type_name') or data.get('category') or 'Services'
+        raw_type_name = data.get('income_type_name') or data.get('category') or ''
         type_id, type_name = resolve_type_ref(
-            cursor, 'income', type_id=raw_type_id, type_name=raw_type_name, default_name='Services'
+            cursor, 'income', type_id=raw_type_id, type_name=raw_type_name, default_name=''
         )
 
         description = (data.get('description') or type_name or 'Counter Service').strip()

@@ -107,12 +107,14 @@ def create_bill(data):
         else:
             raw_cat = 'Services'
 
-        type_id, type_name = resolve_type_ref(cursor, 'income', type_name=raw_cat, default_name='Services')
-        if type_id is None and raw_cat == 'Services':
+        type_id, type_name = resolve_type_ref(cursor, 'income', type_name=raw_cat, default_name='')
+        if type_id is None:
             cursor.execute("SELECT id, name FROM income_types WHERE is_active = 1 ORDER BY id ASC LIMIT 1;")
             first_type = cursor.fetchone()
             if first_type:
                 type_id, type_name = first_type['id'], first_type['name']
+            else:
+                type_name = ''
 
         next_tx = generate_tx_number(conn)
         item_names = [f"{it.get('qty', 1)}x {it.get('name')}" for it in items[:2]]

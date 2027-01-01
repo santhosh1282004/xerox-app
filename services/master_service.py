@@ -27,7 +27,7 @@ def _serialize_type_row(r):
     }
 
 
-def resolve_type_ref(cursor, kind, type_id=None, type_name=None, default_name='Services'):
+def resolve_type_ref(cursor, kind, type_id=None, type_name=None, default_name=''):
     """
     Resolve (type_id, type_name) safely from master table.
     - Matches by ID first if provided, else by case-insensitive name.

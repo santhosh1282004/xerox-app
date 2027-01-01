@@ -118,8 +118,8 @@ def create_expense(data):
         exp_date = normalize_datetime_str(data.get('expense_date')) or datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 
         raw_tid = data.get('expense_type_id')
-        raw_cat = data.get('category') or 'Paper'
-        type_id, cat_name = resolve_type_ref(cursor, 'expense', type_id=raw_tid, type_name=raw_cat, default_name='Paper')
+        raw_cat = data.get('category') or ''
+        type_id, cat_name = resolve_type_ref(cursor, 'expense', type_id=raw_tid, type_name=raw_cat, default_name='')
 
         description = (data.get('description') or '').strip()
         amount_paise = rupees_to_paise(data.get('amount', 0))

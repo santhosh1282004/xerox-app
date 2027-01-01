@@ -4,13 +4,16 @@ Runs the existing Flask + SQLite app quietly on localhost and opens it inside
 a native pywebview window with no browser tabs or address bar.
 """
 
+import datetime
 import logging
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.request
 
 from werkzeug.serving import make_server
@@ -28,6 +31,10 @@ from config import (
     UPLOAD_DIR,
 )
 
+CRASH_LOG_PATH = os.path.join(DATA_DIR, 'crash.log')
+_MAX_CRASH_LOG_BYTES = 512 * 1024
+_WEBVIEW2_URL = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+
 
 class _NullStream:
     """Prevent print()/werkzeug crashes in windowed PyInstaller builds where stdout/stderr are None."""
@@ -44,6 +51,107 @@ def _ensure_safe_streams():
         sys.stdout = _NullStream()
     if sys.stderr is None:
         sys.stderr = _NullStream()
+
+
+def _write_crash_log(context, details):
+    """Append diagnostic details to <DATA_DIR>/crash.log safely (auto-trimmed)."""
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        existing = ''
+        if os.path.exists(CRASH_LOG_PATH) and os.path.getsize(CRASH_LOG_PATH) > _MAX_CRASH_LOG_BYTES:
+            with open(CRASH_LOG_PATH, 'rb') as fh:
+                fh.seek(-128 * 1024, os.SEEK_END)
+                existing = fh.read().decode('utf-8', errors='replace')
+            with open(CRASH_LOG_PATH, 'w', encoding='utf-8') as fh:
+                fh.write(existing)
+        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        entry = (
+            f"\n=== [{stamp}] {context} ===\n"
+            f"Platform: {sys.platform} | Python: {sys.version.split()[0]} | "
+            f"Frozen: {IS_FROZEN} | Packaged: {IS_PACKAGED}\n"
+            f"{details.rstrip()}\n"
+        )
+        with open(CRASH_LOG_PATH, 'a', encoding='utf-8') as fh:
+            fh.write(entry)
+    except Exception:
+        pass
+
+
+def _show_error_popup(title, message, smoke_test=False):
+    """Show a native error dialog so windowed apps never fail silently."""
+    if smoke_test:
+        return
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, str(message), str(title), 0x10)
+            return
+        if sys.platform == 'darwin':
+            safe_title = str(title).replace('"', '\\"')
+            safe_msg = str(message).replace('"', '\\"').replace('\n', ' ')
+            subprocess.Popen(
+                ['osascript', '-e', f'display alert "{safe_title}" message "{safe_msg}" as critical'],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return
+        if shutil.which('zenity'):
+            subprocess.Popen(
+                ['zenity', '--error', f'--title={title}', f'--text={message}'],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        elif shutil.which('notify-send'):
+            subprocess.Popen(
+                ['notify-send', '-u', 'critical', str(title), str(message)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+    except Exception:
+        pass
+
+
+def _report_fatal(context, message, exc_text=None, smoke_test=False):
+    """Log crash details, write to stderr when available, and pop up a dialog."""
+    details = exc_text if exc_text else message
+    _write_crash_log(context, details)
+    try:
+        sys.stderr.write(f'{context}: {message}\n')
+    except Exception:
+        pass
+    popup_msg = f"{message}\n\nCrash log saved to:\n{CRASH_LOG_PATH}"
+    _show_error_popup(f'{APP_NAME} — Startup Error', popup_msg, smoke_test=smoke_test)
+
+
+def _friendly_webview_message(exc):
+    """Return a clear user-facing hint when Windows WebView2/pythonnet fails."""
+    text = str(exc)
+    low = text.lower()
+    if sys.platform == 'win32' and any(
+        k in low for k in ('webview2', 'edgechromium', 'corewebview2', 'pythonnet', 'clr', 'python.runtime')
+    ):
+        return (
+            "Bill Pay could not open its window component on Windows.\n"
+            f"Install Microsoft Edge WebView2 Runtime from:\n{_WEBVIEW2_URL}\n\n"
+            f"Details: {text[:240]}"
+        )
+    return f"Bill Pay could not open its desktop window.\n\nDetails: {text[:300]}"
+
+
+def _install_crash_hooks():
+    """Capture uncaught exceptions on main and background threads in crash.log."""
+    def _sys_hook(exc_type, exc_val, exc_tb):
+        tb_text = ''.join(traceback.format_exception(exc_type, exc_val, exc_tb))
+        _write_crash_log('Uncaught Exception', tb_text)
+
+    def _thread_hook(args):
+        tb_text = ''.join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback))
+        tname = getattr(args.thread, 'name', 'unknown')
+        _write_crash_log(f'Thread Crash ({tname})', tb_text)
+
+    sys.excepthook = _sys_hook
+    if hasattr(threading, 'excepthook'):
+        threading.excepthook = _thread_hook
 
 
 def _ensure_data_dirs():
@@ -86,7 +194,10 @@ def _seed_bundled_client_secret():
     if os.path.exists(BUNDLED_CLIENT_SECRET_PATH):
         try:
             shutil.copy2(BUNDLED_CLIENT_SECRET_PATH, GOOGLE_CLIENT_SECRET_PATH)
-            os.chmod(GOOGLE_CLIENT_SECRET_PATH, 0o600)
+            try:
+                os.chmod(GOOGLE_CLIENT_SECRET_PATH, 0o600)
+            except Exception:
+                pass
         except Exception:
             pass
 
@@ -184,91 +295,129 @@ def _start_flask_server(flask_app, port):
     return server, thread
 
 
+def _verify_desktop_runtime():
+    """Verify bundled GUI dependencies inside packaged binaries during --smoke-test."""
+    import webview  # noqa: F401
+    if sys.platform == 'win32':
+        import clr  # noqa: F401
+        import pythonnet  # noqa: F401
+        import webview.platforms.winforms  # noqa: F401
+
+
 def main():
     _ensure_safe_streams()
-    _ensure_data_dirs()
-    _seed_legacy_data_if_needed()
-    _seed_bundled_client_secret()
-
+    _install_crash_hooks()
     smoke_test = '--smoke-test' in sys.argv
-    lock_path = os.path.join(DATA_DIR, '.billpay.lock')
 
-    with _SingleInstanceLock(lock_path) as lock:
-        if not lock.acquired:
-            sys.stderr.write(f'{APP_NAME} is already open. Check your taskbar or dock.\n')
-            return 0
+    try:
+        _ensure_data_dirs()
+        _seed_legacy_data_if_needed()
+        _seed_bundled_client_secret()
 
-        # Importing app initializes .env, SQLite schema, blueprints, and Drive sync worker once.
-        from app import app as flask_app
-        from services.google_service import cancel_google_login
-
-        flask_app.config['DESKTOP_MODE'] = True
-        port = _pick_local_port(DEFAULT_DESKTOP_PORT)
-        url = f'http://127.0.0.1:{port}/'
-        server, server_thread = _start_flask_server(flask_app, port)
-
-        try:
-            ready, last_err = _wait_for_server(url, timeout=15.0)
-            if not ready:
-                sys.stderr.write(f'Could not start local server at {url} (last error: {last_err})\n')
-                return 1
-
-            if smoke_test:
-                print(f'SMOKE TEST OK: {url}')
+        lock_path = os.path.join(DATA_DIR, '.billpay.lock')
+        with _SingleInstanceLock(lock_path) as lock:
+            if not lock.acquired:
+                msg = f'{APP_NAME} is already open. Check your taskbar or dock.'
+                try:
+                    sys.stderr.write(msg + '\n')
+                except Exception:
+                    pass
+                _show_error_popup(APP_NAME, msg, smoke_test=smoke_test)
                 return 0
 
-            try:
-                import webview
-            except ImportError:
-                sys.stderr.write(
-                    'pywebview is not installed yet. Run:\n'
-                    '  ./.venv/bin/pip install pywebview pyinstaller\n'
-                    '  ./.venv/bin/pip freeze > requirements.txt\n'
-                )
-                return 1
+            # Importing app initializes .env, SQLite schema, blueprints, and Drive sync worker once.
+            from app import app as flask_app
+            from services.google_service import cancel_google_login
 
-            webview.settings['ALLOW_DOWNLOADS'] = True
-            webview.create_window(
-                title=APP_NAME,
-                url=url,
-                width=1366,
-                height=860,
-                min_size=(1024, 640),
-                text_select=True,
-            )
+            flask_app.config['DESKTOP_MODE'] = True
+            port = _pick_local_port(DEFAULT_DESKTOP_PORT)
+            url = f'http://127.0.0.1:{port}/'
+            server, server_thread = _start_flask_server(flask_app, port)
 
-            webview_storage_dir = os.path.join(DATA_DIR, 'webview')
-            os.makedirs(webview_storage_dir, exist_ok=True)
-            start_kwargs = {
-                'debug': os.environ.get('BILLPAY_DEBUG') == '1',
-                'private_mode': False,
-                'storage_path': webview_storage_dir,
-            }
-            if os.path.exists(APP_ICON_PNG):
-                start_kwargs['icon'] = APP_ICON_PNG
             try:
-                webview.start(**start_kwargs)
-            except TypeError:
-                start_kwargs.pop('icon', None)
-                webview.start(**start_kwargs)
-            return 0
-        finally:
-            try:
-                cancel_google_login()
-            except Exception:
-                pass
-            try:
-                server.shutdown()
-            except Exception:
-                pass
-            try:
-                server.server_close()
-            except Exception:
-                pass
-            if server_thread.is_alive():
-                server_thread.join(timeout=2.0)
+                ready, last_err = _wait_for_server(url, timeout=15.0)
+                if not ready:
+                    _report_fatal(
+                        'Server Start Failed',
+                        f'Could not start local server at {url} ({last_err})',
+                        smoke_test=smoke_test,
+                    )
+                    return 1
+
+                if smoke_test:
+                    _verify_desktop_runtime()
+                    print(f'SMOKE TEST OK: {url}')
+                    return 0
+
+                try:
+                    import webview
+                except ImportError as exc:
+                    _report_fatal(
+                        'Missing Window Library',
+                        'pywebview is not installed yet.\nRun: ./.venv/bin/python -m pip install pywebview pyinstaller',
+                        exc_text=traceback.format_exc(),
+                        smoke_test=smoke_test,
+                    )
+                    return 1
+
+                try:
+                    webview.settings['ALLOW_DOWNLOADS'] = True
+                    webview.create_window(
+                        title=APP_NAME,
+                        url=url,
+                        width=1366,
+                        height=860,
+                        min_size=(1024, 640),
+                        text_select=True,
+                    )
+
+                    webview_storage_dir = os.path.join(DATA_DIR, 'webview')
+                    os.makedirs(webview_storage_dir, exist_ok=True)
+                    start_kwargs = {
+                        'debug': os.environ.get('BILLPAY_DEBUG') == '1',
+                        'private_mode': False,
+                        'storage_path': webview_storage_dir,
+                    }
+                    if os.path.exists(APP_ICON_PNG):
+                        start_kwargs['icon'] = APP_ICON_PNG
+                    try:
+                        webview.start(**start_kwargs)
+                    except TypeError:
+                        start_kwargs.pop('icon', None)
+                        webview.start(**start_kwargs)
+                except Exception as exc:
+                    _report_fatal(
+                        'Window Start Failed',
+                        _friendly_webview_message(exc),
+                        exc_text=traceback.format_exc(),
+                        smoke_test=smoke_test,
+                    )
+                    return 1
+                return 0
+            finally:
+                try:
+                    cancel_google_login()
+                except Exception:
+                    pass
+                try:
+                    server.shutdown()
+                except Exception:
+                    pass
+                try:
+                    server.server_close()
+                except Exception:
+                    pass
+                if server_thread.is_alive():
+                    server_thread.join(timeout=2.0)
+    except Exception as exc:
+        _report_fatal(
+            'Fatal Startup Error',
+            f'Bill Pay failed to start.\n\n{type(exc).__name__}: {str(exc)[:260]}',
+            exc_text=traceback.format_exc(),
+            smoke_test=smoke_test,
+        )
+        return 1
 
 
 if __name__ == '__main__':
     raise SystemExit(main())
-

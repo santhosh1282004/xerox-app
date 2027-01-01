@@ -304,7 +304,7 @@ async function openEditIncome(id) {
 
     const typeEl = document.getElementById('inc-form-type');
     if (typeEl) {
-      const targetName = item.income_type_name || item.category || 'Services';
+      const targetName = item.income_type_name || item.category || '';
       if (!Array.from(typeEl.options).some(o => o.value === targetName)) {
         const opt = document.createElement('option');
         opt.value = targetName;
@@ -409,7 +409,7 @@ async function handleIncomeFormSubmit(e) {
   const isEdit = !!id;
 
   const typeSelect = document.getElementById('inc-form-type');
-  const category = typeSelect?.value || 'Services';
+  const category = typeSelect?.value || '';
   const selectedOpt = typeSelect?.options?.[typeSelect.selectedIndex];
   const incomeTypeId = selectedOpt?.getAttribute('data-type-id') ? parseInt(selectedOpt.getAttribute('data-type-id'), 10) : null;
   const description = document.getElementById('inc-form-desc')?.value.trim() || category;
@@ -466,7 +466,7 @@ async function handleIncomeFormSubmit(e) {
 }
 
 function saveAndGenerateBillFromIncomeForm() {
-  const category = document.getElementById('inc-form-type')?.value || 'Services';
+  const category = document.getElementById('inc-form-type')?.value || '';
   const desc = document.getElementById('inc-form-desc')?.value.trim() || category;
   const rate = calcIncomeFormTotal();
 

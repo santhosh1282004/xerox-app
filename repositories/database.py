@@ -8,23 +8,6 @@ from config import DATA_DIR, DB_PATH, DEFAULT_SMTP_HOST, DEFAULT_SMTP_PORT, LEGA
 
 DB_DIR = DATA_DIR
 
-DEFAULT_INCOME_TYPES = [
-    ("Services", "#4338CA"),
-    ("Product Sales", "#059669"),
-    ("Combo Services", "#D97706"),
-]
-
-DEFAULT_EXPENSE_TYPES = [
-    ("Stock / Supplies", "#6366F1"),
-    ("Rent", "#475569"),
-    ("Electricity / Bills", "#7C3AED"),
-    ("Staff / Salary", "#059669"),
-    ("Transport", "#0284C7"),
-    ("Maintenance", "#D97706"),
-    ("Marketing", "#2563EB"),
-    ("Other", "#64748B"),
-]
-
 LEGACY_TABLES = ("income_transactions", "expenses", "products", "bills", "settings", "recycle_bin")
 
 
@@ -177,7 +160,7 @@ def _create_v2_tables(cursor):
             name TEXT NOT NULL,
             price_paise INTEGER NOT NULL,
             income_type_id INTEGER REFERENCES income_types(id) ON DELETE SET NULL,
-            category TEXT NOT NULL DEFAULT 'Services',
+            category TEXT NOT NULL DEFAULT '',
             is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT DEFAULT (datetime('now', 'localtime'))
         );
@@ -321,25 +304,6 @@ def _create_indexes(cursor):
         cursor.execute(idx_sql)
 
 
-def seed_default_types(cursor):
-    """Seed baseline income and expense types only when each master table is empty."""
-    now_str = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
-    cursor.execute("SELECT COUNT(*) as cnt FROM income_types;")
-    if cursor.fetchone()['cnt'] == 0:
-        for name, color in DEFAULT_INCOME_TYPES:
-            cursor.execute(
-                "INSERT OR IGNORE INTO income_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
-                (name, color, now_str),
-            )
-    cursor.execute("SELECT COUNT(*) as cnt FROM expense_types;")
-    if cursor.fetchone()['cnt'] == 0:
-        for name, color in DEFAULT_EXPENSE_TYPES:
-            cursor.execute(
-                "INSERT OR IGNORE INTO expense_types (name, color_hex, is_active, created_at) VALUES (?, ?, 1, ?);",
-                (name, color, now_str),
-            )
-
-
 def _get_or_create_type_id(cursor, table, name, default_color='#0D9488'):
     clean = (name or '').strip()
     if not clean:
@@ -388,7 +352,6 @@ def _migrate_legacy_schema_if_needed(conn):
 
     # Ensure new target tables exist cleanly before copying
     _create_v2_tables(cursor)
-    seed_default_types(cursor)
 
     # 1. Migrate customers (strip address)
     if has_old_customers:
@@ -660,8 +623,6 @@ def init_db():
             cursor.execute("ALTER TABLE product ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;")
 
         _create_indexes(cursor)
-
-        seed_default_types(cursor)
 
         # Drop legacy unused columns from admin_settings if present (keeps the 7 active columns)
         _expected_admin_cols = {'id', 'shop_name', 'tagline', 'address', 'phone', 'bill_prefix', 'gst_number'}

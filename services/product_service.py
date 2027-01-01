@@ -13,7 +13,7 @@ def _serialize_product(r, include_created=False):
         "price": paise_to_rupees(r['price_paise']),
         "income_type_id": r['income_type_id'] if 'income_type_id' in row_keys else None,
         "income_type_color": (r['income_type_color'] if 'income_type_color' in row_keys else None) or '#4338CA',
-        "category": r['category'] or 'Services',
+        "category": r['category'] or '',
         "is_active": bool(1 if is_active_val is None else is_active_val),
     }
     if include_created:
@@ -119,8 +119,8 @@ def create_product(data):
         type_id, cat_name = resolve_type_ref(
             cursor, 'income',
             type_id=data.get('income_type_id'),
-            type_name=data.get('category') or 'Services',
-            default_name='Services',
+            type_name=data.get('category') or '',
+            default_name='',
         )
 
         cursor.execute(
@@ -184,8 +184,8 @@ def update_product(product_id, data):
             type_id, cat_name = resolve_type_ref(
                 cursor, 'income',
                 type_id=data.get('income_type_id'),
-                type_name=data.get('category') or existing['category'] or 'Services',
-                default_name='Services',
+                type_name=data.get('category') or existing['category'] or '',
+                default_name='',
             )
         else:
             type_id, cat_name = existing['income_type_id'], existing['category']

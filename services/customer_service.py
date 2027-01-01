@@ -396,7 +396,7 @@ def get_customer_history(customer_id):
                 "tx_number": r['tx_number'] or '',
                 "date": date_part,
                 "time": time_part,
-                "category": r['income_type_name'] or 'Services',
+                "category": r['income_type_name'] or '',
                 "description": r['description'] or '',
                 "payment_method": r['payment_method'] or 'Cash',
                 "payment_status": status,
