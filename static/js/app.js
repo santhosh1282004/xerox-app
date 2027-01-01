@@ -258,6 +258,7 @@ function _initBillPayApp() {
   _safeStartupCall('loadIncomeRecords', loadIncomeRecords);
   _safeStartupCall('loadProductsForBilling', loadProductsForBilling);
   _safeStartupCall('updateRecycleBadge', updateRecycleBadge);
+  _safeStartupCall('initUpdateChecker', initUpdateChecker);
 }
 
 if (document.readyState === 'loading') {

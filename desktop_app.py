@@ -303,6 +303,73 @@ def _get_window_icon_path():
     return APP_ICON_PNG if os.path.exists(APP_ICON_PNG) else None
 
 
+def _get_windows_zoom_factor():
+    """Return a gentle WebView2 ZoomFactor so Windows HiDPI matches Linux compactness."""
+    raw_override = (os.environ.get('BILLPAY_ZOOM') or '').strip()
+    if raw_override:
+        try:
+            val = float(raw_override)
+            if 0.65 <= val <= 1.5:
+                return val
+        except ValueError:
+            pass
+
+    dpi = 96
+    try:
+        import ctypes
+        sys_dpi = int(ctypes.windll.user32.GetDpiForSystem())
+        if sys_dpi > dpi:
+            dpi = sys_dpi
+    except Exception:
+        pass
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Control Panel\Desktop\WindowMetrics') as key:
+            reg_dpi, _ = winreg.QueryValueEx(key, 'AppliedDPI')
+            if int(reg_dpi) > dpi:
+                dpi = int(reg_dpi)
+    except Exception:
+        pass
+
+    scale = dpi / 96.0
+    if scale <= 1.05:
+        return 1.0
+    if scale <= 1.35:
+        return 0.88
+    if scale <= 1.65:
+        return 0.82
+    return 0.78
+
+
+def _attach_windows_zoom(win):
+    """Apply gentle native WebView2 zoom once on Windows HiDPI (never affects Linux/macOS)."""
+    if sys.platform != 'win32':
+        return
+    zoom = _get_windows_zoom_factor()
+    if abs(zoom - 1.0) < 0.01:
+        return
+    applied = {'done': False}
+
+    def _on_loaded():
+        if applied['done']:
+            return
+        applied['done'] = True
+        try:
+            from System import Func, Type
+            form = getattr(win, 'native', None)
+            if form is None or getattr(form, 'webview', None) is None:
+                return
+
+            def _set_zoom():
+                form.webview.ZoomFactor = zoom
+
+            form.Invoke(Func[Type](_set_zoom))
+        except Exception:
+            pass
+
+    win.events.loaded += _on_loaded
+
+
 def _verify_desktop_runtime():
     """Verify bundled GUI dependencies inside packaged binaries during --smoke-test."""
     import webview  # noqa: F401
@@ -345,6 +412,7 @@ def main():
             # Importing app initializes .env, SQLite schema, blueprints, and Drive sync worker once.
             from app import app as flask_app
             from services.google_service import cancel_google_login
+            from services.update_service import set_shutdown_callback
 
             flask_app.config['DESKTOP_MODE'] = True
             port = _pick_local_port(DEFAULT_DESKTOP_PORT)
@@ -379,7 +447,7 @@ def main():
 
                 try:
                     webview.settings['ALLOW_DOWNLOADS'] = True
-                    webview.create_window(
+                    window = webview.create_window(
                         title=APP_NAME,
                         url=url,
                         width=1366,
@@ -387,6 +455,15 @@ def main():
                         min_size=(1024, 640),
                         text_select=True,
                     )
+                    _attach_windows_zoom(window)
+
+                    def _request_clean_close():
+                        try:
+                            window.destroy()
+                        except Exception:
+                            pass
+
+                    set_shutdown_callback(_request_clean_close)
 
                     webview_storage_dir = os.path.join(DATA_DIR, 'webview')
                     os.makedirs(webview_storage_dir, exist_ok=True)

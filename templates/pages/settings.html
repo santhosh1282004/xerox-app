@@ -294,4 +294,28 @@
           </div>
         </div>
 
+        <!-- Section 4: Software Updates -->
+        <div class="space-y-2.5">
+          <h3 class="text-[16px] font-headline font-bold text-slate-900 px-1">Software Updates</h3>
+          <div class="bp-card p-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-[14px] font-headline font-bold text-slate-900">Bill Pay Version</h4>
+                <span id="settings-app-version" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-100 border border-slate-200 text-slate-700">v{{ app_version }}</span>
+              </div>
+              <p id="settings-update-status" class="text-[12px] text-slate-500">Checks GitHub Releases automatically when online.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="settings-install-update-btn" onclick="openUpdateModal()" class="hidden bp-btn bp-btn-primary !text-[12px]">
+                <span class="material-symbols-outlined text-[17px]">download</span>
+                <span>Update Now</span>
+              </button>
+              <button type="button" id="settings-check-update-btn" onclick="checkForUpdatesManual()" class="bp-btn bp-btn-soft !text-[12px]">
+                <span class="material-symbols-outlined text-[17px]">refresh</span>
+                <span>Check for Updates</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
       </section>

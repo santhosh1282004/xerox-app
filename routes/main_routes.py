@@ -3,7 +3,7 @@
 import os
 import time
 from flask import Blueprint, current_app, render_template
-from config import IS_PACKAGED, STATIC_DIR
+from config import APP_VERSION, IS_PACKAGED, STATIC_DIR
 from services.settings_service import get_ui_settings
 from services.system_theme_service import get_system_theme
 
@@ -41,5 +41,6 @@ def index():
         asset_v=_get_asset_version(),
         system_theme=get_system_theme(),
         desktop_mode=bool(current_app.config.get('DESKTOP_MODE', False)),
+        app_version=APP_VERSION,
     )
 

@@ -4,6 +4,8 @@ import sys
 
 
 APP_NAME = 'Bill Pay'
+APP_VERSION = '1.0.0'
+GITHUB_REPO = 'santhosh1282004/xerox-app'
 APP_FOLDER_NAME = 'BillPay'
 IS_FROZEN = bool(getattr(sys, 'frozen', False))
 IS_PACKAGED = IS_FROZEN or os.environ.get('BILLPAY_PACKAGED') == '1'
@@ -27,6 +29,7 @@ def _get_user_data_dir():
 DATA_DIR = _get_user_data_dir() if IS_PACKAGED else os.path.join(BASE_DIR, 'data')
 UPLOAD_DIR = os.path.join(DATA_DIR, 'uploads')
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
+UPDATES_DIR = os.path.join(DATA_DIR, 'updates')
 SHOP_LOGO_PATH = os.path.join(UPLOAD_DIR, 'shop_logo.png')
 LEGACY_DB_PATH = os.path.join(DATA_DIR, 'xerox_shop.db')
 DB_PATH = os.path.join(DATA_DIR, 'billpay.db')

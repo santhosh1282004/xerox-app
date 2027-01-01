@@ -1,0 +1,25 @@
+      <!-- DISMISSIBLE SOFTWARE UPDATE BANNER (shown only when a newer release exists) -->
+      <div id="update-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">system_update</span>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[13px] font-headline font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+              <span>New Update Available</span>
+              <span id="update-banner-versions" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-white border border-emerald-200 text-emerald-700">v1.0.0 → v1.0.1</span>
+            </div>
+            <p id="update-banner-note" class="text-[12px] text-slate-600 truncate">Your shop bills stay safe when you update.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="dismissUpdateBanner()" class="bp-btn bp-btn-secondary !py-1.5 !px-3 !text-[12px]">
+            <span>Later</span>
+          </button>
+          <button type="button" onclick="openUpdateModal()" class="bp-btn bp-btn-primary !py-1.5 !px-3.5 !text-[12px]">
+            <span class="material-symbols-outlined text-[17px]">download</span>
+            <span>Update Now</span>
+          </button>
+        </div>
+      </div>
+

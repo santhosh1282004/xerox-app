@@ -11,6 +11,7 @@ from .master_routes import master_bp
 from .product_routes import product_bp
 from .recycle_bin_routes import recycle_bin_bp
 from .settings_routes import settings_bp
+from .update_routes import update_bp
 
 ALL_BLUEPRINTS = (
     main_bp,
@@ -24,6 +25,7 @@ ALL_BLUEPRINTS = (
     settings_bp,
     google_bp,
     recycle_bin_bp,
+    update_bp,
 )
 
 
